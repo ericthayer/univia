@@ -23,7 +23,7 @@ export function PatternSection({ id, children }: PatternSectionProps) {
       aria-labelledby={headingId}
       tabIndex={-1}
       data-testid={`${id}-section`}
-      sx={{ scrollMarginTop: ANCHOR_OFFSET, minWidth: 0, '&:focus': { outline: 'none' } }}
+      sx={{ scrollMarginTop: ANCHOR_OFFSET, minWidth: 0, '&:focus': { outline: 'none' }, '&:focus-visible': { outline: '2px solid', outlineColor: 'text.primary', outlineOffset: 8, borderRadius: 1 } }}
     >
       <Box sx={{ pb: 2, mb: 4, borderBottom: '1px solid', borderColor: 'divider' }}>
         <Typography id={headingId} variant="h4" component="h2" sx={{ letterSpacing: '-0.02em' }}>

@@ -64,7 +64,17 @@ export function PatternIndex({ groups, query, onQueryChange, activeId, compact =
               component="a"
               href={`#${group.id}`}
               onClick={(event: MouseEvent<HTMLAnchorElement>) => handleLink(event, () => onSelect(group.id, group.entries[0].id))}
-              sx={{ display: 'block', mb: 0.75, px: 1.5, textDecoration: 'none', '&:hover': { color: 'text.primary' } }}
+              sx={{
+                display: 'flex',
+                alignItems: 'center',
+                minHeight: compact ? 44 : 28,
+                mb: 0.25,
+                px: 1.5,
+                borderRadius: controlRadius,
+                textDecoration: 'none',
+                '&:hover': { color: 'text.primary' },
+                '&:focus-visible': { outline: '2px solid', outlineColor: 'text.primary', outlineOffset: 1 },
+              }}
             >
               {group.title}
             </Typography>

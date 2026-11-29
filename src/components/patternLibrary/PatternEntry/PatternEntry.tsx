@@ -27,7 +27,7 @@ export function PatternEntry({ id, guidance, children }: PatternEntryProps) {
       tabIndex={-1}
       data-testid={id}
       data-pattern-entry
-      sx={{ scrollMarginTop: ANCHOR_OFFSET, minWidth: 0, '&:focus': { outline: 'none' } }}
+      sx={{ scrollMarginTop: ANCHOR_OFFSET, minWidth: 0, '&:focus': { outline: 'none' }, '&:focus-visible': { outline: '2px solid', outlineColor: 'text.primary', outlineOffset: 8, borderRadius: 1 } }}
     >
       <Typography id={headingId} variant="h6" component="h3" sx={{ letterSpacing: '-0.01em' }}>
         {entry.title}

@@ -14,10 +14,36 @@ export interface ActiveEntry {
   pin: (id: string) => void;
 }
 
-function hashId(ids: readonly string[]): string | null {
+interface HashTarget {
+  /** Element to scroll to (an entry or a group section). */
+  targetId: string;
+  /** Entry to highlight. */
+  entryId: string;
+}
+
+/** Resolve the URL fragment to an entry, or a group mapped to its first entry. */
+function hashTarget(ids: readonly string[], groupEntry: Readonly<Record<string, string>>): HashTarget | null {
   if (typeof window === 'undefined') return null;
-  const hash = decodeURIComponent(window.location.hash.slice(1));
-  return ids.includes(hash) ? hash : null;
+  let hash: string;
+  try {
+    hash = decodeURIComponent(window.location.hash.slice(1));
+  } catch {
+    // Malformed fragment (e.g. `#%`): treat as an unknown anchor.
+    return null;
+  }
+  if (ids.includes(hash)) return { targetId: hash, entryId: hash };
+  const entryId = groupEntry[hash];
+  return entryId ? { targetId: hash, entryId } : null;
+}
+
+function useViewportHeight(): number {
+  const [height, setHeight] = useState(() => (typeof window === 'undefined' ? 0 : window.innerHeight));
+  useEffect(() => {
+    const update = () => setHeight(window.innerHeight);
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+  return height;
 }
 
 /**
@@ -26,8 +52,9 @@ function hashId(ids: readonly string[]): string | null {
  * link on load) pins the highlight, so the last patterns, which can never reach
  * the top of the viewport, still highlight when chosen.
  */
-export function useActiveEntry(ids: readonly string[]): ActiveEntry {
-  const [activeId, setActiveId] = useState<string | null>(() => hashId(ids));
+export function useActiveEntry(ids: readonly string[], groupEntry: Readonly<Record<string, string>>): ActiveEntry {
+  const [activeId, setActiveId] = useState<string | null>(() => hashTarget(ids, groupEntry)?.entryId ?? null);
+  const viewportHeight = useViewportHeight();
   const pinnedUntil = useRef(0);
 
   const pin = useCallback((id: string) => {
@@ -62,23 +89,24 @@ export function useActiveEntry(ids: readonly string[]): ActiveEntry {
         const first = [...visible].sort((a, b) => (order.get(a) ?? 0) - (order.get(b) ?? 0))[0];
         setActiveId(first);
       },
-      // A band from the header's bottom edge to 55% down the viewport.
-      { rootMargin: `-${ANCHOR_OFFSET}px 0px -45% 0px`, threshold: 0 },
+      // A band from the header's bottom edge to 55% down the viewport. Pixels,
+      // not %, so the bottom inset tracks the viewport height; rebuilt on resize.
+      { rootMargin: `-${ANCHOR_OFFSET}px 0px -${Math.round(viewportHeight * 0.45)}px 0px`, threshold: 0 },
     );
 
     elements.forEach((element) => observer.observe(element));
     return () => observer.disconnect();
-  }, [ids]);
+  }, [ids, viewportHeight]);
 
   // Deep link on load: the route is lazy, so the browser's own jump ran before
   // the target existed. Scroll once the sections are in the DOM.
   useEffect(() => {
-    const id = hashId(ids);
-    if (!id) return undefined;
-    pin(id);
+    const target = hashTarget(ids, groupEntry);
+    if (!target) return undefined;
+    pin(target.entryId);
     let cancelled = false;
     const jump = () => {
-      if (!cancelled) document.getElementById(id)?.scrollIntoView({ block: 'start' });
+      if (!cancelled) document.getElementById(target.targetId)?.scrollIntoView({ block: 'start' });
     };
     jump();
     // Web fonts swap in after first paint and shift everything above the target.
@@ -86,7 +114,7 @@ export function useActiveEntry(ids: readonly string[]): ActiveEntry {
     return () => {
       cancelled = true;
     };
-  }, [ids, pin]);
+  }, [ids, groupEntry, pin]);
 
   return { activeId, pin };
 }

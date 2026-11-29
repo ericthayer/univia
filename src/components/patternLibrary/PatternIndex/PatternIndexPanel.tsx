@@ -11,6 +11,10 @@ import { PatternIndex } from './PatternIndex';
 import { useActiveEntry } from './useActiveEntry';
 
 const ALL_IDS = PATTERN_GROUPS.flatMap((group) => group.entries.map((entry) => entry.id));
+/** Group anchors highlight their first entry. */
+const GROUP_ENTRY: Readonly<Record<string, string>> = Object.fromEntries(
+  PATTERN_GROUPS.map((group) => [group.id, group.entries[0].id]),
+);
 
 /**
  * Places the index: a sticky column from `md` up, a native disclosure above
@@ -21,7 +25,7 @@ export function PatternIndexPanel() {
   const wide = useMediaQuery(theme.breakpoints.up('md'), { noSsr: true });
   const [query, setQuery] = useState('');
   const groups = useMemo(() => filterCatalog(query), [query]);
-  const { activeId, pin } = useActiveEntry(ALL_IDS);
+  const { activeId, pin } = useActiveEntry(ALL_IDS, GROUP_ENTRY);
   const detailsRef = useRef<HTMLDetailsElement>(null);
 
   const select = useCallback(

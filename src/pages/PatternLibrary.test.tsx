@@ -60,4 +60,18 @@ describe('PatternLibrary', () => {
     expect(link).toHaveAttribute('aria-current', 'location');
     expect(window.location.hash).toBe('#issue-row');
   });
+
+  it('ignores a malformed fragment instead of crashing', () => {
+    window.history.replaceState(null, '', '/pattern-library#%');
+    renderPage();
+    expect(screen.getByRole('heading', { level: 1, name: 'Pattern Library' })).toBeInTheDocument();
+  });
+
+  it('highlights the first entry of a group deep link', () => {
+    window.history.replaceState(null, '', '/pattern-library#monitor');
+    renderPage();
+    const nav = screen.getByRole('navigation', { name: 'Pattern index' });
+    expect(within(nav).getByRole('link', { name: 'Scan history table' })).toHaveAttribute('aria-current', 'location');
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  });
 });
