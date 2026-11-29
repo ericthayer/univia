@@ -23,6 +23,14 @@ describe('Footer', () => {
     mockIsRegistered = false;
   });
 
+  it('links to Pricing whether or not the visitor is signed in', () => {
+    renderFooter();
+    expect(screen.getByRole('link', { name: 'Pricing' })).toHaveAttribute('href', '/pricing');
+    mockIsRegistered = true;
+    renderFooter();
+    expect(screen.getAllByRole('link', { name: 'Pricing' })).toHaveLength(2);
+  });
+
   it('hides the Resources link when signed out', () => {
     renderFooter();
     expect(screen.queryByRole('link', { name: 'Resources' })).not.toBeInTheDocument();

@@ -111,12 +111,23 @@ export const ROUTE_PATHS = {
   SHARED_LETTER: '/shared/letter',
   UNSUBSCRIBE: '/unsubscribe',
   STREAMING_DEMO: '/admin/streaming-demo',
+  PRICING: '/pricing',
   SIGN_IN: '/signin',
   SIGN_UP: '/signup',
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/reset-password',
   AUTH_CALLBACK: '/auth/callback',
 } as const;
+
+/** Signed-out header entry; signed-in users reach Pricing from the account menu. */
+const PRICING_MENU_ITEM: MenuItem = {
+  id: 'pricing',
+  text: 'Pricing',
+  icon: 'workspace_premium',
+  path: ROUTE_PATHS.PRICING,
+  ariaLabel: 'View plans and pricing',
+  showInHeader: true,
+};
 
 /** Signed-out header entry; signed-in users get the account menu instead. */
 const SIGN_IN_MENU_ITEM: MenuItem = {
@@ -140,10 +151,10 @@ export function getHeaderMenuItems(isAuthenticated: boolean = false): MenuItem[]
     }
     return item;
   });
-  return isAuthenticated ? items : [...items, SIGN_IN_MENU_ITEM];
+  return isAuthenticated ? items : [...items, PRICING_MENU_ITEM, SIGN_IN_MENU_ITEM];
 }
 
-/** Mirrors the header: signed-out users get Sign In as a nav item, no Register. */
+/** Mirrors the header: signed-out users get Pricing and Sign In as nav items, no Register. */
 export function getSidebarMenuItems(isAuthenticated: boolean = false): MenuItem[] {
   const items = MENU_ITEMS.filter(item => item.showInSidebar).map(item => {
     if (item.id === 'dashboard') {
@@ -156,7 +167,7 @@ export function getSidebarMenuItems(isAuthenticated: boolean = false): MenuItem[
     }
     return item;
   });
-  return isAuthenticated ? items : [...items, SIGN_IN_MENU_ITEM];
+  return isAuthenticated ? items : [...items, PRICING_MENU_ITEM, SIGN_IN_MENU_ITEM];
 }
 
 export function getMenuItemByPath(path: string): MenuItem | undefined {

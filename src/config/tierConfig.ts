@@ -7,6 +7,15 @@ import { UserTier, TierFeatures } from '../types/auth';
  * Copy rule: describe what the product does (finds, tracks, documents). Never
  * claim compliance, lawsuit protection, or legal advice.
  */
+/**
+ * What a visitor gets without an account. Mirrors the guest branch of
+ * plan_audit_limit() / letter_quota() (calendar week, Monday UTC).
+ */
+export const GUEST_ALLOWANCE = {
+  audits: '1 per week',
+  letters: '1 per week',
+} as const;
+
 export const USER_TIERS: Record<UserTier, TierFeatures> = {
   basic: {
     name: 'Free',
@@ -32,14 +41,15 @@ export const USER_TIERS: Record<UserTier, TierFeatures> = {
     features: [
       'Unlimited site audits',
       'Unlimited demand letter analyses',
+      'Weekly scans of up to 25 pages',
+      'Email alerts when new issues appear',
+      'Fix tracker with re-scan confirmation',
+      'Accessibility Remediation Record (printable)',
+      'Accessibility statement generator',
       'PDF export'
     ],
+    // Extra sites need payments (Stripe), which are not live yet.
     plannedFeatures: [
-      'Weekly scans of up to 25 pages',
-      'Alerts when new issues appear',
-      'Fix tracker with re-scan confirmation',
-      'Good-Faith Remediation Record (PDF)',
-      'Accessibility statement generator',
       'Extra sites $5/month or $50/year each'
     ],
     emailNotifications: true,
