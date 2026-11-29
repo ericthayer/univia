@@ -5,12 +5,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithTheme } from '../test/renderWithTheme';
 
 let mockIsRegistered = true;
+let mockLoading = false;
 
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({
     user: { id: 'user-1' },
     isRegistered: mockIsRegistered,
-    loading: false,
+    loading: mockLoading,
     profile: mockIsRegistered ? { id: 'user-1', tier: 'basic' } : null,
   }),
 }));
@@ -35,6 +36,7 @@ describe('Pricing', () => {
   afterEach(() => {
     vi.restoreAllMocks();
     mockIsRegistered = true;
+    mockLoading = false;
   });
 
   it('explains that Monitor is not on sale yet, without a browser alert', async () => {
@@ -85,6 +87,16 @@ describe('Pricing', () => {
     expect(within(section).getByRole('table')).toHaveTextContent('Unlimited');
     expect(within(section).getByRole('link', { name: /create a free account/i })).toHaveAttribute('href', '/signup');
     expect(within(section).getByRole('link', { name: /^sign in/i })).toHaveAttribute('href', '/signin');
+  });
+
+  it('holds plan buttons and the sign-up section while a session is restoring', () => {
+    mockIsRegistered = false;
+    mockLoading = true;
+    renderPricing();
+
+    expect(within(planCard('Free')).getByRole('button')).toBeDisabled();
+    expect(within(planCard('Monitor')).getByRole('button', { name: /upgrade/i })).toBeDisabled();
+    expect(screen.queryByRole('region', { name: /get more out of univia for free/i })).not.toBeInTheDocument();
   });
 
   it('hides the sign-up section for signed-in users', () => {

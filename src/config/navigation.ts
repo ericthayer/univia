@@ -119,6 +119,9 @@ export const ROUTE_PATHS = {
   AUTH_CALLBACK: '/auth/callback',
 } as const;
 
+/** Items only signed-out visitors get; hide them until auth resolves so signed-in users never see them flash. */
+export const SIGNED_OUT_ONLY_ITEM_IDS: ReadonlySet<string> = new Set(['pricing', 'sign-in']);
+
 /** Signed-out header entry; signed-in users reach Pricing from the account menu. */
 const PRICING_MENU_ITEM: MenuItem = {
   id: 'pricing',

@@ -53,6 +53,9 @@ export default function Pricing() {
   const [showUpgradeNotice, setShowUpgradeNotice] = useState(false);
 
   const handleSelectPlan = (tier: UserTier) => {
+    // A restoring session reads as signed out; ignore clicks until it resolves.
+    if (authLoading) return;
+
     // Guests (anonymous sessions) have no settings page; send them to sign up.
     if (!isRegistered) {
       navigate(ROUTE_PATHS.SIGN_UP);
@@ -205,7 +208,7 @@ export default function Pricing() {
                       size="large"
                       fullWidth
                       onClick={() => handleSelectPlan(tier)}
-                      disabled={isCurrentTier}
+                      disabled={isCurrentTier || authLoading}
                     >
                       {isCurrentTier
                         ? 'Current Plan'
