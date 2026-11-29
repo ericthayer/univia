@@ -4,7 +4,7 @@
 
 **Usage**
 
-- `App.tsx` wraps the in-shell routes in `LocationErrorBoundary` (header and footer stay; the error clears when the path changes).
+- `App.tsx` wraps the in-shell routes in `LocationErrorBoundary` (header and footer stay; the error clears on any navigation, keyed on `location.key` so query and hash changes count).
 - A second `RouteErrorBoundary` wraps the whole router as a last resort for the standalone auth pages and the shell itself.
 
 **Behavior**
@@ -22,3 +22,4 @@ Both offer "Go to dashboard" as a plain `href="/"`, since the router may be what
 
 **Changelog**
 - 2026-11-29: Created.
+- 2026-11-29: Reset on `location.key` instead of pathname; title keeps a `:focus-visible` ring.

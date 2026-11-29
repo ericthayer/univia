@@ -64,7 +64,9 @@ export function StatusPanel({ variant, eyebrow, title, description, actions, chi
           letterSpacing: '-0.025em',
           lineHeight: 1.15,
           textWrap: 'balance',
-          '&:focus': { outline: 'none' },
+          // Programmatic focus after a mouse click stays quiet; keyboard users get a ring.
+          '&:focus:not(:focus-visible)': { outline: 'none' },
+          '&:focus-visible': { outline: '2px solid currentColor', outlineOffset: 4, borderRadius: 1 },
         }}
       >
         {title}
