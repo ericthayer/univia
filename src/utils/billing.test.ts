@@ -46,6 +46,18 @@ describe('billing utils', () => {
     expect(summary.plans.find((plan) => plan.tier === 'enterprise')?.estimatedMonthly).toBeNull();
   });
 
+  it('keeps free Education and Nonprofit & School accounts out of revenue', () => {
+    const summary = summarizeBilling([
+      account('a', 'pro', 'active'),
+      { ...account('b', 'pro', 'active'), freeProgram: true },
+    ]);
+
+    expect(summary.estimatedMrr).toBe(9);
+    expect(summary.paidAccounts).toBe(1);
+    expect(summary.freeProgramAccounts).toBe(1);
+    expect(summary.plans.find((plan) => plan.tier === 'pro')).toMatchObject({ activeAccounts: 2, estimatedMonthly: 9 });
+  });
+
   it('returns zeros for no accounts', () => {
     const summary = summarizeBilling([]);
     expect(summary.paidShare).toBe(0);

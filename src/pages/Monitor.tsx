@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -20,6 +20,7 @@ import { RunHistoryTable } from '../components/monitor/RunHistoryTable/RunHistor
 import { ScanStatusCard } from '../components/monitor/ScanStatusCard/ScanStatusCard';
 import { SitePagesCard } from '../components/monitor/SitePagesCard/SitePagesCard';
 import { useMonitorSite } from '../hooks/useMonitorSite';
+import { getMonitorSiteLimit } from '../services/monitor.service';
 import { controlRadius } from '../theme/tokens';
 
 const DESCRIPTION =
@@ -32,11 +33,35 @@ const DESCRIPTION =
 export default function Monitor() {
   const [params, setParams] = useSearchParams();
   const { state, refresh } = useMonitorSite(params.get('site'));
+  const [siteLimit, setSiteLimit] = useState<number | null>(1);
+  const adding = params.get('add') === '1';
+
+  useEffect(() => {
+    if (state.status !== 'ready') return;
+    let cancelled = false;
+    void getMonitorSiteLimit().then((result) => {
+      if (!cancelled) setSiteLimit(result.ok ? result.value : 1);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [state.status]);
 
   const selectSite = useCallback(
     (siteId: string) => setParams((current) => {
       const next = new URLSearchParams(current);
       next.set('site', siteId);
+      next.delete('add');
+      return next;
+    }),
+    [setParams],
+  );
+
+  const setAdding = useCallback(
+    (open: boolean) => setParams((current) => {
+      const next = new URLSearchParams(current);
+      if (open) next.set('add', '1');
+      else next.delete('add');
       return next;
     }),
     [setParams],
@@ -93,7 +118,12 @@ export default function Monitor() {
           <EmptyState
             icon="monitor_heart"
             title="Monitor is not on for this account yet"
-            description="Monitor is in early access. We will let you know when it is available for your account."
+            description="Monitor is in early access. We will let you know when it is available for your account. Teachers, students, schools and nonprofits can get it free."
+            action={
+              <Button component={RouterLink} to={ROUTE_PATHS.PROGRAMS} variant="outlined" sx={{ borderRadius: controlRadius }}>
+                See free plans
+              </Button>
+            }
             compact
           />
         </BezelCard>
@@ -124,6 +154,8 @@ export default function Monitor() {
     .filter((score): score is number => score !== null);
   const averageScore = scores.length ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : null;
 
+  const canAddSite = siteLimit === null || sites.length < siteLimit;
+
   const siteSelect = sites.length > 1 && (
     <TextField
       select
@@ -146,6 +178,11 @@ export default function Monitor() {
       {header(
         <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
           {siteSelect}
+          {canAddSite && !adding && (
+            <Button variant="outlined" onClick={() => setAdding(true)} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
+              Add site
+            </Button>
+          )}
           <Button
             component={RouterLink}
             to={`${ROUTE_PATHS.MONITOR_RECORD}?site=${site.id}`}
@@ -157,6 +194,20 @@ export default function Monitor() {
         </Box>,
       )}
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: 'minmax(0, 1fr)' }}>
+        {adding && canAddSite && (
+          <Box sx={{ maxWidth: 640 }}>
+            <BezelCard component="section" aria-labelledby="add-another-site-title">
+              <SectionHeader
+                id="add-another-site-title"
+                title="Add another site"
+                meta={siteLimit === null ? undefined : `${sites.length} of ${siteLimit} used`}
+                action={<Button onClick={() => setAdding(false)} sx={{ borderRadius: controlRadius }}>Cancel</Button>}
+                dense
+              />
+              <AddSiteForm onCreated={(siteId) => { selectSite(siteId); void refresh(); }} />
+            </BezelCard>
+          </Box>
+        )}
         <ScanStatusCard site={site} latestRun={detail.runs[0]} onChanged={() => void refresh()} />
 
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' } }}>

@@ -18,7 +18,7 @@ import { FilterSelect } from '../../components/admin/FilterSelect/FilterSelect';
 import { PlanMixCard } from '../../components/admin/PlanMixCard/PlanMixCard';
 import { PlanCatalogCard } from '../../components/admin/PlanCatalogCard/PlanCatalogCard';
 import { BillingAccountsTable } from '../../components/admin/BillingAccountsTable/BillingAccountsTable';
-import { formatCurrency, isPaidTier, summarizeBilling } from '../../utils/billing';
+import { formatCurrency, isPayingAccount, summarizeBilling } from '../../utils/billing';
 import { USER_TIERS } from '../../config/tierConfig';
 
 const DEFAULT_PLAN = 'paid';
@@ -80,7 +80,7 @@ export default function BillingManagement() {
   const filteredAccounts = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     return accounts.filter((account) => {
-      if (planFilter === 'paid' && !isPaidTier(account.tier)) return false;
+      if (planFilter === 'paid' && !isPayingAccount(account)) return false;
       if (planFilter !== 'paid' && planFilter !== 'all' && account.tier !== planFilter) return false;
       if (statusFilter !== DEFAULT_STATUS && account.status !== statusFilter) return false;
       if (query && !account.email.toLowerCase().includes(query) && !account.full_name.toLowerCase().includes(query)) {
@@ -146,7 +146,9 @@ export default function BillingManagement() {
             <MetricTile
               label="Estimated MRR"
               value={formatCurrency(summary.estimatedMrr)}
-              support="List price × active accounts"
+              support={summary.freeProgramAccounts
+                ? `List price × active accounts, excluding ${summary.freeProgramAccounts} on free plans`
+                : 'List price × active accounts'}
               icon={<Icon name="trending_up" />}
               loading={loading}
               reveal={0}

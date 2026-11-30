@@ -24,6 +24,9 @@ const HelpCenter = lazy(() => import('./pages/HelpCenter'));
 const AnalyzeReport = lazy(() => import('./pages/AnalyzeReport'));
 const AccountSettings = lazy(() => import('./pages/AccountSettings'));
 const Pricing = lazy(() => import('./pages/Pricing'));
+const Programs = lazy(() => import('./pages/Programs'));
+const ProgramVerify = lazy(() => import('./pages/ProgramVerify'));
+const ProgramReview = lazy(() => import('./pages/admin/ProgramReview'));
 const UserManagement = lazy(() => import('./pages/admin/UserManagement'));
 const BillingManagement = lazy(() => import('./pages/admin/BillingManagement'));
 const DocumentAnalysisTest = lazy(() => import('./pages/admin/DocumentAnalysisTest'));
@@ -168,6 +171,8 @@ function App() {
                           }
                         />
                         <Route path="/pricing" element={<Pricing />} />
+                        <Route path={ROUTE_PATHS.PROGRAMS} element={<Programs />} />
+                        <Route path={ROUTE_PATHS.PROGRAMS_VERIFY} element={<ProgramVerify />} />
                         <Route path="/pattern-library" element={<PatternLibrary />} />
                         <Route
                           path="/admin/users"
@@ -182,6 +187,14 @@ function App() {
                           element={
                             <AdminRoute>
                               <BillingManagement />
+                            </AdminRoute>
+                          }
+                        />
+                        <Route
+                          path={ROUTE_PATHS.ADMIN_PROGRAMS}
+                          element={
+                            <AdminRoute>
+                              <ProgramReview />
                             </AdminRoute>
                           }
                         />
