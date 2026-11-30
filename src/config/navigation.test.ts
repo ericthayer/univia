@@ -4,10 +4,9 @@ import { getHeaderMenuItems, getSidebarMenuItems } from './navigation';
 const ids = (items: { id: string }[]): string[] => items.map((item) => item.id);
 
 describe('navigation', () => {
-  it('gives signed-out visitors Pricing before Sign In in the header and drawer', () => {
+  it('keeps Pricing out of the main nav; signed-out visitors end on Sign In', () => {
     for (const items of [getHeaderMenuItems(false), getSidebarMenuItems(false)]) {
-      expect(ids(items).slice(-2)).toEqual(['pricing', 'sign-in']);
-      expect(items.find((item) => item.id === 'pricing')?.path).toBe('/pricing');
+      expect(ids(items)).toEqual(['dashboard', 'audit', 'letters', 'sign-in']);
     }
   });
 

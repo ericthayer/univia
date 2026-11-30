@@ -120,17 +120,7 @@ export const ROUTE_PATHS = {
 } as const;
 
 /** Items only signed-out visitors get; hide them until auth resolves so signed-in users never see them flash. */
-export const SIGNED_OUT_ONLY_ITEM_IDS: ReadonlySet<string> = new Set(['pricing', 'sign-in']);
-
-/** Signed-out header entry; signed-in users reach Pricing from the account menu. */
-const PRICING_MENU_ITEM: MenuItem = {
-  id: 'pricing',
-  text: 'Pricing',
-  icon: 'workspace_premium',
-  path: ROUTE_PATHS.PRICING,
-  ariaLabel: 'View plans and pricing',
-  showInHeader: true,
-};
+export const SIGNED_OUT_ONLY_ITEM_IDS: ReadonlySet<string> = new Set(['sign-in']);
 
 /** Signed-out header entry; signed-in users get the account menu instead. */
 const SIGN_IN_MENU_ITEM: MenuItem = {
@@ -154,10 +144,10 @@ export function getHeaderMenuItems(isAuthenticated: boolean = false): MenuItem[]
     }
     return item;
   });
-  return isAuthenticated ? items : [...items, PRICING_MENU_ITEM, SIGN_IN_MENU_ITEM];
+  return isAuthenticated ? items : [...items, SIGN_IN_MENU_ITEM];
 }
 
-/** Mirrors the header: signed-out users get Pricing and Sign In as nav items, no Register. */
+/** Mirrors the header: signed-out users get Sign In as a nav item, no Register. */
 export function getSidebarMenuItems(isAuthenticated: boolean = false): MenuItem[] {
   const items = MENU_ITEMS.filter(item => item.showInSidebar).map(item => {
     if (item.id === 'dashboard') {
@@ -170,7 +160,7 @@ export function getSidebarMenuItems(isAuthenticated: boolean = false): MenuItem[
     }
     return item;
   });
-  return isAuthenticated ? items : [...items, PRICING_MENU_ITEM, SIGN_IN_MENU_ITEM];
+  return isAuthenticated ? items : [...items, SIGN_IN_MENU_ITEM];
 }
 
 export function getMenuItemByPath(path: string): MenuItem | undefined {
