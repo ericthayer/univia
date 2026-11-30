@@ -609,14 +609,15 @@ BEGIN
   ) THEN
     RAISE EXCEPTION 'EMAIL_IN_USE' USING ERRCODE = 'P0001';
   END IF;
+  PERFORM pg_advisory_xact_lock(hashtextextended('programs:' || v_user::text, 0));
+
+  -- Counted under the lock so concurrent requests cannot both pass.
   IF (
     SELECT count(*) FROM public.email_outbox
     WHERE user_id = v_user AND kind = 'program_verify' AND created_at > now() - interval '1 day'
   ) >= 5 THEN
     RAISE EXCEPTION 'RATE_LIMIT' USING ERRCODE = 'P0001';
   END IF;
-
-  PERFORM pg_advisory_xact_lock(hashtextextended('programs:' || v_user::text, 0));
 
   DELETE FROM public.program_applications WHERE user_id = v_user AND status = 'awaiting_email';
 
@@ -722,6 +723,15 @@ BEGIN
   END IF;
 
   PERFORM pg_advisory_xact_lock(hashtextextended('programs:' || v_user::text, 0));
+
+  -- Each submission emails every admin, and withdrawing frees the slot, so
+  -- cap submissions (withdrawn ones included) at 3 a day.
+  IF (
+    SELECT count(*) FROM public.program_applications
+    WHERE user_id = v_user AND track = 'organization' AND created_at > now() - interval '1 day'
+  ) >= 3 THEN
+    RAISE EXCEPTION 'SUBMIT_LIMIT' USING ERRCODE = 'P0001';
+  END IF;
 
   DELETE FROM public.program_applications WHERE user_id = v_user AND status = 'awaiting_email';
 
@@ -938,6 +948,25 @@ BEGIN
 END;
 $$;
 
+-- Every account with an active free plan, for revenue estimates (no cap).
+CREATE OR REPLACE FUNCTION public.admin_active_program_user_ids()
+RETURNS SETOF uuid
+LANGUAGE plpgsql
+STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF NOT public.univia_is_admin() THEN
+    RAISE EXCEPTION 'NOT_ALLOWED' USING ERRCODE = 'P0001';
+  END IF;
+  RETURN QUERY
+  SELECT user_id FROM public.program_applications WHERE status = 'approved' AND expires_at > now();
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.admin_active_program_user_ids() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.admin_active_program_user_ids() TO authenticated;
 REVOKE ALL ON FUNCTION public.admin_list_program_applications(text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_decide_program_application(uuid, boolean, text) FROM PUBLIC, anon;
 REVOKE ALL ON FUNCTION public.admin_revoke_program_membership(uuid, text) FROM PUBLIC, anon;

@@ -8,7 +8,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { ArrowButton } from '../../ui/ArrowButton/ArrowButton';
 import { monitorFieldSx } from '../../monitor/monitorFieldSx';
-import { submitOrganizationApplication, type OrgType } from '../../../services/programs.service';
+import { isValidWebsite, submitOrganizationApplication, type OrgType } from '../../../services/programs.service';
 
 export interface OrganizationApplicationFormProps {
   /** Called after the application is saved for review. */
@@ -24,8 +24,6 @@ interface FieldErrors {
   ein?: string;
   role?: string;
 }
-
-const WEBSITE = /^(https?:\/\/)?(www\.)?([a-z0-9-]+\.)+[a-z]{2,}(\/.*)?$/i;
 
 /**
  * Nonprofit & School plan: goes to an admin, who checks the EIN in the IRS
@@ -55,7 +53,7 @@ export function OrganizationApplicationForm({ onSubmitted, accountEmail, submitL
     const einDigits = ein.replace(/[\s-]/g, '');
     const next: FieldErrors = {};
     if (orgName.trim().length < 2) next.orgName = 'Enter the organization’s legal name.';
-    if (!WEBSITE.test(website.trim())) next.website = 'Enter the organization’s website, like example.org.';
+    if (!isValidWebsite(website)) next.website = 'Enter the organization’s website, like example.org.';
     if ((orgType === 'nonprofit' || einDigits) && !/^\d{9}$/.test(einDigits)) next.ein = 'Enter the 9-digit EIN, like 12-3456789.';
     if (role.trim().length < 2) next.role = 'Tell us your role, like executive director.';
     setErrors(next);

@@ -21,7 +21,7 @@ vi.mock('../../services/supabaseClient', () => ({
         order: vi.fn(() => Promise.resolve({ data: ACCOUNTS, error: null })),
       })),
     })),
-    // Active free-plan memberships (none here).
+    // Accounts on a free Education or Nonprofit & School plan: none here.
     rpc: vi.fn(() => Promise.resolve({ data: [], error: null })),
   },
 }));

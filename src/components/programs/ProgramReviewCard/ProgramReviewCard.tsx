@@ -18,6 +18,7 @@ import {
   type ApplicationStatus,
 } from '../../../services/programs.service';
 import { formatProgramDate } from '../formatProgramDate';
+import { ConfirmActionDialog } from '../ConfirmActionDialog/ConfirmActionDialog';
 
 export interface ProgramReviewCardProps {
   application: AdminApplication;
@@ -48,6 +49,7 @@ export function ProgramReviewCard({ application: app, onChanged }: ProgramReview
   const [note, setNote] = useState('');
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState('');
+  const [confirm, setConfirm] = useState<'decline' | 'end' | null>(null);
   const status = STATUS[app.status];
   const plan = PROGRAM_PLANS[app.track];
   const ein = formatEin(app.ein);
@@ -58,6 +60,7 @@ export function ProgramReviewCard({ application: app, onChanged }: ProgramReview
     setMessage('');
     const result = await action();
     setWorking(false);
+    setConfirm(null);
     if (!result.ok) {
       setMessage(result.message ?? 'Something went wrong.');
       return;
@@ -183,12 +186,12 @@ export function ProgramReviewCard({ application: app, onChanged }: ProgramReview
                 <Button variant="contained" disabled={working} onClick={() => void run(() => decideProgramApplication(app.id, true, note))} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
                   Approve for 12 months
                 </Button>
-                <Button variant="outlined" color="error" disabled={working} onClick={() => void run(() => decideProgramApplication(app.id, false, note))} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
+                <Button variant="outlined" color="error" disabled={working} onClick={() => setConfirm('decline')} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
                   Decline
                 </Button>
               </>
             ) : (
-              <Button variant="outlined" color="error" disabled={working} onClick={() => void run(() => revokeProgramMembership(app.id, note))} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
+              <Button variant="outlined" color="error" disabled={working} onClick={() => setConfirm('end')} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
                 End plan now
               </Button>
             )}
@@ -199,6 +202,19 @@ export function ProgramReviewCard({ application: app, onChanged }: ProgramReview
       <Typography role="status" aria-live="polite" variant="body2" color="text.secondary">
         {message}
       </Typography>
+
+      <ConfirmActionDialog
+        open={confirm !== null}
+        title={confirm === 'end' ? `End the free plan for ${app.org_name}?` : `Decline ${app.org_name}?`}
+        description={confirm === 'end'
+          ? 'Monitor access stops now and the account goes back to its previous plan. Its sites and history are kept, and it can apply again.'
+          : 'The applicant gets an email saying the application was not approved, with your note if you added one. They can apply again.'}
+        confirmLabel={confirm === 'end' ? 'End plan' : 'Decline'}
+        busyLabel={confirm === 'end' ? 'Ending…' : 'Declining…'}
+        busy={working}
+        onConfirm={() => void run(() => confirm === 'end' ? revokeProgramMembership(app.id, note) : decideProgramApplication(app.id, false, note))}
+        onCancel={() => setConfirm(null)}
+      />
     </BezelCard>
   );
 }

@@ -5,7 +5,7 @@ import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { ArrowButton } from '../../ui/ArrowButton/ArrowButton';
 import { monitorFieldSx } from '../../monitor/monitorFieldSx';
-import { isAcademicEmail, startEducatorApplication } from '../../../services/programs.service';
+import { isAcademicEmail, isValidWebsite, startEducatorApplication } from '../../../services/programs.service';
 
 export interface EducatorApplicationFormProps {
   /** Called after the confirmation email is queued. */
@@ -53,6 +53,7 @@ export function EducatorApplicationForm({ onSubmitted, submitLabel = 'Send confi
     if (!validEmail) next.schoolEmail = 'Enter your school email address.';
     if (schoolName.trim().length < 2) next.schoolName = 'Enter your school’s name.';
     if (needsWebsite && !schoolWebsite.trim()) next.schoolWebsite = 'Add your school’s website so we can match the address.';
+    else if (schoolWebsite.trim() && !isValidWebsite(schoolWebsite)) next.schoolWebsite = 'Enter the school’s website, like school.org.';
     if (role.trim().length < 2) next.role = 'Tell us your role, like teacher or student.';
     setErrors(next);
     const first = (Object.keys(refs) as Array<keyof FieldErrors>).find((key) => next[key]);

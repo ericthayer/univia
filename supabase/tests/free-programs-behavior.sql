@@ -5,7 +5,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap;
 
-SELECT plan(55);
+SELECT plan(59);
 
 CREATE SCHEMA test_helpers;
 
@@ -154,9 +154,22 @@ SELECT is(public.submit_organization_application('nonprofit', 'Helping Hands', '
 SELECT throws_ok($$ SELECT public.submit_organization_application('nonprofit', 'Helping Hands', 'helpinghands.org', '123456789', 'Director', NULL) $$,
   'P0001', 'ALREADY_PENDING', 'one application at a time');
 
+-- Submitting and withdrawing cannot be repeated to flood admins
+SELECT test_helpers.act_as('authenticated', '00000000-0000-0000-0000-0000000000b4');
+SELECT public.submit_organization_application('school', 'Lincoln High', 'lincoln.example.org', NULL, 'Librarian', NULL);
+SELECT public.withdraw_program_application();
+SELECT public.submit_organization_application('school', 'Lincoln High', 'lincoln.example.org', NULL, 'Librarian', NULL);
+SELECT public.withdraw_program_application();
+SELECT public.submit_organization_application('school', 'Lincoln High', 'lincoln.example.org', NULL, 'Librarian', NULL);
+SELECT public.withdraw_program_application();
+SELECT throws_ok($$ SELECT public.submit_organization_application('school', 'Lincoln High', 'lincoln.example.org', NULL, 'Librarian', NULL) $$,
+  'P0001', 'SUBMIT_LIMIT', 'a fourth organization application in a day is refused, withdrawn ones included');
+SELECT throws_ok($$ SELECT public.admin_active_program_user_ids() $$, 'P0001', 'NOT_ALLOWED', 'non-admins cannot list members');
+
 -- Admin review
 SELECT test_helpers.act_as('authenticated', '00000000-0000-0000-0000-0000000000e1');
 SELECT is((SELECT count(*) FROM public.admin_list_program_applications('pending')), 2::bigint, 'admins see both waiting applications');
+SELECT is((SELECT count(*) FROM public.admin_active_program_user_ids()), 1::bigint, 'admins can list every active member for billing');
 SELECT is((SELECT ein FROM public.admin_list_program_applications('pending') WHERE track = 'organization'), '123456789', 'with the EIN digits');
 SELECT ok((SELECT domain_matches_website FROM public.admin_list_program_applications('pending') WHERE track = 'organization'),
   'and whether the applicant''s email matches the website');
@@ -169,6 +182,7 @@ SELECT is(public.admin_decide_program_application(
 SELECT throws_ok($$ SELECT public.admin_decide_program_application(
   (SELECT id FROM public.admin_list_program_applications('closed') LIMIT 1), true, NULL) $$,
   'P0001', 'INVALID_STATE', 'a decided application cannot be decided again');
+SELECT ok('00000000-0000-0000-0000-0000000000b3'::uuid IN (SELECT public.admin_active_program_user_ids()), 'the approved organization is listed as a member');
 SELECT test_helpers.act_as_system();
 SELECT is(public.monitor_site_limit_for('00000000-0000-0000-0000-0000000000b3'), 3, 'organizations get three sites');
 SELECT is(test_helpers.tier('00000000-0000-0000-0000-0000000000b2'), 'basic', 'a declined applicant stays on Free');

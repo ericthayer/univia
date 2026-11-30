@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -33,10 +33,14 @@ export default function ProgramReview() {
   const [params, setParams] = useSearchParams();
   const filter = parseFilter(params.get('filter'));
   const [load, setLoad] = useState<Load>({ status: 'loading' });
+  const latestRequest = useRef(0);
 
   const refresh = useCallback(async () => {
+    const request = ++latestRequest.current;
     setLoad({ status: 'loading' });
     const result = await listProgramApplications(filter);
+    // A slower response for a previous filter must not replace the current list.
+    if (request !== latestRequest.current) return;
     setLoad(result.ok ? { status: 'ready', items: result.value } : { status: 'error', message: result.message });
   }, [filter]);
 

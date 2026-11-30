@@ -11,6 +11,7 @@ import { ROUTE_PATHS } from '../../../config/navigation';
 import { controlRadius } from '../../../theme/tokens';
 import { withdrawProgramApplication, type ProgramStatus } from '../../../services/programs.service';
 import { formatProgramDate } from '../formatProgramDate';
+import { ConfirmActionDialog } from '../ConfirmActionDialog/ConfirmActionDialog';
 
 export interface ProgramStatusCardProps {
   status: ProgramStatus;
@@ -73,6 +74,7 @@ function view({ membership, application, last_closed: closed }: ProgramStatus): 
 /** Where the caller stands: membership, application in progress, or the last decision. */
 export function ProgramStatusCard({ status, onChanged }: ProgramStatusCardProps) {
   const [working, setWorking] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const [message, setMessage] = useState('');
   const current = view(status);
   if (!current) return null;
@@ -81,6 +83,7 @@ export function ProgramStatusCard({ status, onChanged }: ProgramStatusCardProps)
     setWorking(true);
     const result = await withdrawProgramApplication();
     setWorking(false);
+    setConfirming(false);
     if (!result.ok) {
       setMessage(result.message);
       return;
@@ -109,7 +112,7 @@ export function ProgramStatusCard({ status, onChanged }: ProgramStatusCardProps)
             </Button>
           )}
           {current.withdraw && (
-            <Button variant="outlined" onClick={() => void withdraw()} disabled={working} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
+            <Button variant="outlined" onClick={() => setConfirming(true)} disabled={working} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
               {working ? 'Withdrawing…' : 'Withdraw application'}
             </Button>
           )}
@@ -118,6 +121,18 @@ export function ProgramStatusCard({ status, onChanged }: ProgramStatusCardProps)
       <Typography role="status" aria-live="polite" variant="body2" color="error">
         {message}
       </Typography>
+      <ConfirmActionDialog
+        open={confirming}
+        title="Withdraw your application?"
+        description={status.application?.status === 'awaiting_email'
+          ? 'The confirmation link we sent will stop working. You can start again any time.'
+          : 'It leaves the review queue and you will need to fill in the form again to reapply.'}
+        confirmLabel="Withdraw"
+        busyLabel="Withdrawing…"
+        busy={working}
+        onConfirm={() => void withdraw()}
+        onCancel={() => setConfirming(false)}
+      />
     </BezelCard>
   );
 }

@@ -8,6 +8,7 @@ import type { ProgramStatus } from '../services/programs.service';
 let mockIsRegistered = true;
 let mockStatus: ProgramStatus = { membership: null, application: null, last_closed: null };
 const startEducator = vi.fn();
+const withdraw = vi.fn();
 
 vi.mock('../contexts/AuthContext', () => ({
   useAuth: () => ({
@@ -24,6 +25,7 @@ vi.mock('../services/programs.service', async () => {
     ...actual,
     getProgramStatus: vi.fn(() => Promise.resolve({ ok: true, value: mockStatus })),
     startEducatorApplication: (...args: unknown[]) => startEducator(...args),
+    withdrawProgramApplication: (...args: unknown[]) => withdraw(...args),
   };
 });
 
@@ -42,6 +44,22 @@ describe('Programs', () => {
     mockIsRegistered = true;
     mockStatus = { membership: null, application: null, last_closed: null };
     startEducator.mockReset();
+    withdraw.mockReset();
+  });
+
+  it('flags a malformed optional website inline instead of sending it', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.type(await screen.findByRole('textbox', { name: /school email/i }), 'me@state.edu');
+    await user.type(screen.getByRole('textbox', { name: /school name/i }), 'State');
+    await user.type(screen.getByRole('textbox', { name: /school website/i }), 'not-a-website');
+    await user.type(screen.getByRole('textbox', { name: /your role/i }), 'Teacher');
+    await user.click(screen.getByRole('button', { name: /send confirmation email/i }));
+
+    expect(startEducator).not.toHaveBeenCalled();
+    expect(screen.getByRole('textbox', { name: /school website/i })).toHaveFocus();
+    expect(screen.getByText(/like school\.org/i)).toBeInTheDocument();
   });
 
   it('asks signed-out visitors to create an account before applying', async () => {
@@ -100,8 +118,13 @@ describe('Programs', () => {
     renderPage();
 
     expect(await screen.findByRole('heading', { name: /nonprofit & school application for helping hands/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /withdraw application/i })).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Apply' })).not.toBeInTheDocument();
+
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: /withdraw application/i }));
+    const dialog = screen.getByRole('dialog', { name: 'Withdraw your application?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(withdraw).not.toHaveBeenCalled();
   });
 
   it('shows an active plan and opens renewal only in the last 30 days', async () => {

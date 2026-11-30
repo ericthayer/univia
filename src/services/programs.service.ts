@@ -105,6 +105,7 @@ const ERROR_MESSAGES: Record<string, string> = {
   WEBSITE_REQUIRED: 'This address is not a school domain we recognize. Add your school’s website so we can review it.',
   EMAIL_IN_USE: 'That school email is already used by another Univia account.',
   RATE_LIMIT: 'You can send 5 confirmation emails a day. Check your inbox and spam folder, or try again tomorrow.',
+  SUBMIT_LIMIT: 'You can submit 3 applications a day. Try again tomorrow, or reply to any Univia email for help.',
   INVALID_EIN: 'Enter the 9-digit EIN, like 12-3456789.',
   INVALID_INPUT: 'Check the highlighted fields and try again.',
   INVALID_STATE: 'This application changed since the page loaded. Refresh and try again.',
@@ -173,6 +174,20 @@ export function decideProgramApplication(id: string, approve: boolean, note: str
   );
 }
 
+/**
+ * Every account with an active free plan, for revenue estimates. Uncapped,
+ * unlike the review list. `[]` when the programs migration is not applied yet.
+ */
+export async function listActiveProgramUserIds(): Promise<ProgramResult<string[]>> {
+  const { data, error } = await supabase.rpc('admin_active_program_user_ids');
+  if (error) {
+    // PGRST202: the function does not exist yet (SQL not run); no one can be on a free plan.
+    if ((error as { code?: string }).code === 'PGRST202') return { ok: true, value: [] };
+    return { ok: false, message: programErrorMessage(error) };
+  }
+  return { ok: true, value: Array.isArray(data) ? data.map(String) : [] };
+}
+
 export function revokeProgramMembership(id: string, note: string): Promise<ProgramResult<null>> {
   return call(supabase.rpc('admin_revoke_program_membership', { p_id: id, p_note: note.trim() || null }), () => null);
 }
@@ -209,6 +224,13 @@ export function formatEin(ein: string | null): string {
   if (!ein) return '';
   const digits = ein.replace(/\D/g, '');
   return digits.length === 9 ? `${digits.slice(0, 2)}-${digits.slice(2)}` : ein;
+}
+
+const WEBSITE = /^(https?:\/\/)?(www\.)?([a-z0-9-]+\.)+[a-z]{2,}(\/.*)?$/i;
+
+/** Same rule as public.program_website_host() plus the host check in the application functions. */
+export function isValidWebsite(value: string): boolean {
+  return WEBSITE.test(value.trim()) && value.trim().length <= 200;
 }
 
 /** Same rule as public.is_academic_domain(), for instant feedback in the form. */

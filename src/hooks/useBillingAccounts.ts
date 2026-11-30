@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { BillingAccount, normalizeTier } from '../utils/billing';
-import { listProgramApplications } from '../services/programs.service';
+import { listActiveProgramUserIds } from '../services/programs.service';
 
 export interface UseBillingAccountsResult {
   accounts: BillingAccount[];
@@ -36,15 +36,15 @@ export function useBillingAccounts(enabled: boolean): UseBillingAccountsResult {
         .select('id, email, full_name, tier, status, created_at')
         .order('created_at', { ascending: false }),
       // Free-plan members are on Monitor at no charge; they stay out of revenue.
-      // If this fails (e.g. the programs migration is not applied), billing still loads.
-      listProgramApplications('active'),
+      listActiveProgramUserIds(),
     ]).then(([{ data, error: queryError }, programs]) => {
       if (cancelled) return;
-      if (queryError) {
-        console.error('Error loading billing accounts:', queryError);
+      if (queryError || !programs.ok) {
+        // Without the free-plan list, revenue would count free members as paying.
+        console.error('Error loading billing accounts:', queryError ?? programs);
         setError('Accounts could not be loaded.');
       } else {
-        const freeProgram = new Set(programs.ok ? programs.value.map((entry) => entry.user_id) : []);
+        const freeProgram = new Set(programs.value);
         setAccounts(
           (data ?? []).map((row) => ({
             id: row.id,
