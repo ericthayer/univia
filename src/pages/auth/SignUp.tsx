@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { consumeReturnTo } from '../../utils/returnTo';
+import { peekReturnTo } from '../../utils/returnTo';
 import Link from '@mui/material/Link';
 import Box from '@mui/material/Box';
 import Stack from '@mui/material/Stack';
@@ -39,7 +39,7 @@ export default function SignUp() {
       if (error) {
         setError(error.message);
       } else {
-        navigate(consumeReturnTo());
+        navigate(peekReturnTo());
       }
     } catch {
       setError('An unexpected error occurred');

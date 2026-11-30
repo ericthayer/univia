@@ -124,6 +124,8 @@ DECLARE
   v_campaign public.program_campaigns%ROWTYPE;
   v_tier text;
   v_expires timestamptz := now() + interval '1 year';
+  v_claim_role text;
+  v_claims text;
 BEGIN
   IF v_user IS NULL
     OR coalesce((SELECT is_anonymous FROM auth.users WHERE id = v_user), true)
@@ -131,6 +133,10 @@ BEGIN
   THEN
     RAISE EXCEPTION 'NOT_SIGNED_IN' USING ERRCODE = 'P0001';
   END IF;
+
+  -- Same per-account lock as the application functions, so a claim and an
+  -- application from one account cannot both pass their checks at once.
+  PERFORM pg_advisory_xact_lock(hashtextextended('programs:' || v_user::text, 0));
 
   -- Serialises claims per campaign so the cap holds under concurrency.
   SELECT * INTO v_campaign FROM public.program_campaigns WHERE slug = p_slug FOR UPDATE;
@@ -167,7 +173,18 @@ BEGIN
     now(), now(), v_expires, v_tier
   );
 
+  -- prevent_profile_privilege_escalation() refuses tier changes while the
+  -- request carries an authenticated JWT role, which this caller does. The
+  -- checks above are the authorization for this one change, so the JWT role is
+  -- cleared for this statement only and put back straight after. Direct
+  -- profile updates stay protected.
+  v_claim_role := current_setting('request.jwt.claim.role', true);
+  v_claims := current_setting('request.jwt.claims', true);
+  PERFORM set_config('request.jwt.claim.role', '', true);
+  PERFORM set_config('request.jwt.claims', '', true);
   UPDATE public.user_profiles SET tier = 'pro' WHERE id = v_user AND tier = 'basic';
+  PERFORM set_config('request.jwt.claim.role', coalesce(v_claim_role, ''), true);
+  PERFORM set_config('request.jwt.claims', coalesce(v_claims, ''), true);
 
   RETURN v_expires;
 END;

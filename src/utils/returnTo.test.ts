@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { consumeReturnTo, isSafeReturnPath, setReturnTo } from './returnTo';
+import { clearReturnTo, consumeReturnTo, isSafeReturnPath, peekReturnTo, setReturnTo } from './returnTo';
 
 describe('returnTo', () => {
   beforeEach(() => {
@@ -28,5 +28,15 @@ describe('returnTo', () => {
     expect(consumeReturnTo()).toBe('/');
     localStorage.setItem('univia.returnTo', 'not json');
     expect(consumeReturnTo()).toBe('/');
+  });
+});
+
+describe('peekReturnTo and clearReturnTo', () => {
+  it('peek leaves the path for the confirmation sign-in, clear removes it', () => {
+    setReturnTo('/advent?code=ABC');
+    expect(peekReturnTo()).toBe('/advent?code=ABC');
+    expect(peekReturnTo()).toBe('/advent?code=ABC');
+    clearReturnTo();
+    expect(peekReturnTo()).toBe('/');
   });
 });

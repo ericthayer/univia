@@ -15,7 +15,7 @@ import { formatProgramDate } from '../components/programs/formatProgramDate';
 import { ADVENT_CAMPAIGN, PROGRAM_PLANS } from '../config/tierConfig';
 import { ROUTE_PATHS } from '../config/navigation';
 import { getCampaignStatus, getProgramStatus, type CampaignStatus, type ProgramStatus } from '../services/programs.service';
-import { setReturnTo } from '../utils/returnTo';
+import { clearReturnTo, setReturnTo } from '../utils/returnTo';
 import { controlRadius } from '../theme/tokens';
 
 type Load =
@@ -47,6 +47,11 @@ export default function AdventClaim() {
     if (!authLoading) void refresh();
   }, [authLoading, refresh]);
 
+  // Signed in and back on this page: the stored destination has done its job.
+  useEffect(() => {
+    if (!authLoading && isRegistered) clearReturnTo();
+  }, [authLoading, isRegistered]);
+
   const handleClaimed = (expiresAt: string) => {
     setClaimedUntil(expiresAt);
     void refreshProfile();
@@ -77,7 +82,9 @@ export default function AdventClaim() {
       <PageCanvas>
         {header}
         <BezelCard sx={{ gap: 2, maxWidth: 720 }}>
-          <Typography variant="body1">{load.message}</Typography>
+          <Typography variant="body1" role="alert">
+            {load.message}
+          </Typography>
           <Box>
             <Button variant="outlined" onClick={() => void refresh()} sx={{ borderRadius: controlRadius }}>
               Retry
