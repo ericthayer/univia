@@ -21,6 +21,8 @@ vi.mock('../../services/supabaseClient', () => ({
         order: vi.fn(() => Promise.resolve({ data: ACCOUNTS, error: null })),
       })),
     })),
+    // Active free-plan memberships (none here).
+    rpc: vi.fn(() => Promise.resolve({ data: [], error: null })),
   },
 }));
 

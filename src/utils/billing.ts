@@ -11,6 +11,8 @@ export interface BillingAccount {
   tier: UserTier;
   status: string;
   created_at: string;
+  /** On a free Education or Nonprofit & School plan: Monitor at no charge, kept out of revenue. */
+  freeProgram?: boolean;
 }
 
 export interface PlanSummary {
@@ -22,7 +24,7 @@ export interface PlanSummary {
   activeAccounts: number;
   /** Share of all accounts on this plan, 0–100, rounded. */
   share: number;
-  /** List price × active accounts; `null` for custom-priced plans. */
+  /** List price × active paying accounts; `null` for custom-priced plans. */
   estimatedMonthly: number | null;
 }
 
@@ -35,6 +37,8 @@ export interface BillingSummary {
   estimatedMrr: number;
   customPricedAccounts: number;
   churnedPaidAccounts: number;
+  /** Active accounts on a free Education or Nonprofit & School plan. */
+  freeProgramAccounts: number;
   plans: PlanSummary[];
 }
 
@@ -52,6 +56,11 @@ export function isPaidTier(tier: UserTier): boolean {
   return listPrice(tier) !== 0;
 }
 
+/** Paying for its plan: a paid tier that is not granted by a free program. */
+export function isPayingAccount(account: Pick<BillingAccount, 'tier' | 'freeProgram'>): boolean {
+  return isPaidTier(account.tier) && !account.freeProgram;
+}
+
 function percent(part: number, whole: number): number {
   return whole === 0 ? 0 : Math.round((part / whole) * 100);
 }
@@ -63,6 +72,7 @@ export function summarizeBilling(accounts: readonly BillingAccount[]): BillingSu
     const price = listPrice(tier);
     const onPlan = accounts.filter((account) => account.tier === tier);
     const activeOnPlan = onPlan.filter((account) => account.status === 'active').length;
+    const payingOnPlan = onPlan.filter((account) => account.status === 'active' && !account.freeProgram).length;
     return {
       tier,
       name: USER_TIERS[tier].name,
@@ -70,11 +80,11 @@ export function summarizeBilling(accounts: readonly BillingAccount[]): BillingSu
       accounts: onPlan.length,
       activeAccounts: activeOnPlan,
       share: percent(onPlan.length, accounts.length),
-      estimatedMonthly: price === null ? null : price * activeOnPlan,
+      estimatedMonthly: price === null ? null : price * payingOnPlan,
     };
   });
 
-  const paidAccounts = active.filter((account) => isPaidTier(account.tier)).length;
+  const paidAccounts = active.filter(isPayingAccount).length;
 
   return {
     totalAccounts: accounts.length,
@@ -85,8 +95,9 @@ export function summarizeBilling(accounts: readonly BillingAccount[]): BillingSu
     customPricedAccounts: plans
       .filter((plan) => plan.listPrice === null)
       .reduce((sum, plan) => sum + plan.activeAccounts, 0),
-    churnedPaidAccounts: accounts.filter((account) => account.status === 'churned' && isPaidTier(account.tier))
+    churnedPaidAccounts: accounts.filter((account) => account.status === 'churned' && isPayingAccount(account))
       .length,
+    freeProgramAccounts: active.filter((account) => account.freeProgram).length,
     plans,
   };
 }

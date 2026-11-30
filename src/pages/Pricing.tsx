@@ -16,6 +16,7 @@ import { BezelCard } from '../components/ui/BezelCard/BezelCard';
 import { ArrowButton } from '../components/ui/ArrowButton/ArrowButton';
 import { TonePill } from '../components/ui/TonePill/TonePill';
 import { SignUpIncentive } from '../components/pricing/SignUpIncentive/SignUpIncentive';
+import { ProgramPlans } from '../components/programs/ProgramPlans/ProgramPlans';
 import { ROUTE_PATHS } from '../config/navigation';
 
 const FAQS = [
@@ -38,6 +39,11 @@ const FAQS = [
     question: 'Can I upgrade or downgrade anytime?',
     answer:
       "Monitor isn't on sale yet. When it opens, upgrades will take effect immediately and downgrades at the end of your billing cycle.",
+  },
+  {
+    question: 'Do you offer free plans for schools and nonprofits?',
+    answer:
+      'Yes. Teachers, students and school staff can confirm a school email for a free Education plan with Monitor for 1 site. Nonprofits, schools, districts and libraries can apply for a free Nonprofit & School plan with Monitor for up to 3 sites. Both last 12 months and renew when you confirm you are still eligible.',
   },
 ] as const;
 
@@ -237,6 +243,8 @@ export default function Pricing() {
       </Box>
 
       {!authLoading && !isRegistered && <SignUpIncentive />}
+
+      <ProgramPlans />
 
       <Box component="section" aria-labelledby="pricing-faq-title">
         <SectionHeader id="pricing-faq-title" title="Frequently Asked Questions" />

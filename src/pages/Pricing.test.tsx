@@ -103,4 +103,15 @@ describe('Pricing', () => {
     renderPricing();
     expect(screen.queryByRole('region', { name: /get more out of univia for free/i })).not.toBeInTheDocument();
   });
+
+  it('offers the free Education and Nonprofit & School plans with links to apply', () => {
+    renderPricing();
+
+    const section = screen.getByRole('region', { name: 'Free for education and nonprofits' });
+    expect(within(section).getByRole('heading', { level: 3, name: 'Education' })).toBeInTheDocument();
+    expect(within(section).getByRole('heading', { level: 3, name: 'Nonprofit & School' })).toBeInTheDocument();
+    expect(within(section).getByRole('link', { name: 'Apply for the Education plan' })).toHaveAttribute('href', '/programs?track=educator');
+    expect(within(section).getByRole('link', { name: 'Apply for the Nonprofit & School plan' })).toHaveAttribute('href', '/programs?track=organization');
+    expect(section).not.toHaveTextContent(/complian(t|ce)|lawsuit/i);
+  });
 });

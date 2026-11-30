@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { BillingAccount, normalizeTier } from '../utils/billing';
+import { listProgramApplications } from '../services/programs.service';
 
 export interface UseBillingAccountsResult {
   accounts: BillingAccount[];
@@ -29,29 +30,35 @@ export function useBillingAccounts(enabled: boolean): UseBillingAccountsResult {
     setLoading(true);
     setError(null);
 
-    supabase
-      .from('user_profiles')
-      .select('id, email, full_name, tier, status, created_at')
-      .order('created_at', { ascending: false })
-      .then(({ data, error: queryError }) => {
-        if (cancelled) return;
-        if (queryError) {
-          console.error('Error loading billing accounts:', queryError);
-          setError('Accounts could not be loaded.');
-        } else {
-          setAccounts(
-            (data ?? []).map((row) => ({
-              id: row.id,
-              email: row.email,
-              full_name: row.full_name || 'Unknown',
-              tier: normalizeTier(row.tier),
-              status: row.status || 'active',
-              created_at: row.created_at,
-            }))
-          );
-        }
-        setLoading(false);
-      });
+    Promise.all([
+      supabase
+        .from('user_profiles')
+        .select('id, email, full_name, tier, status, created_at')
+        .order('created_at', { ascending: false }),
+      // Free-plan members are on Monitor at no charge; they stay out of revenue.
+      // If this fails (e.g. the programs migration is not applied), billing still loads.
+      listProgramApplications('active'),
+    ]).then(([{ data, error: queryError }, programs]) => {
+      if (cancelled) return;
+      if (queryError) {
+        console.error('Error loading billing accounts:', queryError);
+        setError('Accounts could not be loaded.');
+      } else {
+        const freeProgram = new Set(programs.ok ? programs.value.map((entry) => entry.user_id) : []);
+        setAccounts(
+          (data ?? []).map((row) => ({
+            id: row.id,
+            email: row.email,
+            full_name: row.full_name || 'Unknown',
+            tier: normalizeTier(row.tier),
+            status: row.status || 'active',
+            created_at: row.created_at,
+            freeProgram: freeProgram.has(row.id),
+          }))
+        );
+      }
+      setLoading(false);
+    });
 
     return () => {
       cancelled = true;

@@ -101,7 +101,7 @@ export type MonitorResult<T> = { ok: true; value: T } | { ok: false; message: st
 
 const ERROR_MESSAGES: Record<string, string> = {
   MONITOR_NOT_ENABLED: 'Monitor is not turned on for this account yet.',
-  SITE_LIMIT: 'Your plan includes one site.',
+  SITE_LIMIT: 'You have reached the number of sites your plan includes.',
   SITE_EXISTS: 'You already monitor this site.',
   INVALID_SITE: 'Enter a public https website address, like example.com.',
   INVALID_URL: 'Every page must be an https address on this site.',
@@ -131,6 +131,11 @@ export async function call<T>(promise: PromiseLike<{ data: unknown; error: { mes
 
 export function getMonitorAccess(): Promise<MonitorResult<boolean>> {
   return call(supabase.rpc('my_monitor_access'), (data) => data === true);
+}
+
+/** Sites the caller may have; `null` means no cap (admins). One until the programs migration is applied. */
+export function getMonitorSiteLimit(): Promise<MonitorResult<number | null>> {
+  return call(supabase.rpc('my_monitor_site_limit'), (data) => (typeof data === 'number' ? data : data === null ? null : 1));
 }
 
 export function listSites(): Promise<MonitorResult<MonitorSite[]>> {
