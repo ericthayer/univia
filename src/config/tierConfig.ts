@@ -79,7 +79,8 @@ export const USER_TIERS: Record<UserTier, TierFeatures> = {
   }
 };
 
-export type ProgramTrack = 'educator' | 'organization';
+/** `advent` is claimed with a code (20261130200000_advent_free_year), not applied for. */
+export type ProgramTrack = 'educator' | 'organization' | 'advent';
 
 export interface ProgramPlan {
   name: string;
@@ -119,7 +120,22 @@ export const PROGRAM_PLANS: Record<ProgramTrack, ProgramPlan> = {
       'Renew each year with a reminder 30 days ahead',
     ],
   },
+  advent: {
+    name: 'Advent 2026',
+    audience: 'People who finished the Advent 2026 design calendar',
+    siteLimit: 1,
+    verification: 'Claim it with the code from the calendar’s prize screen. One claim per account.',
+    features: [
+      'Everything in Monitor, free for 12 months',
+      'Monitor for 1 site',
+      'Unlimited demand letter analyses',
+      'Moves back to the Free plan when the year ends; sites and history are kept',
+    ],
+  },
 };
+
+/** The advent campaign row in public.program_campaigns. */
+export const ADVENT_CAMPAIGN = 'advent-2026';
 
 /** How long an approved free plan lasts before it must be renewed. */
 export const PROGRAM_TERM_MONTHS = 12;

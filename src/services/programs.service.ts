@@ -238,3 +238,41 @@ export function isAcademicEmail(email: string): boolean {
   const domain = email.trim().toLowerCase().split('@')[1] ?? '';
   return /^([a-z0-9-]+\.)+(edu|k12\.[a-z]{2}\.us|edu\.[a-z]{2}|ac\.[a-z]{2})$/.test(domain);
 }
+
+export interface CampaignStatus {
+  label: string;
+  open: boolean;
+  starts_at: string;
+  ends_at: string;
+  remaining: number;
+}
+
+const CLAIM_MESSAGES: Record<string, string> = {
+  NOT_SIGNED_IN: 'Sign in to a Univia account to claim your year. If you just signed up, confirm your email first.',
+  INVALID_CODE: 'That code doesn’t match. Check it against the calendar’s prize screen.',
+  CLAIMS_CLOSED: 'Claims for this offer are closed.',
+  CLAIMS_FULL: 'All the free years for this offer have been claimed.',
+  ALREADY_CLAIMED: 'This account has already claimed its free year.',
+  ALREADY_ACTIVE: 'This account already has a free plan or an application in progress, so it can’t also claim this one.',
+};
+
+/** Open or closed, and claims left. `null` when the campaign does not exist (or the SQL is not applied yet). */
+export async function getCampaignStatus(slug: string): Promise<ProgramResult<CampaignStatus | null>> {
+  const { data, error } = await supabase.rpc('program_campaign_status', { p_slug: slug });
+  if (error) {
+    if ((error as { code?: string }).code === 'PGRST202') return { ok: true, value: null };
+    return { ok: false, message: 'We could not load this offer. Try again in a minute.' };
+  }
+  return { ok: true, value: (data ?? null) as CampaignStatus | null };
+}
+
+/** Claims the campaign for the signed-in account. Resolves to the membership's end date. */
+export async function redeemProgramCode(slug: string, code: string): Promise<ProgramResult<string>> {
+  const { data, error } = await supabase.rpc('redeem_program_code', { p_slug: slug, p_code: code.trim() });
+  if (error) {
+    const message = error.message ?? '';
+    const key = Object.keys(CLAIM_MESSAGES).find((name) => message.includes(name));
+    return { ok: false, message: key ? CLAIM_MESSAGES[key] : 'Something went wrong. Please try again.' };
+  }
+  return { ok: true, value: String(data) };
+}

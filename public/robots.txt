@@ -1,0 +1,10 @@
+# Public pages may be indexed. Account, admin and one-off pages are not useful in search.
+User-agent: *
+Disallow: /admin/
+Disallow: /settings
+Disallow: /auth/
+Disallow: /shared/
+Disallow: /unsubscribe
+Disallow: /programs/verify
+Disallow: /reset-password
+Allow: /

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { consumeReturnTo } from '../../utils/returnTo';
 import Box from '@mui/material/Box';
 import Link from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
@@ -47,7 +48,7 @@ export default function SignIn() {
       if (error) {
         setError(error.message);
       } else {
-        navigate('/');
+        navigate(consumeReturnTo());
       }
     } catch {
       setError('An unexpected error occurred');

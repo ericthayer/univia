@@ -49,11 +49,15 @@ function view({ membership, application, last_closed: closed }: ProgramStatus): 
   if (membership) {
     const plan = PROGRAM_PLANS[membership.track].name;
     return {
-      tone: membership.renewal_open ? 'warning' : 'success',
-      pill: membership.renewal_open ? 'Renew soon' : 'Active',
+      tone: membership.renewal_open && membership.track !== 'advent' ? 'warning' : 'success',
+      pill: membership.renewal_open && membership.track !== 'advent' ? 'Renew soon' : 'Active',
       title: `Your ${plan} plan is active`,
       body: `${membership.org_name} · Monitor for ${membership.site_limit === 1 ? '1 site' : `${membership.site_limit} sites`} until ${formatProgramDate(membership.expires_at)}.${
-        membership.renewal_open ? ' Renew below to keep it for another 12 months, added to the time you have left.' : ' Renewal opens 30 days before it ends.'
+        membership.track === 'advent'
+          ? ' This free year can’t be renewed. In its last 30 days you can apply for an Education or Nonprofit & School plan below.'
+          : membership.renewal_open
+            ? ' Renew below to keep it for another 12 months, added to the time you have left.'
+            : ' Renewal opens 30 days before it ends.'
       }`,
       monitorLink: true,
     };

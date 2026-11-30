@@ -129,9 +129,11 @@ export default function Programs() {
 
   const status = load.value;
   const pendingReview = status.application?.status === 'pending_review';
+  // A claimed advent year cannot be renewed; in its last 30 days the member may apply for either plan.
+  const adventMember = status.membership?.track === 'advent';
   const activeLocked = Boolean(status.membership && !status.membership.renewal_open);
   const canApply = !pendingReview && !activeLocked;
-  const renewing = Boolean(status.membership?.renewal_open);
+  const renewing = Boolean(status.membership?.renewal_open) && !adventMember;
   // A renewal stays on the member's track; an unconfirmed email request stays on Education.
   const lockedTrack: ProgramTrack | null = renewing
     ? status.membership!.track

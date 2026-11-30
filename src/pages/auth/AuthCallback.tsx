@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { consumeReturnTo } from '../../utils/returnTo';
 import Box from '@mui/material/Box';
 import CircularProgress from '@mui/material/CircularProgress';
 import Typography from '@mui/material/Typography';
@@ -27,7 +28,7 @@ export default function AuthCallback() {
 
         if (session) {
           console.log('AuthCallback: Session found, redirecting...');
-          navigate('/');
+          navigate(consumeReturnTo());
         } else {
           // If no session yet but we have a hash, wait a tiny bit and retry once
           if (window.location.hash.includes('access_token')) {
@@ -36,7 +37,7 @@ export default function AuthCallback() {
             const { data: { session: retrySession } } = await supabase.auth.getSession();
             if (retrySession) {
               console.log('AuthCallback: Session found on retry');
-              navigate('/');
+              navigate(consumeReturnTo());
               return;
             }
           }
