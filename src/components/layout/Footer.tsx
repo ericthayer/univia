@@ -64,6 +64,9 @@ export default function Footer() {
           >
             Privacy
           </Button>
+          <Button size="small" variant="text" component={RouterLink} to={ROUTE_PATHS.PRICING}>
+            Pricing
+          </Button>
           {/* Signed-in users lose the home-screen entry point, so the footer carries it. */}
           {isRegistered && (
             <Button size="small" variant="text" component={RouterLink} to={ROUTE_PATHS.RESOURCES}>

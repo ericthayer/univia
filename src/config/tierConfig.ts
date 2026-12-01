@@ -7,6 +7,15 @@ import { UserTier, TierFeatures } from '../types/auth';
  * Copy rule: describe what the product does (finds, tracks, documents). Never
  * claim compliance, lawsuit protection, or legal advice.
  */
+/**
+ * What a visitor gets without an account. Mirrors the guest branch of
+ * plan_audit_limit() / letter_quota() (calendar week, Monday UTC).
+ */
+export const GUEST_ALLOWANCE = {
+  audits: '1 per week',
+  letters: '1 per week',
+} as const;
+
 export const USER_TIERS: Record<UserTier, TierFeatures> = {
   basic: {
     name: 'Free',
@@ -32,14 +41,15 @@ export const USER_TIERS: Record<UserTier, TierFeatures> = {
     features: [
       'Unlimited site audits',
       'Unlimited demand letter analyses',
+      'Weekly scans of up to 25 pages',
+      'Email alerts when new issues appear',
+      'Fix tracker with re-scan confirmation',
+      'Accessibility Remediation Record (printable)',
+      'Accessibility statement generator',
       'PDF export'
     ],
+    // Extra sites need payments (Stripe), which are not live yet.
     plannedFeatures: [
-      'Weekly scans of up to 25 pages',
-      'Alerts when new issues appear',
-      'Fix tracker with re-scan confirmation',
-      'Good-Faith Remediation Record (PDF)',
-      'Accessibility statement generator',
       'Extra sites $5/month or $50/year each'
     ],
     emailNotifications: true,
@@ -68,3 +78,48 @@ export const USER_TIERS: Record<UserTier, TierFeatures> = {
     apiAccess: false,
   }
 };
+
+export type ProgramTrack = 'educator' | 'organization';
+
+export interface ProgramPlan {
+  name: string;
+  audience: string;
+  /** Monitor sites included. Mirrors program_site_limit() in 20261129200000_free_programs. */
+  siteLimit: number;
+  verification: string;
+  features: readonly string[];
+}
+
+/**
+ * Free plans renewed every 12 months. Both grant Monitor (tier `pro`) while
+ * active; the database records the track and the end date. Copy rule as above.
+ */
+export const PROGRAM_PLANS: Record<ProgramTrack, ProgramPlan> = {
+  educator: {
+    name: 'Education',
+    audience: 'Teachers, students and school staff',
+    siteLimit: 1,
+    verification: 'Confirm your school email. Most school addresses are approved right away.',
+    features: [
+      'Everything in Monitor, free',
+      'Monitor for 1 site, for non-commercial use',
+      'Unlimited demand letter analyses',
+      'Renew each year by confirming your school email again',
+    ],
+  },
+  organization: {
+    name: 'Nonprofit & School',
+    audience: 'Nonprofits, schools, districts, libraries and human-service organizations',
+    siteLimit: 3,
+    verification: 'Apply with your organization’s website and, for US nonprofits, its EIN. We review every application by hand.',
+    features: [
+      'Everything in Monitor, free',
+      'Monitor for up to 3 sites',
+      'Unlimited demand letter analyses',
+      'Renew each year with a reminder 30 days ahead',
+    ],
+  },
+};
+
+/** How long an approved free plan lasts before it must be renewed. */
+export const PROGRAM_TERM_MONTHS = 12;

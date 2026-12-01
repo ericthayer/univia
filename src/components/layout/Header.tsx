@@ -3,7 +3,7 @@ import type { Theme } from '@mui/material/styles';
 import { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import logoUniviaUrl from '../../assets/images/logo-univia.svg';
-import { getHeaderMenuItems, MenuItem } from '../../config/navigation';
+import { getHeaderMenuItems, MenuItem, SIGNED_OUT_ONLY_ITEM_IDS } from '../../config/navigation';
 import { useAuth } from '../../contexts/AuthContext';
 import { useMonitorNavAccess } from '../../hooks/useMonitorNavAccess';
 import UserMenu from '../auth/UserMenu';
@@ -44,9 +44,9 @@ export default function Header({ onMobileMenuToggle, mobileMenuOpen = false }: H
   const location = useLocation();
   const { isRegistered, loading: authLoading } = useAuth();
   const monitorAccess = useMonitorNavAccess();
-  // Hold back "Sign In" until auth resolves so signed-in users never see it flash.
+  // Hold back signed-out-only items until auth resolves so signed-in users never see them flash.
   const menuItems = getHeaderMenuItems(isRegistered, { monitorAccess }).filter(
-    (item) => !(authLoading && item.id === 'sign-in'),
+    (item) => !(authLoading && SIGNED_OUT_ONLY_ITEM_IDS.has(item.id)),
   );
 
   useEffect(() => {

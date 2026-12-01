@@ -185,6 +185,34 @@ export default function AdminMenu({ size = 'medium' }: AdminMenuProps) {
           Billing Management
         </MenuItem>
 
+        <MenuItem
+          onClick={() => handleNavigate('/admin/programs')}
+          sx={{
+            py: 1,
+            px: 2,
+            fontSize: '0.875rem',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1.5,
+          }}
+        >
+          <svg
+            width={18}
+            height={18}
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M22 10 12 5 2 10l10 5 10-5Z" />
+            <path d="M6 12v5c3 3 9 3 12 0v-5" />
+          </svg>
+          Free Plan Applications
+        </MenuItem>
+
         <Divider sx={{ my: 0.5 }} />
 
         <MenuItem

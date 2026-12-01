@@ -127,13 +127,20 @@ export const ROUTE_PATHS = {
   ANALYZE_REPORT: '/analyze-report',
   SHARED_LETTER: '/shared/letter',
   UNSUBSCRIBE: '/unsubscribe',
+  PROGRAMS: '/programs',
+  PROGRAMS_VERIFY: '/programs/verify',
+  ADMIN_PROGRAMS: '/admin/programs',
   STREAMING_DEMO: '/admin/streaming-demo',
+  PRICING: '/pricing',
   SIGN_IN: '/signin',
   SIGN_UP: '/signup',
   FORGOT_PASSWORD: '/forgot-password',
   RESET_PASSWORD: '/reset-password',
   AUTH_CALLBACK: '/auth/callback',
 } as const;
+
+/** Items only signed-out visitors get; hide them until auth resolves so signed-in users never see them flash. */
+export const SIGNED_OUT_ONLY_ITEM_IDS: ReadonlySet<string> = new Set(['sign-in']);
 
 /** Signed-out header entry; signed-in users get the account menu instead. */
 const SIGN_IN_MENU_ITEM: MenuItem = {

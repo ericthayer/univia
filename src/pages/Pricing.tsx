@@ -15,17 +15,20 @@ import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
 import { BezelCard } from '../components/ui/BezelCard/BezelCard';
 import { ArrowButton } from '../components/ui/ArrowButton/ArrowButton';
 import { TonePill } from '../components/ui/TonePill/TonePill';
+import { SignUpIncentive } from '../components/pricing/SignUpIncentive/SignUpIncentive';
+import { ProgramPlans } from '../components/programs/ProgramPlans/ProgramPlans';
+import { ROUTE_PATHS } from '../config/navigation';
 
 const FAQS = [
   {
     question: 'Does Univia make my site compliant or protect me from lawsuits?',
     answer:
-      'No tool can guarantee that. Univia finds many common WCAG issues today. Monitor is adding fix tracking and a dated Good-Faith Remediation Record you and your attorney can use. Automated scans cannot catch every issue, so pair them with manual review.',
+      'No tool can guarantee that. Univia finds many common WCAG issues. Monitor adds weekly scans, a fix tracker and a dated Accessibility Remediation Record you and your attorney can use. Automated scans cannot catch every issue, so pair them with manual review.',
   },
   {
     question: 'Is the Free plan really free?',
     answer:
-      'Yes. The Free plan has no time limit and no card required. It includes unlimited site audits and 5 demand letter analyses a month. Monitor removes the letter cap, with weekly scans and a remediation record on the way.',
+      'Yes. The Free plan has no time limit and no card required. It includes unlimited site audits and 5 demand letter analyses a month. Monitor removes the letter cap and adds weekly scans, alerts and a remediation record.',
   },
   {
     question: 'How does annual billing work?',
@@ -37,6 +40,11 @@ const FAQS = [
     answer:
       "Monitor isn't on sale yet. When it opens, upgrades will take effect immediately and downgrades at the end of your billing cycle.",
   },
+  {
+    question: 'Do you offer free plans for schools and nonprofits?',
+    answer:
+      'Yes. Teachers, students and school staff can confirm a school email for a free Education plan with Monitor for 1 site. Nonprofits, schools, districts and libraries can apply for a free Nonprofit & School plan with Monitor for up to 3 sites. Both last 12 months and renew when you confirm you are still eligible.',
+  },
 ] as const;
 
 /** Agency is sold by conversation until its features exist. */
@@ -46,13 +54,17 @@ const MONITOR_NOT_ON_SALE =
   "Monitor isn't on sale yet. It opens to a small group first, and your Free plan keeps working until then.";
 
 export default function Pricing() {
-  const { user, profile } = useAuth();
+  const { isRegistered, profile, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [showUpgradeNotice, setShowUpgradeNotice] = useState(false);
 
   const handleSelectPlan = (tier: UserTier) => {
-    if (!user) {
-      navigate('/');
+    // A restoring session reads as signed out; ignore clicks until it resolves.
+    if (authLoading) return;
+
+    // Guests (anonymous sessions) have no settings page; send them to sign up.
+    if (!isRegistered) {
+      navigate(ROUTE_PATHS.SIGN_UP);
       return;
     }
 
@@ -202,12 +214,12 @@ export default function Pricing() {
                       size="large"
                       fullWidth
                       onClick={() => handleSelectPlan(tier)}
-                      disabled={isCurrentTier}
+                      disabled={isCurrentTier || authLoading}
                     >
                       {isCurrentTier
                         ? 'Current Plan'
                         : isFree
-                          ? user
+                          ? isRegistered
                             ? 'Your Plan'
                             : 'Get Started'
                           : 'Upgrade'}
@@ -229,6 +241,10 @@ export default function Pricing() {
           );
         })}
       </Box>
+
+      {!authLoading && !isRegistered && <SignUpIncentive />}
+
+      <ProgramPlans />
 
       <Box component="section" aria-labelledby="pricing-faq-title">
         <SectionHeader id="pricing-faq-title" title="Frequently Asked Questions" />
