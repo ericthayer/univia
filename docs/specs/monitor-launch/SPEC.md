@@ -282,5 +282,6 @@ Baseline on `7de4110`, 2026-11-07.
 - 2026-11-08: Phase 3 engine. Ran the fingerprint spike and set issue identity to page + rule. Wrote `20261108140000_monitor_sites_and_scans` and the `scan-worker` function, tested locally, not applied.
 - 2026-11-15: Engine merged (#43). Sites screens added at `/monitor`, tested with mocked data in light, dark and at 375px. The fix tracker and record are Phase 5.
 - 2026-11-25: Decision 10. Raised plan allowances (`20261125120000_raise_plan_limits`): guests 1 audit and 1 letter a week, signed-in plans no audit cap, Free 5 letters a month, Monitor no letter cap.
+- 2026-12-02: Phase 6 part 1: `20261202120000_billing_subscriptions` (subscriptions, Stripe customers and events, `refresh_access`, paid access and site caps) and the `stripe-webhook` function, tested locally, not applied. Plan: https://claude.ai/artifact/5Cwtkz4r7QinKzdzmr6Sdh
 - 2026-11-25: Phase 3 is live in production; first run of the test site completed. Fix tracker (Phase 5, part 1): mark fixed and undo, one-page re-check, filters and per-issue history on `/monitor`. Migration `20261125140000_monitor_fix_tracker` tested locally, not applied.
 - 2026-11-25: Remediation Record (Phase 5, part 2): `20261126120000_monitor_remediation_record`, `/monitor/record`, public `/verify/record/:id`. Tested locally, not applied. Name still waits on the attorney review.
