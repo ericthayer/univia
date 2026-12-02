@@ -2,10 +2,10 @@ import Box from '@mui/material/Box';
 
 /**
  * Decorative backdrop for the auth brand panel: concentric hairline rings
- * spreading from the top-left corner like a water ripple. The first gap is
+ * spreading from the middle of the left edge like a water ripple. The first gap is
  * 24px (the WCAG 2.2 minimum target size, 2.5.8) and each gap after it is a
  * little wider. Drawn in the text colour at low opacity through a mask, so it
- * follows light and dark mode, and fades out toward the bottom right.
+ * follows light and dark mode, and fades out toward the right.
  * Hidden from assistive tech and pointer events.
  */
 const FIRST_GAP = 24;
@@ -25,8 +25,8 @@ function rippleStops(): string {
   return stops.join(', ');
 }
 
-const ripple = `radial-gradient(circle at 0 0, transparent 0, ${rippleStops()})`;
-const fade = 'linear-gradient(to bottom right, #000 0%, rgba(0, 0, 0, 0.4) 40%, transparent 75%)';
+const ripple = `radial-gradient(circle at 0 50%, transparent 0, ${rippleStops()})`;
+const fade = 'linear-gradient(to right, #000 0%, rgba(0, 0, 0, 0.4) 45%, transparent 85%)';
 
 export function AccessRipplePattern() {
   return (
