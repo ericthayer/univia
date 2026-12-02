@@ -12,6 +12,7 @@ import logoUniviaUrl from '../../../assets/images/logo-univia.svg';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
 import Icon from '../../ui/Icon';
 import { controlRadius } from '../../../theme/tokens';
+import { AccessGridPattern } from './AccessGridPattern';
 
 /**
  * Shared presentation for the auth screens (sign in, sign up, forgot and reset
@@ -100,6 +101,7 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
           ...glowSx,
         }}
       >
+        <AccessGridPattern />
         <Box sx={{ maxWidth: 460, width: '100%' }}>
           <Box sx={{ mb: { md: 6, lg: 10 } }}>
             <AuthLogo width={140} />
