@@ -290,11 +290,7 @@ export default function AccessibilityAudit() {
     flexShrink: 0,
     color: 'text.primary',
     bgcolor: 'action.hover',
-    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.5)',
     fontSize: '1.25rem',
-    ...theme.applyStyles('dark', {
-      boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
-    }),
   } as const;
 
   const tabPanelId = (tab: AuditTab) => `audit-tabpanel-${tab}`;

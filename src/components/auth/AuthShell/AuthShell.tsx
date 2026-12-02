@@ -43,9 +43,10 @@ const logoSx = {
   },
 } as const;
 
-/** Wordmark; links home unless `to` is null. */
-export function AuthLogo({ to = '/' }: { to?: string | null }) {
-  const image = <img src={logoUniviaUrl} alt="Univia" width={120} height={40} style={{ width: 120, height: 40 }} />;
+/** Wordmark (3:1); links home unless `to` is null. */
+export function AuthLogo({ to = '/', width = 120 }: { to?: string | null; width?: number }) {
+  const height = Math.round(width / 3);
+  const image = <img src={logoUniviaUrl} alt="Univia" width={width} height={height} style={{ width, height }} />;
   if (to === null) {
     return <Box sx={logoSx}>{image}</Box>;
   }
@@ -100,6 +101,9 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
         }}
       >
         <Box sx={{ maxWidth: 460, width: '100%' }}>
+          <Box sx={{ mb: { md: 6, lg: 10 } }}>
+            <AuthLogo width={140} />
+          </Box>
           <Typography
             component="p"
             sx={{
@@ -131,10 +135,6 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
                     fontSize: '1rem',
                     color: 'text.secondary',
                     bgcolor: 'action.hover',
-                    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.5)',
-                    '[data-color-scheme="dark"] &': {
-                      boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
-                    },
                   }}
                 >
                   <Icon name="check_circle" />
@@ -161,7 +161,8 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
       >
         <Box sx={{ maxWidth: 400, width: '100%' }}>
           <Box sx={{ mb: 4, textAlign: 'center' }}>
-            <Box sx={{ mb: 3 }}>
+            {/* Below md the brand panel is hidden, so the wordmark sits above the title. */}
+            <Box sx={{ mb: 3, display: { xs: 'block', md: 'none' } }}>
               <AuthLogo />
             </Box>
             <Typography
