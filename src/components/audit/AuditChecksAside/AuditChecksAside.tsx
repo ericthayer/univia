@@ -1,6 +1,5 @@
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { useTheme } from '@mui/material/styles';
 import { Link as RouterLink } from 'react-router-dom';
 import { ArrowButton } from '../../ui/ArrowButton/ArrowButton';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
@@ -20,7 +19,6 @@ const AUDIT_CHECKS = [
  * next?" aside: a short list in nested circles, then a route to professional help.
  */
 export function AuditChecksAside() {
-  const theme = useTheme();
 
   const nestedCircleSx = {
     width: 32,
@@ -32,10 +30,6 @@ export function AuditChecksAside() {
     fontSize: '1rem',
     color: 'text.primary',
     bgcolor: 'action.hover',
-    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.6)',
-    ...theme.applyStyles('dark', {
-      boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
-    }),
   } as const;
 
   return (
