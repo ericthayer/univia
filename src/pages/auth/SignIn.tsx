@@ -77,11 +77,7 @@ export default function SignIn() {
         'Remediation checklists and plans',
       ]}
       title="Welcome back"
-      subtitle={
-        <>
-          Sign in to your account to continue, or go back to the{"\u00a0"}<AuthLink to="/">app</AuthLink>
-        </>
-      }
+      subtitle="Sign in to your account to continue"
     >
       {error && <AuthAlert severity="error">{error}</AuthAlert>}
 
