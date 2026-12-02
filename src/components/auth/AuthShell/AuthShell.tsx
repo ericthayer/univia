@@ -7,7 +7,6 @@ import Link from '@mui/material/Link';
 import InputAdornment from '@mui/material/InputAdornment';
 import TextField, { TextFieldProps } from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import type { Theme } from '@mui/material/styles';
 import { Link as RouterLink } from 'react-router-dom';
 import logoUniviaUrl from '../../../assets/images/logo-univia.svg';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
@@ -21,33 +20,40 @@ import { AccessGridPattern } from './AccessGridPattern';
  */
 
 /**
- * Divider between the brand panel and the form: a hairline with ruler ticks
- * every 24px (the WCAG 2.2 minimum target size) and a longer tick every 96px,
- * fading out at both ends. Drawn on ::after so the panel keeps no border.
+ * Divider between the brand panel and the form: a soft wavy hairline (one
+ * gentle S-curve every 160px) that fades out at both ends. The wave is an SVG
+ * mask filled with the theme divider colour, so it follows light and dark
+ * mode. Drawn on ::after so the panel keeps no border.
  */
-const rulerDividerSx = {
+const WAVE_W = 12;
+const WAVE_H = 160;
+const wave = encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${WAVE_W}" height="${WAVE_H}" viewBox="0 0 ${WAVE_W} ${WAVE_H}">` +
+    `<path d="M6 0C10.5 20 10.5 60 6 80S1.5 140 6 160" fill="none" stroke="#000" stroke-width="1" stroke-linecap="round"/>` +
+    `</svg>`,
+);
+const waveMask = `url("data:image/svg+xml,${wave}")`;
+const endsFade = 'linear-gradient(to bottom, transparent, #000 15%, #000 85%, transparent)';
+
+const waveDividerSx = {
   '&::after': {
     content: '""',
     position: 'absolute',
     top: 0,
     bottom: 0,
-    right: -5,
-    width: 11,
+    right: -WAVE_W / 2,
+    width: WAVE_W,
     zIndex: 1,
     pointerEvents: 'none',
-    backgroundImage: (theme: Theme) => {
-      const { divider, text } = (theme.vars ?? theme).palette;
-      return [
-        `linear-gradient(${divider}, ${divider})`,
-        `repeating-linear-gradient(to bottom, ${divider} 0 1px, transparent 1px 24px)`,
-        `repeating-linear-gradient(to bottom, ${text.disabled} 0 1px, transparent 1px 96px)`,
-      ].join(', ');
-    },
-    backgroundSize: '1px 100%, 5px 100%, 11px 100%',
-    backgroundPosition: 'center top',
-    backgroundRepeat: 'no-repeat',
-    maskImage: 'linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent)',
-    WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent)',
+    bgcolor: 'text.disabled',
+    maskImage: `${waveMask}, ${endsFade}`,
+    maskSize: `${WAVE_W}px ${WAVE_H}px, 100% 100%`,
+    maskRepeat: 'repeat-y, no-repeat',
+    maskComposite: 'intersect',
+    WebkitMaskImage: `${waveMask}, ${endsFade}`,
+    WebkitMaskSize: `${WAVE_W}px ${WAVE_H}px, 100% 100%`,
+    WebkitMaskRepeat: 'repeat-y, no-repeat',
+    WebkitMaskComposite: 'source-in',
   },
 } as const;
 
@@ -128,7 +134,7 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
           justifyContent: 'center',
           p: { md: 6, lg: 10 },
           bgcolor: 'background.paper',
-          ...rulerDividerSx,
+          ...waveDividerSx,
         }}
       >
         <AccessGridPattern />
