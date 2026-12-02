@@ -76,7 +76,6 @@ const iconCircleSx = {
   flexShrink: 0,
   bgcolor: 'action.hover',
   fontSize: '1.25rem',
-  boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.5)',
 } as const;
 
 export default function Dashboard() {

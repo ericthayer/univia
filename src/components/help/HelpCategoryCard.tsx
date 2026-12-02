@@ -37,7 +37,7 @@ export default function HelpCategoryCard({ category, onClick, reveal }: HelpCate
       >
         <Box
           aria-hidden="true"
-          sx={(theme) => ({
+          sx={{
             width: 40,
             height: 40,
             borderRadius: '50%',
@@ -47,11 +47,7 @@ export default function HelpCategoryCard({ category, onClick, reveal }: HelpCate
             bgcolor: 'action.hover',
             color: 'text.primary',
             fontSize: '1.25rem',
-            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.5)',
-            ...theme.applyStyles('dark', {
-              boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
-            }),
-          })}
+          }}
         >
           <Icon name={category.icon} />
         </Box>

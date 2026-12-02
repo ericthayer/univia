@@ -1,7 +1,6 @@
 import { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
-import { useTheme } from '@mui/material/styles';
 import Icon from '../Icon';
 
 export interface EmptyStateProps {
@@ -18,7 +17,6 @@ export interface EmptyStateProps {
  * Replaces four hand-rolled variants across the refreshed pages.
  */
 export function EmptyState({ icon, title, description, action, compact = false }: EmptyStateProps) {
-  const theme = useTheme();
   const circle = compact ? 56 : 72;
 
   return (
@@ -44,11 +42,7 @@ export function EmptyState({ icon, title, description, action, compact = false }
           mb: 1.5,
           color: 'text.secondary',
           bgcolor: 'action.hover',
-          boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.6)',
           fontSize: compact ? '1.5rem' : '2rem',
-          ...theme.applyStyles('dark', {
-            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
-          }),
         }}
       >
         <Icon name={icon} />

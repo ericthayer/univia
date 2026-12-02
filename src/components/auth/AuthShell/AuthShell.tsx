@@ -131,10 +131,6 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
                     fontSize: '1rem',
                     color: 'text.secondary',
                     bgcolor: 'action.hover',
-                    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.5)',
-                    '[data-color-scheme="dark"] &': {
-                      boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
-                    },
                   }}
                 >
                   <Icon name="check_circle" />

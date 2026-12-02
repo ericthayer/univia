@@ -4,7 +4,6 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
-import { useTheme } from '@mui/material/styles';
 import { Link as RouterLink } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient';
 import { DemandLetter } from '../types';
@@ -31,7 +30,6 @@ const NEXT_STEPS = [
 const SKELETON_KEYS = ['a', 'b', 'c'];
 
 export default function DemandLetters() {
-  const theme = useTheme();
   const [letters, setLetters] = useState<DemandLetter[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -83,10 +81,6 @@ export default function DemandLetters() {
     fontVariantNumeric: 'tabular-nums',
     color: 'text.primary',
     bgcolor: 'action.hover',
-    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.6)',
-    ...theme.applyStyles('dark', {
-      boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
-    }),
   } as const;
 
   return (
