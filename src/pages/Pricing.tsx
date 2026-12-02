@@ -2,9 +2,10 @@ import Accordion from '@mui/material/Accordion';
 import AccordionDetails from '@mui/material/AccordionDetails';
 import AccordionSummary from '@mui/material/AccordionSummary';
 import Box from '@mui/material/Box';
+import ToggleButton from '@mui/material/ToggleButton';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { UserTier } from '../types/auth';
 import { USER_TIERS } from '../config/tierConfig';
@@ -18,6 +19,9 @@ import { TonePill } from '../components/ui/TonePill/TonePill';
 import { SignUpIncentive } from '../components/pricing/SignUpIncentive/SignUpIncentive';
 import { ProgramPlans } from '../components/programs/ProgramPlans/ProgramPlans';
 import { ROUTE_PATHS } from '../config/navigation';
+import { SegmentedToggleGroup } from '../components/ui/SegmentedToggleGroup/SegmentedToggleGroup';
+import { CHECKOUT_NOTICES, useMonitorCheckout } from '../hooks/useMonitorCheckout';
+import type { BillingInterval } from '../services/billing.service';
 
 const FAQS = [
   {
@@ -50,13 +54,13 @@ const FAQS = [
 /** Agency is sold by conversation until its features exist. */
 const AGENCY_CONTACT_HREF = 'mailto:hello@univia.help?subject=Univia%20Agency';
 
-const MONITOR_NOT_ON_SALE =
-  "Monitor isn't on sale yet. It opens to a small group first, and your Free plan keeps working until then.";
-
 export default function Pricing() {
   const { isRegistered, profile, loading: authLoading } = useAuth();
   const navigate = useNavigate();
-  const [showUpgradeNotice, setShowUpgradeNotice] = useState(false);
+  const [searchParams] = useSearchParams();
+  // Yearly first: Stripe's flat per-charge fee costs twice as much, as a share, on monthly.
+  const [interval, setBillingInterval] = useState<BillingInterval>('year');
+  const checkout = useMonitorCheckout(searchParams.get('checkout') === 'cancelled' ? CHECKOUT_NOTICES.cancelled : '');
 
   const handleSelectPlan = (tier: UserTier) => {
     // A restoring session reads as signed out; ignore clicks until it resolves.
@@ -71,8 +75,7 @@ export default function Pricing() {
     if (tier === 'basic') {
       navigate('/settings');
     } else {
-      // Payments arrive in Phase 6 of the Monitor launch plan.
-      setShowUpgradeNotice(true);
+      void checkout.start(interval);
     }
   };
 
@@ -85,6 +88,18 @@ export default function Pricing() {
         title="Choose Your Plan"
         description="Start free. Monitor a site for $9 a month, or $90 a year."
       />
+
+      <Box sx={{ display: 'flex', justifyContent: 'center', mb: 3 }}>
+        <SegmentedToggleGroup
+          exclusive
+          value={interval}
+          onChange={(_, next: BillingInterval | null) => next && setBillingInterval(next)}
+          aria-label="Billing period"
+        >
+          <ToggleButton value="year">Yearly, 2 months free</ToggleButton>
+          <ToggleButton value="month">Monthly</ToggleButton>
+        </SegmentedToggleGroup>
+      </Box>
 
       <Box
         component="ul"
@@ -103,9 +118,11 @@ export default function Pricing() {
           const isCurrentTier = profile?.tier === tier;
           const isFree = tier === 'basic';
           const isPopular = tier === 'pro';
-          const price = isFree ? '$0' : config.price.split('/')[0];
-          // "/month" only reads correctly after a numeric price ("$9"), not after "Custom".
-          const showPerMonth = !isFree && price.startsWith('$');
+          const annualPrice = interval === 'year' ? config.annualPrice : undefined;
+          const yearly = Boolean(annualPrice);
+          const price = isFree ? '$0' : annualPrice ?? config.price.split('/')[0];
+          // A period only reads correctly after a numeric price ("$9"), not after "Custom".
+          const period = !isFree && price.startsWith('$') ? (yearly ? '/year' : '/month') : null;
           const titleId = `plan-${tier}-name`;
 
           return (
@@ -136,9 +153,9 @@ export default function Pricing() {
                     <Typography variant="metric" component="p">
                       {price}
                     </Typography>
-                    {showPerMonth && (
+                    {period && (
                       <Typography variant="body1" color="text.secondary" component="span">
-                        /month
+                        {period}
                       </Typography>
                     )}
                   </Box>
@@ -149,7 +166,7 @@ export default function Pricing() {
                   )}
                   {config.annualPrice && (
                     <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                      or {config.annualPrice}/year for your first site
+                      {yearly ? `or ${config.price}/month` : `or ${config.annualPrice}/year`} for your first site
                     </Typography>
                   )}
                 </Box>
@@ -214,7 +231,7 @@ export default function Pricing() {
                       size="large"
                       fullWidth
                       onClick={() => handleSelectPlan(tier)}
-                      disabled={isCurrentTier || authLoading}
+                      disabled={isCurrentTier || authLoading || (isPopular && checkout.pending)}
                     >
                       {isCurrentTier
                         ? 'Current Plan'
@@ -222,7 +239,9 @@ export default function Pricing() {
                           ? isRegistered
                             ? 'Your Plan'
                             : 'Get Started'
-                          : 'Upgrade'}
+                          : isPopular && checkout.pending
+                            ? 'Opening checkout…'
+                            : 'Upgrade'}
                     </ArrowButton>
                   )}
                   {tier === 'pro' && (
@@ -230,9 +249,9 @@ export default function Pricing() {
                       role="status"
                       variant="body2"
                       color="text.secondary"
-                      sx={{ mt: showUpgradeNotice ? 1.5 : 0 }}
+                      sx={{ mt: checkout.notice ? 1.5 : 0 }}
                     >
-                      {showUpgradeNotice ? MONITOR_NOT_ON_SALE : ''}
+                      {checkout.notice}
                     </Typography>
                   )}
                 </Box>

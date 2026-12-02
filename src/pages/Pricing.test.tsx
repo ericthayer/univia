@@ -16,11 +16,18 @@ vi.mock('../contexts/AuthContext', () => ({
   }),
 }));
 
+const requestBillingSession = vi.fn();
+vi.mock('../services/billing.service', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../services/billing.service')>()),
+  requestBillingSession: (...args: unknown[]) => requestBillingSession(...args),
+}));
+
+import { BillingError } from '../services/billing.service';
 import Pricing from './Pricing';
 
-function renderPricing() {
+function renderPricing(path = '/pricing') {
   return renderWithTheme(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <Pricing />
     </MemoryRouter>
   );
@@ -35,12 +42,14 @@ function planCard(name: string): HTMLElement {
 describe('Pricing', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    requestBillingSession.mockReset();
     mockIsRegistered = true;
     mockLoading = false;
   });
 
-  it('explains that Monitor is not on sale yet, without a browser alert', async () => {
+  it('explains that Monitor is not on sale yet when the server says so, without a browser alert', async () => {
     const alertSpy = vi.spyOn(window, 'alert').mockImplementation(() => undefined);
+    requestBillingSession.mockRejectedValue(new BillingError('not_on_sale'));
     const user = userEvent.setup();
     renderPricing();
 
@@ -52,6 +61,51 @@ describe('Pricing', () => {
 
     expect(status).toHaveTextContent("Monitor isn't on sale yet.");
     expect(alertSpy).not.toHaveBeenCalled();
+  });
+
+  it('shows yearly prices first and switches Monitor to monthly', async () => {
+    const user = userEvent.setup();
+    renderPricing();
+
+    const monitor = planCard('Monitor');
+    expect(screen.getByRole('button', { name: 'Yearly, 2 months free' })).toHaveAttribute('aria-pressed', 'true');
+    expect(monitor).toHaveTextContent('$90/year');
+    expect(monitor).toHaveTextContent('or $9/month for your first site');
+
+    await user.click(screen.getByRole('button', { name: 'Monthly' }));
+    expect(monitor).toHaveTextContent('$9/month');
+    expect(monitor).toHaveTextContent('or $90/year for your first site');
+  });
+
+  it('opens Stripe Checkout for the chosen billing period', async () => {
+    const assign = vi.fn();
+    vi.spyOn(window, 'location', 'get').mockReturnValue({ ...window.location, assign });
+    requestBillingSession.mockResolvedValue('https://checkout.stripe.com/c/pay/cs_test_1');
+    const user = userEvent.setup();
+    renderPricing();
+
+    await user.click(screen.getByRole('button', { name: 'Monthly' }));
+    await user.click(within(planCard('Monitor')).getByRole('button', { name: /upgrade/i }));
+
+    expect(requestBillingSession).toHaveBeenCalledWith({ action: 'checkout', interval: 'month' });
+    expect(assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_1');
+    expect(within(planCard('Monitor')).getByRole('button', { name: /opening checkout/i })).toBeDisabled();
+  });
+
+  it('points existing subscribers to Account Settings instead of a second checkout', async () => {
+    requestBillingSession.mockRejectedValue(new BillingError('already_subscribed'));
+    const user = userEvent.setup();
+    renderPricing();
+
+    const monitor = planCard('Monitor');
+    await user.click(within(monitor).getByRole('button', { name: /upgrade/i }));
+    expect(within(monitor).getByRole('status')).toHaveTextContent('You already have Monitor.');
+    expect(within(monitor).getByRole('button', { name: /upgrade/i })).toBeEnabled();
+  });
+
+  it('confirms nothing was charged after a cancelled checkout', () => {
+    renderPricing('/pricing?checkout=cancelled');
+    expect(within(planCard('Monitor')).getByRole('status')).toHaveTextContent("Checkout was cancelled. You weren't charged.");
   });
 
   it('sends Agency enquiries to the contact address', () => {
