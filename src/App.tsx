@@ -26,6 +26,7 @@ const AccountSettings = lazy(() => import('./pages/AccountSettings'));
 const Pricing = lazy(() => import('./pages/Pricing'));
 const Programs = lazy(() => import('./pages/Programs'));
 const ProgramVerify = lazy(() => import('./pages/ProgramVerify'));
+const AdventClaim = lazy(() => import('./pages/AdventClaim'));
 const ProgramReview = lazy(() => import('./pages/admin/ProgramReview'));
 const UserManagement = lazy(() => import('./pages/admin/UserManagement'));
 const BillingManagement = lazy(() => import('./pages/admin/BillingManagement'));
@@ -173,6 +174,7 @@ function App() {
                         <Route path="/pricing" element={<Pricing />} />
                         <Route path={ROUTE_PATHS.PROGRAMS} element={<Programs />} />
                         <Route path={ROUTE_PATHS.PROGRAMS_VERIFY} element={<ProgramVerify />} />
+                        <Route path={ROUTE_PATHS.ADVENT} element={<AdventClaim />} />
                         <Route path="/pattern-library" element={<PatternLibrary />} />
                         <Route
                           path="/admin/users"

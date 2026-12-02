@@ -12,6 +12,7 @@ import logoUniviaUrl from '../../../assets/images/logo-univia.svg';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
 import Icon from '../../ui/Icon';
 import { controlRadius } from '../../../theme/tokens';
+import { AccessRipplePattern } from './AccessRipplePattern';
 
 /**
  * Shared presentation for the auth screens (sign in, sign up, forgot and reset
@@ -87,7 +88,7 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
         aria-label="About Univia"
         sx={{
           display: { xs: 'none', md: 'flex' },
-          flex: '1 1 0',
+          flex: { md: '1 1 0', lg: '3 1 0' },
           minWidth: 0,
           position: 'relative',
           isolation: 'isolate',
@@ -95,11 +96,9 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
           justifyContent: 'center',
           p: { md: 6, lg: 10 },
           bgcolor: 'background.paper',
-          borderRight: '1px solid',
-          borderColor: 'divider',
-          ...glowSx,
         }}
       >
+        <AccessRipplePattern />
         <Box sx={{ maxWidth: 460, width: '100%' }}>
           <Box sx={{ mb: { md: 6, lg: 10 } }}>
             <AuthLogo width={140} />
@@ -149,7 +148,7 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
       <Box
         component="main"
         sx={{
-          flex: '1 1 0',
+          flex: { xs: '1 1 0', lg: '2 1 0' },
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',

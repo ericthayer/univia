@@ -129,6 +129,7 @@ export const ROUTE_PATHS = {
   UNSUBSCRIBE: '/unsubscribe',
   PROGRAMS: '/programs',
   PROGRAMS_VERIFY: '/programs/verify',
+  ADVENT: '/advent',
   ADMIN_PROGRAMS: '/admin/programs',
   STREAMING_DEMO: '/admin/streaming-demo',
   PRICING: '/pricing',

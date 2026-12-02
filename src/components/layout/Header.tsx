@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useMonitorNavAccess } from '../../hooks/useMonitorNavAccess';
 import UserMenu from '../auth/UserMenu';
 import Icon from '../ui/Icon';
+import { TonePill } from '../ui/TonePill/TonePill';
 import { useThemeToggle } from '../../hooks/useThemeToggle';
 import { controlRadius } from '../../theme/tokens';
 
@@ -76,7 +77,7 @@ export default function Header({ onMobileMenuToggle, mobileMenuOpen = false }: H
       }}
     >
       <Toolbar>
-        <Box sx={{ flex: { xs: 1, md: 0, xxl: 1 } }}>
+        <Box sx={{ flex: { xs: 1, md: 0, xxl: 1 }, display: 'flex', alignItems: 'center', gap: 0.5 }}>
           <Button
             onClick={() => navigate('/')}
             onKeyDown={(e) => {
@@ -136,6 +137,8 @@ export default function Header({ onMobileMenuToggle, mobileMenuOpen = false }: H
               <img src={logoUniviaUrl} alt="Univia Logo" style={{ width: 100, height: 33 }} />
             </Box>
           </Button>
+          {/* Public beta marker; remove at general availability. */}
+          <TonePill variant="outline">Beta</TonePill>
         </Box>
 
         <Box

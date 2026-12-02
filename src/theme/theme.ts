@@ -355,6 +355,19 @@ const theme = createTheme({
         root: {
           borderRadius: controlRadius,
         },
+        // Browser autofill paints its own (blue/yellow) fill on the inner
+        // input. Cover it with the field's own background and keep the theme
+        // text colour, so autofilled fields look like typed ones.
+        input: {
+          '&:-webkit-autofill, &:-webkit-autofill:hover, &:-webkit-autofill:focus, &:autofill': {
+            WebkitBoxShadow: '0 0 0 100px var(--mui-palette-background-default) inset',
+            boxShadow: '0 0 0 100px var(--mui-palette-background-default) inset',
+            WebkitTextFillColor: 'var(--mui-palette-text-primary)',
+            caretColor: 'var(--mui-palette-text-primary)',
+            borderRadius: 'inherit',
+            transition: 'background-color 99999s ease-out 0s',
+          },
+        },
       },
     },
   },

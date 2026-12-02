@@ -124,6 +124,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             data: {
               full_name: fullName,
             },
+            // The confirmation link signs in through the callback, which
+            // sends people back to the page they started from.
+            emailRedirectTo: `${window.location.origin}/auth/callback`,
           },
         });
 
