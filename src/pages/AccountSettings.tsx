@@ -6,13 +6,15 @@ import LinearProgress from '@mui/material/LinearProgress';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { useState, useEffect, useCallback, FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { USER_TIERS } from '../config/tierConfig';
 import { supabase } from '../services/supabaseClient';
 import Icon from '../components/ui/Icon';
 import { ArrowButton } from '../components/ui/ArrowButton/ArrowButton';
 import { ScanAlertsCard } from '../components/monitor/ScanAlertsCard/ScanAlertsCard';
+import { SubscriptionPanel } from '../components/billing/SubscriptionPanel/SubscriptionPanel';
+import { useMySubscription } from '../hooks/useMySubscription';
 import { BezelCard } from '../components/ui/BezelCard/BezelCard';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../components/ui/PageHeader/PageHeader';
@@ -68,6 +70,13 @@ export default function AccountSettings() {
   const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [auditUsage, setAuditUsage] = useState<AuditUsage | null>(null);
+  const [searchParams] = useSearchParams();
+  // Stripe Checkout returns here with ?checkout=success; the webhook grants Monitor.
+  const [confirmCheckout] = useState(() => searchParams.get('checkout') === 'success');
+  const { subscription, confirmation, loadError, reload } = useMySubscription(user?.id, {
+    confirmCheckout,
+    onConfirmed: () => void refreshProfile(),
+  });
 
   // The same monthly count the server enforces (my_audit_usage(), in
   // 20261108050610_enforce_plan_limits), not every audit row ever saved.
@@ -325,7 +334,9 @@ export default function AccountSettings() {
               ))}
             </Box>
 
-            {profile.tier === 'basic' && (
+            <SubscriptionPanel subscription={subscription} confirmation={confirmation} loadError={loadError} onRetry={reload} />
+
+            {profile.tier === 'basic' && confirmation === 'idle' && (
               <Box sx={{ mt: 3 }}>
                 <ArrowButton onClick={() => navigate('/pricing')} startIcon={<Icon name="workspace_premium" />}>
                   Upgrade to {USER_TIERS.pro.name}
