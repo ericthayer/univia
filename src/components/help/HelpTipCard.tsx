@@ -15,7 +15,7 @@ export default function HelpTipCard({ tip, reveal }: HelpTipCardProps) {
     <BezelCard component="article" reveal={reveal} sx={{ height: '100%', gap: 2 }}>
       <Box
         aria-hidden="true"
-        sx={(theme) => ({
+        sx={{
           width: 40,
           height: 40,
           borderRadius: '50%',
@@ -25,11 +25,7 @@ export default function HelpTipCard({ tip, reveal }: HelpTipCardProps) {
           bgcolor: 'action.hover',
           color: 'text.primary',
           fontSize: '1.25rem',
-          boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.5)',
-          ...theme.applyStyles('dark', {
-            boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
-          }),
-        })}
+        }}
       >
         <Icon name={tip.icon} />
       </Box>

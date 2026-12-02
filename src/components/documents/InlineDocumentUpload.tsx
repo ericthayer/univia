@@ -335,7 +335,6 @@ export default function InlineDocumentUpload({ onUploadComplete, showNextSteps =
                     mx: 'auto',
                     mb: 2,
                     fontSize: '2rem',
-                    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.25)',
                   }}
                 >
                   <Icon name={file.type === 'application/pdf' ? 'picture_as_pdf' : 'image'} />
@@ -373,10 +372,6 @@ export default function InlineDocumentUpload({ onUploadComplete, showNextSteps =
                     mx: 'auto',
                     mb: 2,
                     fontSize: '2rem',
-                    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.6)',
-                    ...theme.applyStyles('dark', {
-                      boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
-                    }),
                   }}
                 >
                   <Icon name="cloud_upload" />

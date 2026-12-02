@@ -55,10 +55,6 @@ export function MetricTile({ label, value, support, icon, tone = 'neutral', stat
               ...(neutral
                 ? {
                     bgcolor: 'action.hover',
-                    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.5)',
-                    ...theme.applyStyles('dark', {
-                      boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)',
-                    }),
                   }
                 : {
                     // Tone badge: same tint recipe as TonePill.

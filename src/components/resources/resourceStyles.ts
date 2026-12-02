@@ -4,7 +4,7 @@ import type { SystemStyleObject } from '@mui/system';
 /** Tinted icon well shared by the resources cards (matches HelpCategoryCard). */
 export const iconCircleSx =
   (size: number) =>
-  (theme: Theme): SystemStyleObject<Theme> => ({
+  (): SystemStyleObject<Theme> => ({
     width: size,
     height: size,
     borderRadius: '50%',
@@ -14,8 +14,6 @@ export const iconCircleSx =
     bgcolor: 'action.hover',
     color: 'text.primary',
     fontSize: '1.25rem',
-    boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.5)',
-    ...theme.applyStyles('dark', { boxShadow: 'inset 0 1px 0 rgba(255, 255, 255, 0.08)' }),
   });
 
 export const autoGridSx = (min: string) =>
