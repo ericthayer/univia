@@ -13,6 +13,8 @@ export const CHECKOUT_NOTICES: Readonly<Record<BillingErrorCode | 'cancelled', s
   cancelled: "Checkout was cancelled. You weren't charged.",
 };
 
+const OPENING = 'Opening Stripe Checkout…';
+
 export interface MonitorCheckout {
   pending: boolean;
   notice: string;
@@ -26,7 +28,8 @@ export function useMonitorCheckout(initialNotice = ''): MonitorCheckout {
 
   const start = useCallback(async (interval: BillingInterval) => {
     setPending(true);
-    setNotice('');
+    // Announced through the card's status region while the request runs.
+    setNotice(OPENING);
     try {
       window.location.assign(await requestBillingSession({ action: 'checkout', interval }));
       // Keep the button busy while the browser leaves for Stripe.

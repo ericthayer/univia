@@ -84,7 +84,30 @@ export function subscriptionGrantsAccess(summary: SubscriptionSummary | null): b
   return summary !== null && ['active', 'trialing', 'past_due'].includes(summary.status);
 }
 
-/** The account's most recently changed Monitor subscription, or null. RLS limits rows to the owner. */
+interface SubscriptionRow {
+  status: string;
+  billing_interval: string | null;
+  cancel_at_period_end: boolean | null;
+  current_period_end: string | null;
+  ended_at: string | null;
+}
+
+function toSummary(row: SubscriptionRow): SubscriptionSummary {
+  return {
+    status: row.status,
+    billingInterval: row.billing_interval === 'month' || row.billing_interval === 'year' ? row.billing_interval : null,
+    cancelAtPeriodEnd: row.cancel_at_period_end === true,
+    currentPeriodEnd: row.current_period_end ?? null,
+    endedAt: row.ended_at ?? null,
+  };
+}
+
+/**
+ * The account's Monitor subscription: the one giving access if any, otherwise
+ * the most recently changed. A late event for an old, ended subscription also
+ * touches its row, so recency alone could hide a newer active plan. RLS limits
+ * rows to the owner.
+ */
 export async function fetchMySubscription(userId: string): Promise<SubscriptionSummary | null> {
   const { data, error } = await supabase
     .from('subscriptions')
@@ -92,15 +115,8 @@ export async function fetchMySubscription(userId: string): Promise<SubscriptionS
     .eq('user_id', userId)
     .eq('plan', 'monitor')
     .order('updated_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .limit(20);
   if (error) throw error;
-  if (!data) return null;
-  return {
-    status: data.status,
-    billingInterval: data.billing_interval === 'month' || data.billing_interval === 'year' ? data.billing_interval : null,
-    cancelAtPeriodEnd: data.cancel_at_period_end === true,
-    currentPeriodEnd: data.current_period_end ?? null,
-    endedAt: data.ended_at ?? null,
-  };
+  const summaries = ((data ?? []) as SubscriptionRow[]).map(toSummary);
+  return summaries.find(subscriptionGrantsAccess) ?? summaries[0] ?? null;
 }

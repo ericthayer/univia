@@ -35,6 +35,12 @@ describe('describeSubscription', () => {
     expect(describeSubscription({ ...active, status: 'past_due' })).toMatch(/Update your card/);
   });
 
+  it('does not call a plan that can still recover ended', () => {
+    expect(describeSubscription({ ...active, status: 'incomplete' })).toMatch(/first payment/);
+    expect(describeSubscription({ ...active, status: 'unpaid' })).toMatch(/payments failed/);
+    expect(describeSubscription({ ...active, status: 'paused' })).toMatch(/paused/);
+  });
+
   it('says when the plan ended', () => {
     expect(describeSubscription({ ...active, status: 'canceled', endedAt: '2027-01-05T12:00:00Z' }))
       .toBe('Your Monitor subscription ended Jan 5, 2027.');
@@ -50,6 +56,15 @@ describe('SubscriptionPanel', () => {
   it('renders nothing for an account that never subscribed', () => {
     const { container } = renderWithTheme(<SubscriptionPanel subscription={null} confirmation="idle" />);
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('offers a retry when billing details did not load', async () => {
+    const onRetry = vi.fn();
+    const user = userEvent.setup();
+    renderWithTheme(<SubscriptionPanel subscription={null} confirmation="idle" loadError onRetry={onRetry} />);
+    expect(screen.getByText("Billing details didn't load.")).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
   });
 
   it('shows payment confirmation progress after Checkout', () => {
@@ -68,6 +83,7 @@ describe('SubscriptionPanel', () => {
 
     await user.click(screen.getByRole('button', { name: /manage billing/i }));
     expect(requestBillingSession).toHaveBeenCalledWith({ action: 'portal' });
+    expect(screen.getByText('Opening Stripe billing…')).toBeInTheDocument();
     expect(assign).toHaveBeenCalledWith('https://billing.stripe.com/p/session/test_1');
   });
 
@@ -77,7 +93,7 @@ describe('SubscriptionPanel', () => {
     renderWithTheme(<SubscriptionPanel subscription={active} confirmation="idle" />);
 
     await user.click(screen.getByRole('button', { name: /manage billing/i }));
-    expect(screen.getByRole('alert')).toHaveTextContent("Billing didn't open.");
+    expect(screen.getByText("Billing didn't open. Try again in a minute.")).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /manage billing/i })).toBeEnabled();
   });
 });

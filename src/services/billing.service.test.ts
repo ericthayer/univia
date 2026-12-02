@@ -2,9 +2,18 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const ensureSession = vi.fn();
 vi.mock('./session', () => ({ ensureSession: (...args: unknown[]) => ensureSession(...args) }));
-vi.mock('./supabaseClient', () => ({ supabase: {}, supabasePublishableKey: 'pk' }));
+let mockRows: unknown[] = [];
+vi.mock('./supabaseClient', () => {
+  const query = {
+    select: () => query,
+    eq: () => query,
+    order: () => query,
+    limit: () => Promise.resolve({ data: mockRows, error: null }),
+  };
+  return { supabase: { from: () => query }, supabasePublishableKey: 'pk' };
+});
 
-import { BillingError, requestBillingSession, subscriptionGrantsAccess } from './billing.service';
+import { BillingError, fetchMySubscription, requestBillingSession, subscriptionGrantsAccess } from './billing.service';
 
 function mockFetch(status: number, body: unknown) {
   return vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(body), { status }));
@@ -62,5 +71,23 @@ describe('subscriptionGrantsAccess', () => {
     for (const status of ['active', 'trialing', 'past_due']) expect(subscriptionGrantsAccess({ ...base, status })).toBe(true);
     for (const status of ['incomplete', 'canceled', 'unpaid', 'paused']) expect(subscriptionGrantsAccess({ ...base, status })).toBe(false);
     expect(subscriptionGrantsAccess(null)).toBe(false);
+  });
+});
+
+describe('fetchMySubscription', () => {
+  const row = (status: string, ended_at: string | null = null) => ({
+    status, billing_interval: 'year', cancel_at_period_end: false, current_period_end: null, ended_at,
+  });
+
+  it('prefers the subscription giving access over a more recently touched ended one', async () => {
+    mockRows = [row('canceled', '2026-12-01T00:00:00Z'), row('active')];
+    expect((await fetchMySubscription('u'))?.status).toBe('active');
+  });
+
+  it('falls back to the most recent one, or null', async () => {
+    mockRows = [row('canceled'), row('incomplete_expired')];
+    expect((await fetchMySubscription('u'))?.status).toBe('canceled');
+    mockRows = [];
+    expect(await fetchMySubscription('u')).toBeNull();
   });
 });

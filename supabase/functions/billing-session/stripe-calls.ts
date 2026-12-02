@@ -69,6 +69,30 @@ export async function createCheckoutSession(input: CheckoutInput, key: string, f
   return url?.startsWith('https://') ? { ok: true, value: url } : { ok: false, code: 'bad_session' };
 }
 
+/**
+ * Expires the customer's Checkout pages that are still open, so only the newest
+ * one can be paid. Two tabs (or a back button) otherwise leave two payable pages
+ * that would each start a separately billed subscription.
+ */
+export async function expireOpenCheckouts(customerId: string, key: string, fetchImpl?: FetchImpl): Promise<CallResult> {
+  const listed = await stripeRequest('GET', 'checkout/sessions', key, {
+    params: { customer: customerId, status: 'open', limit: 100 },
+    fetchImpl,
+  });
+  if (!listed.ok) return { ok: false, code: listed.code };
+  const sessions = Array.isArray(listed.data.data) ? listed.data.data : [];
+  let expired = 0;
+  for (const session of sessions) {
+    const id = typeof session === 'object' && session !== null ? (session as Record<string, unknown>).id : null;
+    if (typeof id !== 'string' || !/^cs_[A-Za-z0-9_]+$/.test(id)) continue;
+    const result = await stripeRequest('POST', `checkout/sessions/${id}/expire`, key, { fetchImpl });
+    // Already completed or expired since the list: nothing left to pay on it.
+    if (!result.ok && result.status !== 400) return { ok: false, code: result.code };
+    expired += 1;
+  }
+  return { ok: true, value: String(expired) };
+}
+
 /** A Customer Portal session: card, invoices, switching period, cancelling. */
 export async function createPortalSession(customerId: string, base: string, key: string, fetchImpl?: FetchImpl): Promise<CallResult> {
   const result = await stripeRequest('POST', 'billing_portal/sessions', key, {

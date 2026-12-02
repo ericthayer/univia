@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { STRIPE_API_VERSION } from '../_shared/stripe';
-import { createCheckoutSession, createCustomer, createPortalSession, findMonitorPrice } from './stripe-calls';
+import { createCheckoutSession, createCustomer, createPortalSession, expireOpenCheckouts, findMonitorPrice } from './stripe-calls';
 
 const respond = (status: number, body: unknown) => vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
 
@@ -62,6 +62,33 @@ describe('createCheckoutSession', () => {
       success_url: 'https://univia.help/settings?checkout=success',
       cancel_url: 'https://univia.help/pricing?checkout=cancelled',
     });
+  });
+});
+
+describe('expireOpenCheckouts', () => {
+  const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status });
+
+  it('expires every open Checkout page of the customer', async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(reply(200, { data: [{ id: 'cs_test_a' }, { id: 'cs_test_b' }] }))
+      .mockResolvedValueOnce(reply(200, { id: 'cs_test_a', status: 'expired' }))
+      // Paid or expired since the list: Stripe answers 400, which is fine.
+      .mockResolvedValueOnce(reply(400, { error: { type: 'invalid_request_error' } }));
+
+    expect(await expireOpenCheckouts('cus_1', 'k', fetchImpl)).toEqual({ ok: true, value: '2' });
+    const urls = fetchImpl.mock.calls.map(([url]) => url);
+    expect(urls).toEqual([
+      'https://api.stripe.com/v1/checkout/sessions?customer=cus_1&status=open&limit=100',
+      'https://api.stripe.com/v1/checkout/sessions/cs_test_a/expire',
+      'https://api.stripe.com/v1/checkout/sessions/cs_test_b/expire',
+    ]);
+  });
+
+  it('stops when Stripe cannot be reached', async () => {
+    const fetchImpl = vi.fn()
+      .mockResolvedValueOnce(reply(200, { data: [{ id: 'cs_test_a' }] }))
+      .mockResolvedValueOnce(reply(500, {}));
+    expect(await expireOpenCheckouts('cus_1', 'k', fetchImpl)).toEqual({ ok: false, code: 'http_500' });
   });
 });
 

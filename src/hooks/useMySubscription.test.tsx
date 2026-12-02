@@ -37,7 +37,7 @@ describe('useMySubscription', () => {
     fetchMySubscription.mockResolvedValue(active);
     const { result } = renderHook(() => useMySubscription('user-1', { confirmCheckout: false }));
     await flush(CONFIRM_POLL_MS * 3);
-    expect(result.current).toEqual({ subscription: active, confirmation: 'idle' });
+    expect(result.current).toMatchObject({ subscription: active, confirmation: 'idle', loadError: false });
     expect(fetchMySubscription).toHaveBeenCalledTimes(1);
   });
 
@@ -54,6 +54,18 @@ describe('useMySubscription', () => {
 
     await flush(CONFIRM_POLL_MS * 3);
     expect(fetchMySubscription).toHaveBeenCalledTimes(3);
+  });
+
+  it('reports a failed read and reads again on retry', async () => {
+    fetchMySubscription.mockRejectedValueOnce(new Error('offline')).mockResolvedValue(active);
+    const { result } = renderHook(() => useMySubscription('user-1', { confirmCheckout: false }));
+    await flush();
+    expect(result.current.loadError).toBe(true);
+
+    act(() => result.current.reload());
+    await flush();
+    expect(result.current.loadError).toBe(false);
+    expect(result.current.subscription).toEqual(active);
   });
 
   it('stops waiting after the timeout', async () => {

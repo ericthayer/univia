@@ -29,9 +29,9 @@ export const REFUSAL_STATUS: Readonly<Record<BillingRefusal, number>> = {
 /**
  * Subscriptions that still belong to the customer. A new Checkout would make a
  * second, separately billed subscription, so these send people to the Portal.
- * 'incomplete' is left out: it is a payment that never went through and expires.
+ * 'incomplete' counts: paying its first invoice within 23 hours activates it.
  */
-export const OPEN_SUBSCRIPTION_STATUSES: readonly string[] = ['trialing', 'active', 'past_due', 'unpaid', 'paused'];
+export const OPEN_SUBSCRIPTION_STATUSES: readonly string[] = ['incomplete', 'trialing', 'active', 'past_due', 'unpaid', 'paused'];
 
 export const LOOKUP_KEY: Readonly<Record<BillingInterval, string>> = {
   month: 'monitor_monthly',
@@ -77,8 +77,13 @@ export function checkoutRefusal(facts: CheckoutFacts): BillingRefusal | null {
     ?? (facts.hasFreeProgram ? 'has_free_plan' : null);
 }
 
-export function portalRefusal(facts: AccountFacts & { hasBillingAccount: boolean }): BillingRefusal | null {
-  return accountRefusal(facts) ?? (facts.hasBillingAccount ? null : 'no_billing_account');
+/**
+ * The Portal stays open to an inactive account that still has billing: it is
+ * where an existing plan is cancelled or its card fixed. Only buying needs an active account.
+ */
+export function portalRefusal(facts: Pick<AccountFacts, 'isAnonymous'> & { hasBillingAccount: boolean }): BillingRefusal | null {
+  if (facts.isAnonymous) return 'sign_in_required';
+  return facts.hasBillingAccount ? null : 'no_billing_account';
 }
 
 /**

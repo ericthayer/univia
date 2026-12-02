@@ -73,7 +73,7 @@ export default function AccountSettings() {
   const [searchParams] = useSearchParams();
   // Stripe Checkout returns here with ?checkout=success; the webhook grants Monitor.
   const [confirmCheckout] = useState(() => searchParams.get('checkout') === 'success');
-  const { subscription, confirmation } = useMySubscription(user?.id, {
+  const { subscription, confirmation, loadError, reload } = useMySubscription(user?.id, {
     confirmCheckout,
     onConfirmed: () => void refreshProfile(),
   });
@@ -334,7 +334,7 @@ export default function AccountSettings() {
               ))}
             </Box>
 
-            <SubscriptionPanel subscription={subscription} confirmation={confirmation} />
+            <SubscriptionPanel subscription={subscription} confirmation={confirmation} loadError={loadError} onRetry={reload} />
 
             {profile.tier === 'basic' && confirmation === 'idle' && (
               <Box sx={{ mt: 3 }}>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { type CheckoutFacts, checkoutRefusal, parseBillingRequest, portalRefusal, returnBase } from './decision';
+import { type CheckoutFacts, checkoutRefusal, OPEN_SUBSCRIPTION_STATUSES, parseBillingRequest, portalRefusal, returnBase } from './decision';
 
 const buyer: CheckoutFacts = {
   isAnonymous: false,
@@ -45,7 +45,19 @@ describe('checkoutRefusal', () => {
   });
 });
 
+describe('OPEN_SUBSCRIPTION_STATUSES', () => {
+  it('counts a subscription that can still be paid, and not one that has ended', () => {
+    expect(OPEN_SUBSCRIPTION_STATUSES).toContain('incomplete');
+    expect(OPEN_SUBSCRIPTION_STATUSES).not.toContain('incomplete_expired');
+    expect(OPEN_SUBSCRIPTION_STATUSES).not.toContain('canceled');
+  });
+});
+
 describe('portalRefusal', () => {
+  it('stays open to inactive accounts so they can cancel or fix a card', () => {
+    expect(portalRefusal({ ...buyer, accountActive: false, hasBillingAccount: true })).toBeNull();
+  });
+
   it('needs a Stripe customer', () => {
     expect(portalRefusal({ ...buyer, hasBillingAccount: true })).toBeNull();
     expect(portalRefusal({ ...buyer, hasBillingAccount: false })).toBe('no_billing_account');

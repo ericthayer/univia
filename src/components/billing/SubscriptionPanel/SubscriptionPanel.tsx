@@ -1,5 +1,6 @@
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
 import Icon from '../../ui/Icon';
@@ -13,7 +14,7 @@ const CONFIRMATION_COPY: Record<Exclude<CheckoutConfirmation, 'idle'>, { severit
   confirmed: { severity: 'success', text: 'Monitor is on. Thanks for subscribing.' },
   delayed: {
     severity: 'warning',
-    text: "Your payment went through, but Monitor isn't showing on your account yet. Refresh this page in a minute.",
+    text: "We haven't received Stripe's confirmation yet. If you finished checkout, refresh this page in a minute.",
   },
 };
 
@@ -22,14 +23,16 @@ const PORTAL_ERROR = "Billing didn't open. Try again in a minute.";
 interface SubscriptionPanelProps {
   subscription: SubscriptionSummary | null;
   confirmation: CheckoutConfirmation;
+  loadError?: boolean;
+  onRetry?: () => void;
 }
 
 /** Plan card add-on: Checkout confirmation, subscription status and the Portal link. */
-export function SubscriptionPanel({ subscription, confirmation }: SubscriptionPanelProps) {
+export function SubscriptionPanel({ subscription, confirmation, loadError = false, onRetry }: SubscriptionPanelProps) {
   const [opening, setOpening] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!subscription && confirmation === 'idle') return null;
+  if (!subscription && confirmation === 'idle' && !loadError) return null;
 
   const openPortal = async () => {
     setOpening(true);
@@ -52,6 +55,19 @@ export function SubscriptionPanel({ subscription, confirmation }: SubscriptionPa
         </Alert>
       )}
 
+      {loadError && !subscription && (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+          <Typography variant="body2" color="text.secondary">
+            Billing details didn't load.
+          </Typography>
+          {onRetry && (
+            <Button variant="text" size="small" onClick={onRetry}>
+              Try again
+            </Button>
+          )}
+        </Box>
+      )}
+
       {subscription && (
         <>
           <Typography
@@ -70,8 +86,8 @@ export function SubscriptionPanel({ subscription, confirmation }: SubscriptionPa
               {opening ? 'Opening billing…' : 'Manage billing'}
             </ArrowButton>
           </Box>
-          <Typography role="alert" variant="body2" color="error" sx={{ '&:empty': { display: 'none' } }}>
-            {error ?? ''}
+          <Typography role="status" variant="body2" color={error ? 'error' : 'text.secondary'} sx={{ '&:empty': { display: 'none' } }}>
+            {error ?? (opening ? 'Opening Stripe billing…' : '')}
           </Typography>
         </>
       )}

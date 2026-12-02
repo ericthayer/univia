@@ -14,7 +14,7 @@ import {
   REFUSAL_STATUS,
   returnBase,
 } from './decision.ts';
-import { createCheckoutSession, createCustomer, createPortalSession, findMonitorPrice } from './stripe-calls.ts';
+import { createCheckoutSession, createCustomer, createPortalSession, expireOpenCheckouts, findMonitorPrice } from './stripe-calls.ts';
 
 // Sends a signed-in account to Stripe: Checkout to buy Monitor, or the Customer
 // Portal to manage it. It returns a Stripe URL and changes no access; only the
@@ -106,6 +106,9 @@ Deno.serve(async (req: Request) => {
 
   const customerId = existingCustomer ?? await linkNewCustomer(admin, userId, auth.user.email ?? null, stripeKey);
   if (!customerId) return fail('customer');
+
+  const expired = await expireOpenCheckouts(customerId, stripeKey);
+  if (!expired.ok) return fail('expire_checkouts', expired.code);
 
   const checkout = await createCheckoutSession({ userId, customerId, priceId: price.value, base }, stripeKey);
   if (!checkout.ok) return fail('checkout', checkout.code);

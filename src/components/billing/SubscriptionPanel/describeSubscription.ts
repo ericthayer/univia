@@ -22,6 +22,12 @@ export function describeSubscription(subscription: SubscriptionSummary): string 
       return periodEnd ? `Billed ${cadence}. Renews ${periodEnd}.` : `Billed ${cadence}.`;
     case 'past_due':
       return "Your last payment didn't go through. Update your card to keep Monitor.";
+    case 'incomplete':
+      return "Your first payment hasn't gone through yet. Finish it in billing to turn Monitor on.";
+    case 'unpaid':
+      return 'Monitor is off because payments failed. Update your card in billing to turn it back on.';
+    case 'paused':
+      return 'Your Monitor subscription is paused.';
     default: {
       const ended = formatDate(subscription.endedAt);
       return ended ? `Your Monitor subscription ended ${ended}.` : 'Your Monitor subscription has ended.';

@@ -17,6 +17,9 @@ interface Options {
 export interface MySubscription {
   subscription: SubscriptionSummary | null;
   confirmation: CheckoutConfirmation;
+  /** The last read failed, so "no subscription" is unknown rather than true. */
+  loadError: boolean;
+  reload: () => void;
 }
 
 /**
@@ -26,6 +29,8 @@ export interface MySubscription {
 export function useMySubscription(userId: string | null | undefined, { confirmCheckout, onConfirmed }: Options): MySubscription {
   const [subscription, setSubscription] = useState<SubscriptionSummary | null>(null);
   const [confirmation, setConfirmation] = useState<CheckoutConfirmation>(confirmCheckout ? 'confirming' : 'idle');
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const onConfirmedRef = useRef(onConfirmed);
   onConfirmedRef.current = onConfirmed;
 
@@ -34,8 +39,10 @@ export function useMySubscription(userId: string | null | undefined, { confirmCh
     try {
       const next = await fetchMySubscription(userId);
       setSubscription(next);
+      setLoadError(false);
       return next;
     } catch {
+      setLoadError(true);
       return null;
     }
   }, [userId]);
@@ -64,7 +71,9 @@ export function useMySubscription(userId: string | null | undefined, { confirmCh
       cancelled = true;
       if (timer) clearTimeout(timer);
     };
-  }, [userId, confirmCheckout, load]);
+  }, [userId, confirmCheckout, load, attempt]);
 
-  return { subscription, confirmation };
+  const reload = useCallback(() => setAttempt((count) => count + 1), []);
+
+  return { subscription, confirmation, loadError, reload };
 }
