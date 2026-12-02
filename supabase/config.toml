@@ -12,3 +12,6 @@ verify_jwt = false
 
 [functions.program-verify]
 verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false
