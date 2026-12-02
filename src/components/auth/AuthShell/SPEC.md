@@ -6,7 +6,7 @@
 
 | Export | Use |
 |---|---|
-| `AuthSplitLayout` | Sign in / sign up. Quiet brand panel at ≥ md (surface tokens, glow, three value lines), form only below md. Form column owns the page `h1`. |
+| `AuthSplitLayout` | Sign in / sign up. Quiet brand panel at ≥ md (surface tokens, glow, wordmark, three value lines); the form column drops its wordmark there. Below md only the form renders, wordmark above the title. Form column owns the page `h1`. |
 | `AuthCenterLayout` | Forgot / reset. Centered `BezelCard` (max 440px) on the glow canvas. |
 | `AuthField`, `PasswordField` | Pill input with a static label above (`htmlFor`), 48px tall. Password toggle is a 40px button with `aria-label="Show password"` and `aria-pressed`. |
 | `OAuthButton` | 48px pill outlined provider button. |
@@ -20,3 +20,4 @@
 
 **Changelog**
 - 2026-10-29 — Created. Replaces the hardcoded light brand panel, the invented testimonial, and the chevron-icon password toggle.
+- 2026-12-02 — Desktop wordmark moves into the brand panel (140px, above the headline); form wordmark shows below md only. Check tiles lose the inset highlight (flat `action.hover`, matching PR #61). Sign In subtitle is one line.

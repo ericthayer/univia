@@ -78,9 +78,7 @@ export default function SignIn() {
       title="Welcome back"
       subtitle={
         <>
-          Sign in to your account to continue,
-          <br />
-          or go back to the <AuthLink to="/">app</AuthLink>
+          Sign in to your account to continue, or go back to the{"\u00a0"}<AuthLink to="/">app</AuthLink>
         </>
       }
     >
