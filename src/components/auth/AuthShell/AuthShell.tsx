@@ -19,17 +19,6 @@ import { AccessGridPattern } from './AccessGridPattern';
  * password). Visual only: no auth logic lives here.
  */
 
-/**
- * Divider between the brand panel and the form: no border, just the panel's
- * right edge cut on a slant (SLANT px narrower at the top than the bottom),
- * so the two backgrounds meet on the angle.
- */
-const SLANT = 96;
-
-const slantDividerSx = {
-  clipPath: `polygon(0 0, calc(100% - ${SLANT}px) 0, 100% 100%, 0 100%)`,
-} as const;
-
 const glowSx = {
   '&::before': {
     content: '""',
@@ -99,7 +88,7 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
         aria-label="About Univia"
         sx={{
           display: { xs: 'none', md: 'flex' },
-          flex: '1 1 0',
+          flex: { md: '1 1 0', lg: '3 1 0' },
           minWidth: 0,
           position: 'relative',
           isolation: 'isolate',
@@ -107,7 +96,6 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
           justifyContent: 'center',
           p: { md: 6, lg: 10 },
           bgcolor: 'background.paper',
-          ...slantDividerSx,
         }}
       >
         <AccessGridPattern />
@@ -160,7 +148,7 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
       <Box
         component="main"
         sx={{
-          flex: '1 1 0',
+          flex: { xs: '1 1 0', lg: '2 1 0' },
           minWidth: 0,
           display: 'flex',
           flexDirection: 'column',
