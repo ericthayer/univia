@@ -1,6 +1,9 @@
 // Turns Stripe events and subscriptions into what public.stripe_apply_event() stores.
-// Prices are recognised by lookup key, so the same code works in the sandbox and
-// in live mode without price ids in configuration.
+// Prices are recognised by their `univia` metadata ('monitor' or 'extra_site'),
+// which stays on a price for good, so the same code works in the sandbox and in
+// live mode without price ids in configuration. The lookup key is a fallback
+// only: Stripe moves it to a replacement price while existing subscriptions
+// keep the old one.
 
 export const MONITOR_LOOKUP_KEYS: ReadonlySet<string> = new Set(['monitor_monthly', 'monitor_yearly']);
 export const EXTRA_SITE_LOOKUP_KEYS: ReadonlySet<string> = new Set([
@@ -72,9 +75,17 @@ export function eventTarget(event: unknown): EventTarget {
   return none;
 }
 
-function lookupKey(item: JsonObject): string | null {
+type PriceKind = 'monitor' | 'extra_site' | null;
+
+function priceKind(item: JsonObject): PriceKind {
   const price = isObject(item.price) ? item.price : null;
-  return price && typeof price.lookup_key === 'string' ? price.lookup_key : null;
+  if (!price) return null;
+  const metadata = isObject(price.metadata) ? price.metadata : {};
+  if (metadata.univia === 'monitor' || metadata.univia === 'extra_site') return metadata.univia;
+  const key = typeof price.lookup_key === 'string' ? price.lookup_key : '';
+  if (MONITOR_LOOKUP_KEYS.has(key)) return 'monitor';
+  if (EXTRA_SITE_LOOKUP_KEYS.has(key)) return 'extra_site';
+  return null;
 }
 
 /** Reduces a subscription fetched from Stripe. Returns null if it is not one. */
@@ -88,8 +99,8 @@ export function toStoredSubscription(subscription: unknown, userIdHint: string |
   const items = isObject(subscription.items) && Array.isArray(subscription.items.data)
     ? subscription.items.data.filter(isObject)
     : [];
-  const base = items.find((item) => MONITOR_LOOKUP_KEYS.has(lookupKey(item) ?? ''));
-  const extra = items.find((item) => EXTRA_SITE_LOOKUP_KEYS.has(lookupKey(item) ?? ''));
+  const base = items.find((item) => priceKind(item) === 'monitor');
+  const extra = items.find((item) => priceKind(item) === 'extra_site');
 
   const price = base && isObject(base.price) ? base.price : null;
   const recurring = price && isObject(price.recurring) ? price.recurring : null;

@@ -12,8 +12,8 @@ describe('fetchSubscription', () => {
     });
   });
 
-  it('does not retry a missing subscription, and retries everything else', async () => {
-    expect(await fetchSubscription('sub_1', 'k', respond(404))).toEqual({ ok: false, retry: false, code: 'not_found' });
+  it('retries every failure, including a missing subscription', async () => {
+    expect(await fetchSubscription('sub_1', 'k', respond(404))).toEqual({ ok: false, retry: true, code: 'not_found' });
     expect(await fetchSubscription('sub_1', 'k', respond(401))).toEqual({ ok: false, retry: true, code: 'http_401' });
     expect(await fetchSubscription('sub_1', 'k', respond(500))).toEqual({ ok: false, retry: true, code: 'http_500' });
     expect(await fetchSubscription('sub_1', 'k', vi.fn().mockRejectedValue(new Error('down')))).toEqual({ ok: false, retry: true, code: 'network' });

@@ -34,8 +34,7 @@ export async function fetchSubscription(
       return { ok: false, retry: true, code: 'bad_json' };
     }
   }
-  // A missing subscription (deleted test data) will not come back. Anything
-  // else, including a wrong key, is retried by Stripe once fixed.
-  if (response.status === 404) return { ok: false, retry: false, code: 'not_found' };
-  return { ok: false, retry: true, code: `http_${response.status}` };
+  // Every failure is retried, 404 included: a key for the wrong account or mode
+  // also answers 404, and the event must still apply once the key is fixed.
+  return { ok: false, retry: true, code: response.status === 404 ? 'not_found' : `http_${response.status}` };
 }

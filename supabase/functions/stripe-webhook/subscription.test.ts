@@ -73,6 +73,20 @@ describe('toStoredSubscription', () => {
     expect(stored?.current_period_end).toBe(1_800_000_000);
   });
 
+  it('prefers price metadata, so a price whose lookup key moved still counts', () => {
+    const stored = toStoredSubscription(subscription({
+      items: {
+        data: [
+          { quantity: 1, price: { lookup_key: null, metadata: { univia: 'monitor' }, recurring: { interval: 'month' } } },
+          { quantity: 4, price: { lookup_key: 'monitor_monthly', metadata: { univia: 'extra_site' } } },
+        ],
+      },
+    }));
+    expect(stored?.plan).toBe('monitor');
+    expect(stored?.billing_interval).toBe('month');
+    expect(stored?.extra_sites).toBe(4);
+  });
+
   it('accepts an expanded customer and rejects what is not a subscription', () => {
     expect(toStoredSubscription(subscription({ customer: { id: 'cus_9' } }))?.customer).toBe('cus_9');
     expect(toStoredSubscription(subscription({ status: 'weird' }))).toBeNull();

@@ -5,7 +5,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap;
 
-SELECT plan(51);
+SELECT plan(54);
 
 CREATE SCHEMA test_helpers;
 
@@ -154,6 +154,21 @@ SELECT public.stripe_apply_event('evt_13', 'customer.subscription.deleted',
   test_helpers.sub('sub_c3', 'cus_c3', NULL, 'canceled'));
 SELECT test_helpers.act_as_system();
 SELECT is(test_helpers.tier('00000000-0000-0000-0000-0000000000c3'), 'enterprise', 'an enterprise account stays enterprise through a plan and its end');
+
+-- A tier set by hand after a paid plan raised it is kept when the plan ends
+SELECT test_helpers.act_as('service_role', NULL);
+SELECT public.stripe_apply_event('evt_17', 'customer.subscription.created',
+  test_helpers.sub('sub_c2b', 'cus_c2', '00000000-0000-0000-0000-0000000000c2', 'active'));
+SELECT test_helpers.act_as_system();
+SELECT is((SELECT previous_tier FROM public.subscriptions WHERE id = 'sub_c2b'), 'basic', 'a paid plan remembers the tier it raised');
+UPDATE public.user_profiles SET tier = 'enterprise' WHERE id = '00000000-0000-0000-0000-0000000000c2';
+UPDATE public.user_profiles SET tier = 'pro' WHERE id = '00000000-0000-0000-0000-0000000000c2';
+SELECT is((SELECT previous_tier FROM public.subscriptions WHERE id = 'sub_c2b'), NULL, 'an admin changing the tier makes it forget');
+SELECT test_helpers.act_as('service_role', NULL);
+SELECT public.stripe_apply_event('evt_18', 'customer.subscription.deleted',
+  test_helpers.sub('sub_c2b', 'cus_c2', NULL, 'canceled'));
+SELECT test_helpers.act_as_system();
+SELECT is(test_helpers.tier('00000000-0000-0000-0000-0000000000c2'), 'pro', 'so the hand-set tier survives the end of the plan');
 
 -- Paid first, then a free plan that ends: the paid plan still gives the tier back at the end
 INSERT INTO public.program_applications (id, user_id, track, org_type, org_name, website, applicant_role, status)

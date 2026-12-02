@@ -25,9 +25,11 @@
   (20261129200000); a deferred trigger runs refresh_access after any change to
   a free plan of an account that has a subscription, so a free plan ending
   cannot drop a paying account to 'basic'. Tiers set by hand (an admin's 'pro'
-  or 'enterprise') are never lowered.
+  or 'enterprise') are never lowered: any tier change not made here forgets
+  the remembered tier.
 
-  Reversal: drop the trigger program_applications_refresh_access, the functions
+  Reversal: drop the triggers program_applications_refresh_access and
+  user_profiles_forget_billing_tier, the functions
   below, and the tables subscriptions, billing_customers, stripe_events; restore
   monitor_enabled_for and monitor_site_limit_for from 20261129200000.
 */
@@ -173,13 +175,43 @@ DECLARE
 BEGIN
   PERFORM set_config('request.jwt.claim.role', '', true);
   PERFORM set_config('request.jwt.claims', '', true);
+  PERFORM set_config('univia.billing_tier_write', 'on', true);
   UPDATE public.user_profiles SET tier = p_tier WHERE id = p_user_id;
+  PERFORM set_config('univia.billing_tier_write', '', true);
   PERFORM set_config('request.jwt.claim.role', coalesce(v_claim_role, ''), true);
   PERFORM set_config('request.jwt.claims', coalesce(v_claims, ''), true);
 END;
 $$;
 
 REVOKE ALL ON FUNCTION public.set_tier_as_system(uuid, text) FROM PUBLIC, anon, authenticated;
+
+-- Any other tier change (an admin, a free plan) means the tier a paid plan
+-- remembered is no longer the one to give back, so it is forgotten. If a paid
+-- plan is still active, refresh_access remembers the new 'basic' when it raises
+-- the tier again.
+CREATE OR REPLACE FUNCTION public.forget_billing_tier_on_manual_change()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  IF coalesce(current_setting('univia.billing_tier_write', true), '') <> 'on' THEN
+    UPDATE public.subscriptions SET previous_tier = NULL, updated_at = now()
+    WHERE user_id = NEW.id AND previous_tier IS NOT NULL;
+  END IF;
+  RETURN NULL;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.forget_billing_tier_on_manual_change() FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS user_profiles_forget_billing_tier ON public.user_profiles;
+CREATE TRIGGER user_profiles_forget_billing_tier
+  AFTER UPDATE OF tier ON public.user_profiles
+  FOR EACH ROW
+  WHEN (OLD.tier IS DISTINCT FROM NEW.tier)
+  EXECUTE FUNCTION public.forget_billing_tier_on_manual_change();
 
 CREATE OR REPLACE FUNCTION public.refresh_access(p_user_id uuid)
 RETURNS void
@@ -305,6 +337,10 @@ BEGIN
   IF v_user IS NULL THEN
     v_outcome := 'unmatched';
   ELSE
+    -- Events for one account are applied one at a time, so two first events
+    -- with different customers cannot both pass the checks below.
+    PERFORM 1 FROM public.user_profiles WHERE id = v_user FOR UPDATE;
+
     -- One Stripe customer per account, and a subscription never changes hands.
     SELECT user_id INTO v_owner FROM public.billing_customers WHERE stripe_customer_id = v_customer;
     IF v_owner IS NULL THEN
@@ -326,7 +362,14 @@ BEGIN
 
   INSERT INTO public.billing_customers (user_id, stripe_customer_id)
   VALUES (v_user, v_customer)
-  ON CONFLICT (user_id) DO NOTHING;
+  ON CONFLICT DO NOTHING;
+  -- Re-checked after the insert: another account may have taken this customer.
+  IF NOT EXISTS (
+    SELECT 1 FROM public.billing_customers WHERE user_id = v_user AND stripe_customer_id = v_customer
+  ) THEN
+    UPDATE public.stripe_events SET outcome = 'conflict', user_id = v_user WHERE id = p_event_id;
+    RETURN 'conflict';
+  END IF;
 
   INSERT INTO public.subscriptions AS subs (
     id, user_id, stripe_customer_id, status, plan, billing_interval, extra_sites,
