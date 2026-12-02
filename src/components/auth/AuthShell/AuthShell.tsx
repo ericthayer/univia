@@ -7,6 +7,7 @@ import Link from '@mui/material/Link';
 import InputAdornment from '@mui/material/InputAdornment';
 import TextField, { TextFieldProps } from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import type { Theme } from '@mui/material/styles';
 import { Link as RouterLink } from 'react-router-dom';
 import logoUniviaUrl from '../../../assets/images/logo-univia.svg';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
@@ -18,6 +19,37 @@ import { AccessGridPattern } from './AccessGridPattern';
  * Shared presentation for the auth screens (sign in, sign up, forgot and reset
  * password). Visual only: no auth logic lives here.
  */
+
+/**
+ * Divider between the brand panel and the form: a hairline with ruler ticks
+ * every 24px (the WCAG 2.2 minimum target size) and a longer tick every 96px,
+ * fading out at both ends. Drawn on ::after so the panel keeps no border.
+ */
+const rulerDividerSx = {
+  '&::after': {
+    content: '""',
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: -5,
+    width: 11,
+    zIndex: 1,
+    pointerEvents: 'none',
+    backgroundImage: (theme: Theme) => {
+      const { divider, text } = (theme.vars ?? theme).palette;
+      return [
+        `linear-gradient(${divider}, ${divider})`,
+        `repeating-linear-gradient(to bottom, ${divider} 0 1px, transparent 1px 24px)`,
+        `repeating-linear-gradient(to bottom, ${text.disabled} 0 1px, transparent 1px 96px)`,
+      ].join(', ');
+    },
+    backgroundSize: '1px 100%, 5px 100%, 11px 100%',
+    backgroundPosition: 'center top',
+    backgroundRepeat: 'no-repeat',
+    maskImage: 'linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent)',
+    WebkitMaskImage: 'linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent)',
+  },
+} as const;
 
 const glowSx = {
   '&::before': {
@@ -96,8 +128,7 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
           justifyContent: 'center',
           p: { md: 6, lg: 10 },
           bgcolor: 'background.paper',
-          borderRight: '1px solid',
-          borderColor: 'divider',
+          ...rulerDividerSx,
         }}
       >
         <AccessGridPattern />
