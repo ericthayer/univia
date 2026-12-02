@@ -7,7 +7,6 @@ import Link from '@mui/material/Link';
 import InputAdornment from '@mui/material/InputAdornment';
 import TextField, { TextFieldProps } from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import type { Theme } from '@mui/material/styles';
 import { Link as RouterLink } from 'react-router-dom';
 import logoUniviaUrl from '../../../assets/images/logo-univia.svg';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
@@ -21,28 +20,14 @@ import { AccessGridPattern } from './AccessGridPattern';
  */
 
 /**
- * Divider between the brand panel and the form: the panel's right edge is cut
- * on a slant (SLANT px narrower at the bottom than the top) and a hairline in
- * the theme divider colour runs along the cut, inside the clip.
+ * Divider between the brand panel and the form: no border, just the panel's
+ * right edge cut on a slant (SLANT px narrower at the top than the bottom),
+ * so the two backgrounds meet on the angle.
  */
 const SLANT = 96;
 
 const slantDividerSx = {
-  clipPath: `polygon(0 0, 100% 0, calc(100% - ${SLANT}px) 100%, 0 100%)`,
-  '&::after': {
-    content: '""',
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    right: 0,
-    width: SLANT,
-    zIndex: 1,
-    pointerEvents: 'none',
-    backgroundImage: (theme: Theme) => {
-      const line = (theme.vars ?? theme).palette.divider;
-      return `linear-gradient(to bottom right, transparent calc(50% - 1px), ${line} calc(50% - 1px) 50%, transparent 50%)`;
-    },
-  },
+  clipPath: `polygon(0 0, calc(100% - ${SLANT}px) 0, 100% 100%, 0 100%)`,
 } as const;
 
 const glowSx = {
