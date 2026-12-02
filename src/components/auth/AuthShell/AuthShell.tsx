@@ -98,7 +98,6 @@ export function AuthSplitLayout({ headline, description, points, title, subtitle
           bgcolor: 'background.paper',
           borderRight: '1px solid',
           borderColor: 'divider',
-          ...glowSx,
         }}
       >
         <AccessGridPattern />
