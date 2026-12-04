@@ -49,13 +49,7 @@ const OTHER = issue({
   rule_id: "image-alt",
 });
 
-// budgets.test.ts eagerly imports every tools/** module (tests included), where vi.mock does not apply.
-const isEntryFile =
-  expect
-    .getState()
-    .testPath?.endsWith("monitorActions/updateIssueStatus.test.tsx") ?? false;
-
-describe.runIf(isEntryFile)("update_issue_status", () => {
+describe("update_issue_status", () => {
   beforeEach(() => {
     installModelContext();
     mocks.access = true;

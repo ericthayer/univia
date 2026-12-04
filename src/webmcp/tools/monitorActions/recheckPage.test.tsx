@@ -33,9 +33,7 @@ function Host({ onRefresh }: { onRefresh?: () => void }) {
 }
 
 // budgets.test.ts eagerly imports every tools/** module (tests included), where vi.mock does not apply.
-const isEntryFile = expect.getState().testPath?.endsWith('monitorActions/recheckPage.test.tsx') ?? false;
-
-describe.runIf(isEntryFile)('recheck_page', () => {
+describe('recheck_page', () => {
   beforeEach(() => {
     installModelContext();
     mocks.access = true;
