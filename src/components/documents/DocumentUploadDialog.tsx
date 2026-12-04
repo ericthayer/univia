@@ -464,7 +464,7 @@ export default function DocumentUploadDialog({
                     <Tooltip title="Faster analysis, good for most documents">
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <Icon name="flash_on" style={{ fontSize: 16 }} aria-hidden />
-                        <span>Fast (Flash)</span>
+                        <span>Fast</span>
                       </Box>
                     </Tooltip>
                   </ToggleButton>

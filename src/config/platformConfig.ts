@@ -5,7 +5,7 @@
  * Update both together.
  */
 export const ANALYSIS_ENGINE = {
-  primaryModel: 'gemini-3-flash-preview',
-  deepModel: 'gemini-3-pro-preview',
+  primaryModel: 'gemini-4-hydrogen',
+  deepModel: 'gemini-4-neon',
   anonymousLetterLimit: 1,
 } as const;
