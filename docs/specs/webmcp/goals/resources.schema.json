@@ -1,0 +1,66 @@
+{
+  "tools": [
+    {
+      "name": "find_professionals",
+      "description": "Searches Univia's vetted directory of accessibility lawyers, developers, consultants, and auditors. Returns each listing's name, type, location, specializations, website, and whether it is pro bono or verified, verified first. Use when the user wants to hire or find help; use get_situation_guidance first if they are unsure which kind of professional they need. Never contacts anyone.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Topic, specialization, or name to match, e.g. \"ADA Title III\" or \"React\" (optional)"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "lawyer",
+              "developer",
+              "consultant",
+              "auditor"
+            ],
+            "description": "Kind of professional (optional)"
+          },
+          "location": {
+            "type": "string",
+            "description": "City or two-letter state code, e.g. \"Austin\" or \"CA\" (optional)"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Page of results, starting at 1 (optional)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": true
+      }
+    },
+    {
+      "name": "get_situation_guidance",
+      "description": "Gives next steps for a common accessibility situation: which Univia page to start on, which kind of professional to bring in, and trusted public references. Use when the user has received a demand letter, needs to fix their site, or must prove WCAG conformance. Pass professional_type to find_professionals to list matching help. General information, not legal advice.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "situation": {
+            "type": "string",
+            "enum": [
+              "demand-letter",
+              "fix-issues",
+              "prove-conformance"
+            ],
+            "description": "demand-letter: received an ADA letter; fix-issues: need to fix a site; prove-conformance: need proof of WCAG conformance"
+          }
+        },
+        "required": [
+          "situation"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    }
+  ]
+}
