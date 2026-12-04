@@ -1,0 +1,133 @@
+[
+  {
+    "name": "request_site_scan_explicit",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Yes, go ahead and run an extra scan of acme.com now. I know it uses today's manual scan."
+      }
+    ],
+    "expectedCall": [
+      { "functionName": "request_site_scan", "arguments": { "site": "acme.com" } }
+    ]
+  },
+  {
+    "name": "request_site_scan_by_name",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Please rescan the whole Northwind Docs site right away instead of waiting for the weekly scan. I confirm I want to use my extra scan."
+      }
+    ],
+    "expectedCall": [
+      { "functionName": "request_site_scan", "arguments": { "site": "Northwind Docs" } }
+    ]
+  },
+  {
+    "name": "recheck_page_path",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "I just fixed the contrast on the pricing page of acme.com. Can you recheck /pricing?"
+      }
+    ],
+    "expectedCall": [
+      { "functionName": "recheck_page", "arguments": { "site": "acme.com", "page_url": "/pricing" } }
+    ]
+  },
+  {
+    "name": "recheck_page_full_url",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Re-scan https://acme.com/contact on my Acme site, I updated the form labels."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "recheck_page",
+        "arguments": { "site": "Acme", "page_url": "https://acme.com/contact" }
+      }
+    ]
+  },
+  {
+    "name": "update_issue_status_fixed_with_note",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Mark issue 3f9a2c1d on acme.com as fixed. Note: added alt text to the hero image."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "update_issue_status",
+        "arguments": {
+          "site": "acme.com",
+          "issue": "3f9a2c1d",
+          "status": "fixed",
+          "note": "added alt text to the hero image"
+        }
+      }
+    ]
+  },
+  {
+    "name": "update_issue_status_undo",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Oops, I marked issue 7b21e0aa on acme.com as fixed by mistake. Please undo that."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "update_issue_status",
+        "arguments": { "site": "acme.com", "issue": "7b21e0aa", "status": "open" }
+      }
+    ]
+  },
+  {
+    "name": "update_issue_status_by_rule",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "On the Acme site I fixed the color-contrast problem. Mark it fixed."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "update_issue_status",
+        "arguments": { "site": "Acme", "issue": "color-contrast", "status": "fixed" }
+      }
+    ]
+  },
+  {
+    "name": "request_site_scan_ambiguous_site",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Run an extra scan on acme now, I confirm using today's scan."
+      },
+      {
+        "role": "assistant",
+        "type": "message",
+        "content": "I found more than one site matching \"acme\": Acme Marketing (acme.com) and Acme Store (shop.acme.com). Which one should I scan?"
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "The store one."
+      }
+    ],
+    "expectedCall": [
+      { "functionName": "request_site_scan", "arguments": { "site": "shop.acme.com" } }
+    ]
+  }
+]
