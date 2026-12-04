@@ -34,7 +34,6 @@ function Host({ onRefresh }: { onRefresh?: () => void }) {
   return null;
 }
 
-// budgets.test.ts eagerly imports every tools/** module (tests included), where vi.mock does not apply.
 describe('request_site_scan', () => {
   beforeEach(() => {
     installModelContext();

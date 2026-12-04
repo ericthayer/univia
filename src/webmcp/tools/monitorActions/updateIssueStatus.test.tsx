@@ -149,6 +149,28 @@ describe("update_issue_status", () => {
     expect(mocks.markIssueFixed).not.toHaveBeenCalled();
   });
 
+  it.each(["a1", "a1b2c3d4"])("rejects ambiguous ID prefix %s without mutating", async (prefix) => {
+    mocks.loadSiteDetail.mockResolvedValue({
+      ok: true,
+      value: detail({
+        issues: [
+          issue(),
+          issue({ id: "a1b2c3d4-1111-4000-8000-000000000002" }),
+        ],
+      }),
+    });
+    render(<Host />);
+    const response = await callTool("update_issue_status", {
+      site: "Acme",
+      issue: prefix,
+      status: "fixed",
+    });
+    expect(response.isError).toBe(true);
+    expect(parseToolText(response)).toContain("matches several issues");
+    expect(mocks.markIssueFixed).not.toHaveBeenCalled();
+    expect(mocks.undoMarkFixed).not.toHaveBeenCalled();
+  });
+
   it("rejects a stale or other-site ID", async () => {
     render(<Host />);
     const response = await callTool("update_issue_status", {

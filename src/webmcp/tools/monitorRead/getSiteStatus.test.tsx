@@ -29,7 +29,7 @@ interface StatusOutput {
   pages: { path: string; score: number | null; open_issues: number }[];
   pages_total: number;
   status_filter: string;
-  items: { title: string; rule: string; severity: string; state: string; page: string; elements: number }[];
+  items: { id: string; title: string; rule: string; severity: string; state: string; page: string; elements: number }[];
   total_count: number;
   page: number;
   page_size: number;
@@ -88,16 +88,16 @@ describe('get_site_status', () => {
     expect(output.pages_total).toBe(2);
     expect(output.status_filter).toBe('active');
     expect(output.items).toEqual([
-      { title: 'Issue 1', rule: 'color-contrast', severity: 'critical', state: 'open', page: '/', elements: 2 },
-      { title: 'Issue 2', rule: 'color-contrast', severity: 'serious', state: 'marked_fixed', page: '/contact', elements: 2 },
-      { title: 'Issue 3', rule: 'color-contrast', severity: 'minor', state: 'open', page: '/', elements: 2 },
+      { id: 'issue-uu', title: 'Issue 1', rule: 'color-contrast', severity: 'critical', state: 'open', page: '/', elements: 2 },
+      { id: 'issue-uu', title: 'Issue 2', rule: 'color-contrast', severity: 'serious', state: 'marked_fixed', page: '/contact', elements: 2 },
+      { id: 'issue-uu', title: 'Issue 3', rule: 'color-contrast', severity: 'minor', state: 'open', page: '/', elements: 2 },
     ]);
     expect(output.total_count).toBe(3);
     expect(output.next_page).toBeNull();
     expect(vi.mocked(loadSiteDetail)).toHaveBeenCalledWith(acme.id);
   });
 
-  it('never returns IDs or scanned markup', async () => {
+  it('returns short references but never full IDs or scanned markup', async () => {
     await ready();
     const text = parseToolText(await callTool('get_site_status', { site: 'Acme Shop', status: 'all' }));
     expect(text).not.toContain('issue-uuid');
@@ -105,6 +105,16 @@ describe('get_site_status', () => {
     expect(text).not.toContain('site-');
     expect(text).not.toContain('secret-markup');
     expect(text).not.toContain('<');
+  });
+
+  it('returns the eight-character issue references used by actions', async () => {
+    vi.mocked(loadSiteDetail).mockResolvedValue({
+      ok: true,
+      value: detail({ issues: [issue(1, { id: 'a1b2c3d4-0000-4000-8000-000000000001' })] }),
+    });
+    await ready();
+    const output = await callToolJson<{ items: { id: string }[] }>('get_site_status', { site: 'Acme Shop' });
+    expect(output.items[0].id).toBe('a1b2c3d4');
   });
 
   it('returns candidates when the site is ambiguous', async () => {

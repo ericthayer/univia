@@ -57,6 +57,8 @@ export interface GetSiteStatusArgs {
 }
 
 export interface SiteIssueSummary {
+  /** Short reference accepted by update_issue_status; ties require clarification. */
+  id: string;
   title: string;
   rule: string;
   severity: IssueSeverity;
@@ -185,6 +187,7 @@ export async function getSiteStatus(args: GetSiteStatusArgs, signal?: AbortSigna
       .filter((issue) => matchesFilter(issue, filter))
       .sort((a, b) => severityRank(a.severity) - severityRank(b.severity) || b.element_count - a.element_count)
       .map((issue) => ({
+        id: issue.id.slice(0, 8).toLowerCase(),
         title: truncate(issue.title, 100),
         rule: truncate(issue.rule_id, 40),
         severity: issue.severity,
