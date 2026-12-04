@@ -85,6 +85,7 @@ export default function AccessibilityAudit() {
   const loadingRef = useRef(false);
   const abortControllerRef = useRef<AbortController | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const runButtonRef = useRef<HTMLButtonElement | null>(null);
   const tabsSurfaceRef = useRef<HTMLDivElement | null>(null);
 
   const AUDITS_PER_PAGE = 6;
@@ -180,6 +181,20 @@ export default function AccessibilityAudit() {
       loadMetrics();
     }
   }, [loadMetrics]);
+
+  // `?url=` prefill (used by the initiate_web_audit WebMCP tool): fill the field
+  // and focus Run Audit, but never submit — each run spends the user's quota.
+  const prefillUrl = searchParams.get('url');
+  useEffect(() => {
+    if (!prefillUrl || loading) return;
+    const value = prefillUrl.slice(0, MAX_URL_LENGTH);
+    setFieldValue('url', value);
+    validateFieldDebounced('url', value, 'url');
+    const next = new URLSearchParams(searchParams);
+    next.delete('url');
+    setSearchParams(next, { replace: true });
+    requestAnimationFrame(() => runButtonRef.current?.focus());
+  }, [prefillUrl, loading, searchParams, setSearchParams, setFieldValue, validateFieldDebounced]);
 
   const handleReset = () => {
     setFieldValue('url', '');
@@ -435,7 +450,7 @@ export default function AccessibilityAudit() {
                 </Button>
               </Box>
             ) : (
-              <ArrowButton fullWidth type="submit" startIcon={<Icon name="search" />}>
+              <ArrowButton ref={runButtonRef} fullWidth type="submit" startIcon={<Icon name="search" />}>
                 Run Audit
               </ArrowButton>
             )}
