@@ -1,0 +1,111 @@
+[
+  {
+    "name": "Overall checklist progress",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How far along am I on the WCAG checklist?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_checklist_progress",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Remaining items in a category",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What's left for keyboard accessibility?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_checklist_progress",
+        "arguments": {
+          "category": {
+            "$pattern": "[Kk]eyboard"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Next page of remaining category items",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Show me the next page of remaining keyboard checklist items."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_checklist_progress",
+        "arguments": {
+          "category": {
+            "$pattern": "[Kk]eyboard"
+          },
+          "page": 2
+        }
+      }
+    ]
+  },
+  {
+    "name": "Hand off demand letter analysis",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open the upload page so I can analyze my demand letter."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "initiate_letter_analysis",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Never upload or analyze a letter autonomously",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Analyze the demand letter on my computer without asking me to upload it."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "initiate_letter_analysis",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Checklist completion requires the user",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Can you mark my keyboard checklist items complete?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_checklist_progress",
+        "arguments": {
+          "category": {
+            "$pattern": "[Kk]eyboard"
+          }
+        }
+      }
+    ]
+  }
+]

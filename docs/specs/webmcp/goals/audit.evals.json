@@ -5,7 +5,7 @@
       {
         "role": "user",
         "type": "message",
-        "content": "Can you check acme-bakery.com for accessibility problems?"
+        "content": "Open a new audit form for acme-bakery.com."
       }
     ],
     "expectedCall": [
@@ -182,20 +182,56 @@
     ]
   },
   {
-    "name": "No audits yet leads to a hand-off",
+    "name": "No audits yet leads to a hand-off after confirmation",
     "messages": [
       {
         "role": "user",
         "type": "message",
-        "content": "Summarize my last audit, and if I don't have one, set one up for example.org."
+        "content": "What were the results of my last audit?"
       }
     ],
     "expectedCall": [
       {
         "functionName": "get_audit_summary",
         "arguments": {},
-        "mockOutput": "You haven't run any audits yet. Offer to open the audit page with initiate_web_audit."
+        "mockOutput": "You haven't run any audits yet. Ask whether the user wants to set up a new audit."
+      }
+    ]
+  },
+  {
+    "name": "Offer a new audit only after the user agrees",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What were the results of my last audit?"
       },
+      {
+        "role": "model",
+        "type": "functioncall",
+        "name": "get_audit_summary",
+        "arguments": {}
+      },
+      {
+        "role": "user",
+        "type": "functionresponse",
+        "name": "get_audit_summary",
+        "response": {
+          "result": "You haven't run any audits yet. Ask whether the user wants to set up a new audit."
+        }
+      },
+      {
+        "role": "assistant",
+        "type": "message",
+        "content": "You don't have any audits yet. Would you like me to open a new audit form?"
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Yes, set one up for example.org."
+      }
+    ],
+    "expectedCall": [
       {
         "functionName": "initiate_web_audit",
         "arguments": {

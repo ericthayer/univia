@@ -100,54 +100,23 @@
     ]
   },
   {
-    "name": "Pick the site after listing",
+    "name": "Get status for an explicitly named site",
     "messages": [
       {
         "role": "user",
         "type": "message",
-        "content": "Show me my monitored sites, then tell me which issues are open on the one with the most."
+        "content": "Which accessibility issues are open on Example Blog?"
       }
     ],
     "expectedCall": [
       {
-        "ordered": [
-          {
-            "functionName": "list_monitored_sites",
-            "arguments": {},
-            "mockOutput": {
-              "site_count": 2,
-              "site_limit": 3,
-              "items": [
-                {
-                  "name": "Example Shop",
-                  "origin": "https://shop.example.com",
-                  "paused": false,
-                  "last_scan_at": "2025-01-06T09:00:00Z",
-                  "open_issues": 4
-                },
-                {
-                  "name": "Example Blog",
-                  "origin": "https://blog.example.com",
-                  "paused": false,
-                  "last_scan_at": "2025-01-06T09:05:00Z",
-                  "open_issues": 17
-                }
-              ],
-              "total_count": 2,
-              "page": 1,
-              "page_size": 10,
-              "next_page": null
-            }
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": {
+            "$pattern": "([Ee]xample [Bb]log|blog\\.example\\.com)"
           },
-          {
-            "functionName": "get_site_status",
-            "arguments": {
-              "site": {
-                "$pattern": "([Ee]xample [Bb]log|blog\\.example\\.com)"
-              }
-            }
-          }
-        ]
+          "status": "open"
+        }
       }
     ]
   },

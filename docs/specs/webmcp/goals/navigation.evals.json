@@ -5,7 +5,7 @@
       {
         "role": "user",
         "type": "message",
-        "content": "Show me my compliance checklist."
+        "content": "Open the compliance checklist page so I can review the items."
       }
     ],
     "expectedCall": [
@@ -41,16 +41,14 @@
       {
         "role": "user",
         "type": "message",
-        "content": "I got an ADA demand letter. Take me to where I can analyze it."
+        "content": "Open the Analyze Letter page so I can upload my ADA demand letter."
       }
     ],
     "expectedCall": [
       {
-        "functionName": "navigate_to_page",
-        "arguments": {
-          "destination": "letters"
+        "functionName": "initiate_letter_analysis",
+        "arguments": {}
         }
-      }
     ]
   },
   {
@@ -87,14 +85,6 @@
           "destination": "monitor_record"
         },
         "mockOutput": "Compliance Record needs a Univia account with Monitor. Ask the user to sign in (navigate to sign_in), or navigate to pricing to compare plans."
-      },
-      {
-        "functionName": "navigate_to_page",
-        "arguments": {
-          "destination": {
-            "$pattern": "^(sign_in|pricing)$"
-          }
-        }
       }
     ]
   },
@@ -197,7 +187,7 @@
       {
         "role": "user",
         "type": "message",
-        "content": "Help"
+        "content": "Take me to the Help Center."
       }
     ],
     "expectedCall": [

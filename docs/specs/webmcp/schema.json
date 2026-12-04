@@ -1,0 +1,370 @@
+{
+  "tools": [
+    {
+      "name": "get_audit_summary",
+      "description": "Summarizes one of the user's website audits: scores, how many issues of each severity, and the five most serious issues. Use after an audit has run or when the user asks how a site did. Give part of the address to pick an audit; leave it empty for the most recent.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "audit": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "Part of an audited address, such as \"acme\" or \"acme.com/shop\", or \"latest\". Leave empty for the most recent audit."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": true
+      }
+    },
+    {
+      "name": "initiate_web_audit",
+      "description": "Opens the website audit page with the address filled in, ready for the user to start it. Use when the user wants to check a website's accessibility. It does not run the audit: tell the user to press Run Audit, because each run uses their audit allowance.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string",
+            "description": "Website address to audit, for example https://example.com or example.com."
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_my_audits",
+      "description": "Lists the websites the signed-in user has audited, newest first, with the date and accessibility score. Use to answer what has been audited before, or to find an address before asking for a summary.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Page of results, 10 audits per page. Defaults to 1."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": true
+      }
+    },
+    {
+      "name": "get_checklist_progress",
+      "description": "Shows the user's WCAG compliance checklist progress: items completed overall, by conformance level and by category, plus action plan task counts when signed in. Use it when the user asks how far along they are or what is left to do. Give a category to list its remaining items.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "description": "Checklist category name or id, for example Keyboard or forms. Omit for the overall summary."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Page of remaining items when a category is given. Defaults to 1."
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "initiate_letter_analysis",
+      "description": "Opens the demand letter page so the user can upload an accessibility demand letter for AI analysis. Use it when the user wants a letter checked. The user chooses the file and presses Analyze; the tool never uploads anything.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "recheck_page",
+      "description": "Re-scans one monitored page now, for example after the user fixed something on it. Does not use the daily extra full-site scan. Results take about a minute; check them with get_site_status. If the page is not found, the error lists the site's monitored pages.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "description": "Site name or address, for example \"Acme\" or \"acme.com\""
+          },
+          "page_url": {
+            "type": "string",
+            "description": "Monitored page as a full address or a path, for example \"https://acme.com/pricing\" or \"/pricing\""
+          }
+        },
+        "required": [
+          "site",
+          "page_url"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "request_site_scan",
+      "description": "Starts an extra accessibility scan of all pages on a monitored site now, instead of waiting for the weekly scan. Uses the one extra scan the user gets each day, so confirm with the user first. If a scan is already running, reports its progress instead. Results take a few minutes; check them with get_site_status.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "description": "Site name or address, for example \"Acme\" or \"acme.com\""
+          }
+        },
+        "required": [
+          "site"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "consequentialHint": true
+      }
+    },
+    {
+      "name": "update_issue_status",
+      "description": "Marks a monitored accessibility issue as fixed after the user fixed it, or undoes that mark with status \"open\". The next scan confirms or reopens the fix. Identify the issue by its short ID from get_site_status. Only open issues can be marked fixed, and only marked-fixed issues can be reopened.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "description": "Site name or address, for example \"Acme\" or \"acme.com\""
+          },
+          "issue": {
+            "type": "string",
+            "description": "Issue short ID from get_site_status, or a rule ID such as \"color-contrast\" if only one issue has it"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "fixed",
+              "open"
+            ],
+            "description": "\"fixed\" marks an open issue as fixed; \"open\" undoes an earlier mark"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Optional note on what was fixed"
+          }
+        },
+        "required": [
+          "site",
+          "issue",
+          "status"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_site_status",
+      "description": "Gets one monitored site's accessibility status: its latest full scan, open issues by severity, the pages with the most issues and a page of issues. Use when the user asks how a site is doing, what is wrong on a page, or which issues are open or fixed. Names the matching sites instead if the site is ambiguous.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Site name, origin or hostname, e.g. \"Acme Shop\" or \"acme.com\""
+          },
+          "page_url": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Only this monitored page, by path or full URL, e.g. \"/pricing\" (optional)"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "open",
+              "marked_fixed",
+              "resolved",
+              "all"
+            ],
+            "description": "Issue filter: active (open or marked fixed, default), open, marked_fixed, resolved, or all"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Page of issues, starting at 1 (optional)"
+          }
+        },
+        "required": [
+          "site"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": true
+      }
+    },
+    {
+      "name": "list_monitored_sites",
+      "description": "Lists the websites the user monitors for accessibility issues, with when each was last scanned, its open issue count, and how many sites their plan allows. Use when the user asks how their sites are doing or which sites they monitor, or to find a site name before checking its status.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Page of results, starting at 1 (optional)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": true
+      }
+    },
+    {
+      "name": "get_page_context",
+      "description": "Describe the page the user is on: its title, path, what they can do there, and which destinations they can navigate to now with navigate_to_page.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {},
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "navigate_to_page",
+      "description": "Take the user to a page in Univia, for example the site audit, letter analysis, checklist, Monitor, help or pricing. Resolves after the page has changed. Some pages need a signed-in account or a Monitor plan; if so, the error says what to do next.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "destination": {
+            "type": "string",
+            "enum": [
+              "dashboard",
+              "audit",
+              "letters",
+              "analyze_report",
+              "checklist",
+              "action_plan",
+              "settings",
+              "monitor",
+              "monitor_statement",
+              "monitor_record",
+              "resources",
+              "help",
+              "pricing",
+              "programs",
+              "sign_in"
+            ],
+            "description": "The page to open. Use get_page_context to see which destinations the user can open now."
+          }
+        },
+        "required": [
+          "destination"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "search_help",
+      "description": "Search Univia's Help Center (guides, featured articles, tips and common topics) for a question or keyword. Returns ranked matches, each with a title, short snippet and link.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "minLength": 2,
+            "description": "Words to look for, for example \"color contrast\" or \"demand letter\"."
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Result page to return, starting at 1. Defaults to 1."
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10,
+            "description": "Results per page, 1 to 10. Defaults to 10."
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    },
+    {
+      "name": "find_professionals",
+      "description": "Searches Univia's vetted directory of accessibility lawyers, developers, consultants, and auditors. Returns each listing's name, type, location, specializations, website, and whether it is pro bono or verified, verified first. Use when the user wants to hire or find help; use get_situation_guidance first if they are unsure which kind of professional they need. Never contacts anyone.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "description": "Topic, specialization, or name to match, e.g. \"ADA Title III\" or \"React\" (optional)"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "lawyer",
+              "developer",
+              "consultant",
+              "auditor"
+            ],
+            "description": "Kind of professional (optional)"
+          },
+          "location": {
+            "type": "string",
+            "description": "City or two-letter state code, e.g. \"Austin\" or \"CA\" (optional)"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Page of results, starting at 1 (optional)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": true
+      }
+    },
+    {
+      "name": "get_situation_guidance",
+      "description": "Gives next steps for a common accessibility situation: which Univia page to start on, which kind of professional to bring in, and trusted public references. Use when the user has received a demand letter, needs to fix their site, or must prove WCAG conformance. Pass professional_type to find_professionals to list matching help. General information, not legal advice.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "situation": {
+            "type": "string",
+            "enum": [
+              "demand-letter",
+              "fix-issues",
+              "prove-conformance"
+            ],
+            "description": "demand-letter: received an ADA letter; fix-issues: need to fix a site; prove-conformance: need proof of WCAG conformance"
+          }
+        },
+        "required": [
+          "situation"
+        ],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true
+      }
+    }
+  ]
+}

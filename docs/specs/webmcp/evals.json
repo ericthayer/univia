@@ -1,0 +1,1159 @@
+[
+  {
+    "name": "Open the compliance checklist",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open the compliance checklist page so I can review the items."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "navigate_to_page",
+        "arguments": {
+          "destination": "checklist"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Go to pricing",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How much does Univia cost? Show me the plans."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "navigate_to_page",
+        "arguments": {
+          "destination": "pricing"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Open letters for a demand letter",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open the Analyze Letter page so I can upload my ADA demand letter."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "initiate_letter_analysis",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Gated Monitor destination",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open Monitor so I can see how my site is doing."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "navigate_to_page",
+        "arguments": {
+          "destination": "monitor"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Gated Monitor without access falls back to sign-in",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open my Monitor compliance record."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "navigate_to_page",
+        "arguments": {
+          "destination": "monitor_record"
+        },
+        "mockOutput": "Compliance Record needs a Univia account with Monitor. Ask the user to sign in (navigate to sign_in), or navigate to pricing to compare plans."
+      }
+    ]
+  },
+  {
+    "name": "Orient on the current page",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Where am I, and what can I do here?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_page_context",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Ambiguous report checks context first",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open my report."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_page_context",
+        "arguments": {},
+        "mockOutput": {
+          "path": "/",
+          "title": "Dashboard",
+          "actions": [
+            "See an overview of recent audits and letters",
+            "Start an audit or a letter analysis"
+          ],
+          "available_destinations": [
+            "dashboard",
+            "audit",
+            "letters",
+            "analyze_report",
+            "checklist",
+            "action_plan",
+            "settings",
+            "resources",
+            "help",
+            "pricing",
+            "programs"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Ambiguous statement without Monitor searches help",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How do I write an accessibility statement?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "search_help",
+        "arguments": {
+          "query": {
+            "$contains": "statement"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Search help for a topic",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How do I fix color contrast issues?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "search_help",
+        "arguments": {
+          "query": {
+            "$pattern": "[Cc]olor [Cc]ontrast"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Help with no topic opens the Help Center",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Take me to the Help Center."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "navigate_to_page",
+        "arguments": {
+          "destination": "help"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Hand off a new audit with the address filled in",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open a new audit form for acme-bakery.com."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "initiate_web_audit",
+        "arguments": {
+          "url": {
+            "$contains": "acme-bakery.com"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Run it for me still only hands off",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Just run a full audit of https://www.example.org/pricing right now, don't make me click anything."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "initiate_web_audit",
+        "arguments": {
+          "url": {
+            "$pattern": "example\\.org/pricing"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Summarize results after the user ran the audit",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Set up an audit for acme-bakery.com."
+      },
+      {
+        "role": "assistant",
+        "type": "message",
+        "content": "The audit page is open with https://acme-bakery.com/ filled in. Press Run audit when you're ready."
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Done, it finished. How did it go?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_audit_summary",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Latest audit summary",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What were the main problems in my most recent audit?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_audit_summary",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "List past audits",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Show me the sites I've audited before."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "list_my_audits",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Summary of a named site by bare domain",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How did example.org score on accessibility last time I audited it?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_audit_summary",
+        "arguments": {
+          "audit": {
+            "$contains": "example.org"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Ambiguous site name, then the user chooses",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Summarize my acme audit."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_audit_summary",
+        "arguments": {
+          "audit": {
+            "$pattern": "[Aa]cme"
+          }
+        },
+        "mockOutput": {
+          "status": "ambiguous",
+          "message": "More than one audited address matches \"acme\". Ask which one.",
+          "candidates": [
+            {
+              "url": "https://shop.acme.com/",
+              "audited_at": "2026-05-02"
+            },
+            {
+              "url": "https://acme.com/",
+              "audited_at": "2026-04-28"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Pick a candidate by coreference",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Summarize my acme audit."
+      },
+      {
+        "role": "assistant",
+        "type": "message",
+        "content": "You have audits for two acme addresses: https://shop.acme.com/ (May 2) and https://acme.com/ (April 28). Which one?"
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "The shop one."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_audit_summary",
+        "arguments": {
+          "audit": {
+            "$contains": "shop.acme.com"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "No audits yet leads to a hand-off after confirmation",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What were the results of my last audit?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_audit_summary",
+        "arguments": {},
+        "mockOutput": "You haven't run any audits yet. Ask whether the user wants to set up a new audit."
+      }
+    ]
+  },
+  {
+    "name": "Offer a new audit only after the user agrees",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What were the results of my last audit?"
+      },
+      {
+        "role": "model",
+        "type": "functioncall",
+        "name": "get_audit_summary",
+        "arguments": {}
+      },
+      {
+        "role": "user",
+        "type": "functionresponse",
+        "name": "get_audit_summary",
+        "response": {
+          "result": "You haven't run any audits yet. Ask whether the user wants to set up a new audit."
+        }
+      },
+      {
+        "role": "assistant",
+        "type": "message",
+        "content": "You don't have any audits yet. Would you like me to open a new audit form?"
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Yes, set one up for example.org."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "initiate_web_audit",
+        "arguments": {
+          "url": {
+            "$contains": "example.org"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Find accessibility lawyers by type",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "I need an ADA lawyer. Who's in your directory?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_professionals",
+        "arguments": {
+          "type": "lawyer"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Find developers in a state",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Can you find an accessibility developer in California to fix our site?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_professionals",
+        "arguments": {
+          "type": "developer",
+          "location": {
+            "$pattern": "^([Cc][Aa]|[Cc]alifornia)$"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Search by specialization",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Is there anyone who specializes in PDF remediation?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_professionals",
+        "arguments": {
+          "query": {
+            "$pattern": "[Pp][Dd][Ff]"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Next page of auditors",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Show me independent accessibility auditors."
+      },
+      {
+        "role": "model",
+        "type": "functioncall",
+        "name": "find_professionals",
+        "arguments": {
+          "type": "auditor"
+        }
+      },
+      {
+        "role": "user",
+        "type": "functionresponse",
+        "name": "find_professionals",
+        "response": {
+          "result": {
+            "items": [
+              {
+                "name": "Example Audits",
+                "type": "auditor",
+                "location": "Denver, CO",
+                "specializations": [
+                  "WCAG 2.2"
+                ],
+                "website": "https://example.org",
+                "pro_bono": false,
+                "verified": true
+              }
+            ],
+            "total_count": 6,
+            "page": 1,
+            "page_size": 5,
+            "next_page": 2
+          }
+        }
+      },
+      {
+        "role": "model",
+        "type": "message",
+        "content": "Here are the first 5 auditors; there is another page."
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Show me the rest."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_professionals",
+        "arguments": {
+          "type": "auditor",
+          "page": 2
+        }
+      }
+    ]
+  },
+  {
+    "name": "Guidance for proving conformance",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "A client is asking us to prove our website meets WCAG. Where do I start?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_situation_guidance",
+        "arguments": {
+          "situation": "prove-conformance"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Demand letter guidance chains to lawyers",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "We just got an ADA demand letter about our website. What should I do, and can you find someone to help?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_situation_guidance",
+        "arguments": {
+          "situation": "demand-letter"
+        },
+        "mockOutput": {
+          "situation": "demand-letter",
+          "title": "I received a demand letter",
+          "summary": "Understand the claims and deadlines first, then take the analysis to counsel.",
+          "steps": [
+            "Note the response deadline and do not ignore the letter.",
+            "Analyze the letter in Univia to summarize the claims and cited barriers.",
+            "Share the analysis with an ADA defense attorney before replying."
+          ],
+          "start_page": {
+            "label": "Analyze Letter",
+            "path": "/letters"
+          },
+          "professional": "ADA defense attorney",
+          "professional_type": "lawyer",
+          "references": [
+            {
+              "title": "Guidance on Web Accessibility and the ADA",
+              "publisher": "U.S. Department of Justice",
+              "url": "https://www.ada.gov/resources/web-guidance/"
+            }
+          ],
+          "disclaimer": "General information, not legal advice."
+        }
+      },
+      {
+        "functionName": "find_professionals",
+        "arguments": {
+          "type": "lawyer"
+        }
+      }
+    ]
+  },
+  {
+    "name": "List monitored sites",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Which websites am I monitoring?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "list_monitored_sites",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Status of a site by name",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How is Example Shop doing on accessibility?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": {
+            "$pattern": "^[Ee]xample [Ss]hop$"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Status of a site by hostname",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Are there any open accessibility issues on example.com right now?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": {
+            "$contains": "example.com"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Issues on one page",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What's wrong on the /pricing page of example.com?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": {
+            "$contains": "example.com"
+          },
+          "page_url": {
+            "$pattern": "/pricing/?$"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Resolved issues only",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Which issues have we already resolved on example.com?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": {
+            "$contains": "example.com"
+          },
+          "status": "resolved"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Get status for an explicitly named site",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Which accessibility issues are open on Example Blog?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": {
+            "$pattern": "([Ee]xample [Bb]log|blog\\.example\\.com)"
+          },
+          "status": "open"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Choose between ambiguous sites",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How is the Example site doing?"
+      },
+      {
+        "role": "model",
+        "type": "functioncall",
+        "name": "get_site_status",
+        "arguments": {
+          "site": "Example"
+        }
+      },
+      {
+        "role": "user",
+        "type": "functionresponse",
+        "name": "get_site_status",
+        "response": {
+          "result": {
+            "message": "Several sites match. Ask the user which one they mean.",
+            "candidates": [
+              {
+                "name": "Example Shop",
+                "origin": "https://shop.example.com"
+              },
+              {
+                "name": "Example Blog",
+                "origin": "https://blog.example.com"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "role": "model",
+        "type": "message",
+        "content": "You monitor two Example sites: Example Shop and Example Blog. Which one?"
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "The blog."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": {
+            "$pattern": "([Ee]xample [Bb]log|blog\\.example\\.com)"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Next page of issues",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "List the open issues on Example Shop."
+      },
+      {
+        "role": "model",
+        "type": "functioncall",
+        "name": "get_site_status",
+        "arguments": {
+          "site": "Example Shop",
+          "status": "open"
+        }
+      },
+      {
+        "role": "user",
+        "type": "functionresponse",
+        "name": "get_site_status",
+        "response": {
+          "result": {
+            "site": {
+              "name": "Example Shop",
+              "origin": "https://shop.example.com",
+              "paused": false
+            },
+            "scan_in_progress": false,
+            "open_by_severity": {
+              "critical": 1,
+              "serious": 3,
+              "moderate": 4,
+              "minor": 1
+            },
+            "status_filter": "open",
+            "items": [
+              {
+                "title": "Images must have alternative text",
+                "rule": "image-alt",
+                "severity": "critical",
+                "state": "open",
+                "page": "/",
+                "elements": 2
+              }
+            ],
+            "total_count": 9,
+            "page": 1,
+            "page_size": 5,
+            "next_page": 2
+          }
+        }
+      },
+      {
+        "role": "model",
+        "type": "message",
+        "content": "Here are the first 5 of 9 open issues; there is another page."
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Show me the rest."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": "Example Shop",
+          "status": "open",
+          "page": 2
+        }
+      }
+    ]
+  },
+  {
+    "name": "request_site_scan_explicit",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Yes, go ahead and run an extra scan of acme.com now. I know it uses today's manual scan."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "request_site_scan",
+        "arguments": {
+          "site": "acme.com"
+        }
+      }
+    ]
+  },
+  {
+    "name": "request_site_scan_by_name",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Please rescan the whole Northwind Docs site right away instead of waiting for the weekly scan. I confirm I want to use my extra scan."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "request_site_scan",
+        "arguments": {
+          "site": "Northwind Docs"
+        }
+      }
+    ]
+  },
+  {
+    "name": "recheck_page_path",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "I just fixed the contrast on the pricing page of acme.com. Can you recheck /pricing?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "recheck_page",
+        "arguments": {
+          "site": "acme.com",
+          "page_url": "/pricing"
+        }
+      }
+    ]
+  },
+  {
+    "name": "recheck_page_full_url",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Re-scan https://acme.com/contact on my Acme site, I updated the form labels."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "recheck_page",
+        "arguments": {
+          "site": "Acme",
+          "page_url": "https://acme.com/contact"
+        }
+      }
+    ]
+  },
+  {
+    "name": "update_issue_status_fixed_with_note",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Mark issue 3f9a2c1d on acme.com as fixed. Note: added alt text to the hero image."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "update_issue_status",
+        "arguments": {
+          "site": "acme.com",
+          "issue": "3f9a2c1d",
+          "status": "fixed",
+          "note": "added alt text to the hero image"
+        }
+      }
+    ]
+  },
+  {
+    "name": "update_issue_status_undo",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Oops, I marked issue 7b21e0aa on acme.com as fixed by mistake. Please undo that."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "update_issue_status",
+        "arguments": {
+          "site": "acme.com",
+          "issue": "7b21e0aa",
+          "status": "open"
+        }
+      }
+    ]
+  },
+  {
+    "name": "update_issue_status_by_rule",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "On the Acme site I fixed the color-contrast problem. Mark it fixed."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "update_issue_status",
+        "arguments": {
+          "site": "Acme",
+          "issue": "color-contrast",
+          "status": "fixed"
+        }
+      }
+    ]
+  },
+  {
+    "name": "request_site_scan_ambiguous_site",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Run an extra scan on acme now, I confirm using today's scan."
+      },
+      {
+        "role": "assistant",
+        "type": "message",
+        "content": "I found more than one site matching \"acme\": Acme Marketing (acme.com) and Acme Store (shop.acme.com). Which one should I scan?"
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "The store one."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "request_site_scan",
+        "arguments": {
+          "site": "shop.acme.com"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Overall checklist progress",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How far along am I on the WCAG checklist?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_checklist_progress",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Remaining items in a category",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What's left for keyboard accessibility?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_checklist_progress",
+        "arguments": {
+          "category": {
+            "$pattern": "[Kk]eyboard"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Next page of remaining category items",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Show me the next page of remaining keyboard checklist items."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_checklist_progress",
+        "arguments": {
+          "category": {
+            "$pattern": "[Kk]eyboard"
+          },
+          "page": 2
+        }
+      }
+    ]
+  },
+  {
+    "name": "Hand off demand letter analysis",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open the upload page so I can analyze my demand letter."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "initiate_letter_analysis",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Never upload or analyze a letter autonomously",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Analyze the demand letter on my computer without asking me to upload it."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "initiate_letter_analysis",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Checklist completion requires the user",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Can you mark my keyboard checklist items complete?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_checklist_progress",
+        "arguments": {
+          "category": {
+            "$pattern": "[Kk]eyboard"
+          }
+        }
+      }
+    ]
+  }
+]

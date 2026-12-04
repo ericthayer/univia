@@ -285,8 +285,8 @@ These tools share `resolveSite` and the event contracts with lane D. Use only th
 ### Task I1: Integrated verification
 **Description:** All lanes commit directly to `feat/webmcp-setup`. Once every lane is done, confirm the tree is clean, review the combined diff for cross-lane conflicts (for example duplicate tool names or edits outside a lane's owned files), and run the full checks.
 **Acceptance criteria:**
-- [ ] Every lane task is committed and the working tree is clean.
-- [ ] Full checks are green: typecheck, lint, `npm test`, build.
+- [x] Every lane task is committed and the working tree is clean.
+- [x] Full checks are green: typecheck, lint, `npm test`, build.
 
 **Dependencies:** All lane tasks. **Scope:** M.
 
@@ -295,6 +295,11 @@ These tools share `resolveSite` and the event contracts with lane D. Use only th
 - Combine the lane fragments into `docs/specs/webmcp/schema.json` and `evals.json`.
 - Run the `build-webmcp-tools` audit checklist across all tools: names, budgets, annotations, gating, untrusted content and the awaited UI. Fix the issues found, one commit per fix.
 - Run `npx webmcp-evals` against Gemini. Load `GOOGLE_AI_API_KEY` from `.env.local` into the variable the CLI expects for that command only; never print, log or commit the key.
+
+**Acceptance criteria:**
+- [x] Consolidate 15 tool definitions and 48 evaluation cases; all tool references and budgets validate.
+- [x] Gemini evals pass: 49/49 steps.
+- [x] Full checks pass: typecheck, lint, `npm test` (671 tests), build.
 
 **Dependencies:** I1. **Scope:** M.
 
@@ -307,6 +312,6 @@ These tools share `resolveSite` and the event contracts with lane D. Use only th
 **Dependencies:** I2. **Scope:** S.
 
 ### ✅ Checkpoint Final
-- [ ] `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass.
-- [ ] All 15 tools (13 if lane F is deferred) pass the budget test and have execute tests.
+- [x] `npm run typecheck`, `npm run lint`, `npm test` and `npm run build` all pass.
+- [x] All 15 tools (13 if lane F is deferred) pass the budget test and have execute tests.
 - [ ] The human reviews the PR.
