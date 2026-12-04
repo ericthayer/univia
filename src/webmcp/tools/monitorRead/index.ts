@@ -1,4 +1,5 @@
 import { useMonitorNavAccess } from '../../../hooks/useMonitorNavAccess';
+import { useGetSiteStatusTool } from './getSiteStatus';
 import { useListMonitoredSitesTool } from './listMonitoredSites';
 
 /**
@@ -9,4 +10,5 @@ import { useListMonitoredSitesTool } from './listMonitoredSites';
 export function useMonitorReadTools(): void {
   const enabled = useMonitorNavAccess();
   useListMonitoredSitesTool(enabled);
+  useGetSiteStatusTool(enabled);
 }
