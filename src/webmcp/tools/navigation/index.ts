@@ -12,6 +12,7 @@ import {
   type NavigateToPageArgs,
   type NavigateToPageResult,
 } from './navigateToPage';
+import { searchHelp, searchHelpTool, type SearchHelpArgs } from './searchHelp';
 
 interface PendingNavigation {
   target: string;
@@ -19,7 +20,7 @@ interface PendingNavigation {
 }
 
 /**
- * Navigation WebMCP tools (Lane A): `navigate_to_page` and `get_page_context`.
+ * Navigation WebMCP tools (Lane A): `navigate_to_page`, `get_page_context` and `search_help`.
  * See docs/specs/webmcp/goals/navigation.md.
  */
 export function useNavigationTools(): void {
@@ -86,5 +87,15 @@ export function useNavigationTools(): void {
   useWebMCP({
     ...getPageContextTool,
     execute: () => describePage(location.pathname, access),
+  });
+
+  useWebMCP<SearchHelpArgs>({
+    ...searchHelpTool,
+    execute(args) {
+      if (typeof args?.query !== 'string' || args.query.trim().length < 2) {
+        throw toolError('Give search_help a query of at least 2 characters, for example "color contrast".');
+      }
+      return searchHelp(args);
+    },
   });
 }

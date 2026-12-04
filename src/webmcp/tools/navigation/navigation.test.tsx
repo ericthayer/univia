@@ -117,6 +117,17 @@ describe('useNavigationTools', () => {
     expect(screen.getByTestId('path')).toHaveTextContent('/help');
   });
 
+  it('registers search_help and rejects a too-short query', async () => {
+    renderAt('/');
+    await ready();
+    await waitFor(() => expect(getTool('search_help')).toBeDefined());
+    const found = await callToolJson<{ items: { title: string }[] }>('search_help', { query: 'alt text' });
+    expect(found.items[0].title).toBe('Writing effective alt text');
+    const response = await callTool('search_help', { query: 'a' });
+    expect(response.isError).toBe(true);
+    expect(parseToolText(response)).toMatch(/at least 2 characters/);
+  });
+
   it('resolves immediately when already on the page', async () => {
     renderAt('/pricing');
     await ready();
