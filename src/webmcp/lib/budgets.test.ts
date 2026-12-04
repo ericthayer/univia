@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { checkToolBudget, defineTool, getToolDefinitions } from './budgets';
 
 // Load every lane module so each `defineTool` call adds its definition.
-import.meta.glob('../tools/**/*.{ts,tsx}', { eager: true });
+import.meta.glob(['../tools/**/*.{ts,tsx}', '!../tools/**/*.test.*'], { eager: true });
 
 describe('tool budgets', () => {
   it.each(getToolDefinitions().map((definition) => [definition.name, definition] as const))('%s stays within budget', (_name, definition) => {
