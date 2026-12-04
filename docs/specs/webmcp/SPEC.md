@@ -1,7 +1,7 @@
 # SPEC: WebMCP tools
 
 **Status:** Draft. Phase 0 (spec and shared scaffolding) in progress
-**Branch:** `feat/webmcp-setup` (integration branch); lanes use `feat/webmcp-<lane>`
+**Branch:** `feat/webmcp-setup`; lanes run as parallel agents committing directly to it
 **Plan:** [`tasks/plan.md`](../../../tasks/plan.md) · **Tasks:** [`tasks/todo.md`](../../../tasks/todo.md)
 **Design language:** No new UI. Tools reuse existing pages, services and hooks. Any visible change (such as an audit URL prefill) must match the current page exactly.
 
@@ -147,12 +147,12 @@ Verified against the installed package in Task 1.
 
 **Done when:** Checkpoint 0 in `tasks/todo.md` passes.
 
-### Phase 1: Lanes A–G (parallel worktrees)
+### Phase 1: Lanes A–G (parallel agents, one workbench)
 - [ ] Each lane writes `docs/specs/webmcp/goals/<lane>.md` (skill Stages 2–4), then its tools and tests, then schema and eval fragments.
 
-**Done when:** every lane's checks pass on its own branch.
+**Done when:** every lane's tasks are committed and its checks pass.
 
 ### Phase 2: Integration
-- [ ] Merge lanes, assemble `schema.json` and `evals.json`, run `webmcp-evals`, and run the full checks.
+- [ ] Verify the combined tree, assemble `schema.json` and `evals.json`, run `webmcp-evals`, and run the full checks.
 
 **Done when:** section 6 is fully ticked.

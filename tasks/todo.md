@@ -89,9 +89,9 @@ Every task follows the same rules:
 3. `feat(webmcp): mount WebMCP tool registrar`
 
 ### ✅ Checkpoint 0 (human review before fan-out)
-- [ ] Full checks pass: typecheck, lint, `npm test`, build.
-- [ ] The human approves the SPEC and the helper APIs, because these are the contracts the lanes build on.
-- [ ] Create one worktree per lane (A–G) from `feat/webmcp-setup`.
+- [x] Full checks pass: typecheck, lint, `npm test`, build.
+- [x] The human approves the SPEC and the helper APIs, because these are the contracts the lanes build on.
+- [x] Dispatch lanes A–G as parallel agents in the single `feat/webmcp-setup` workbench.
 
 ---
 
@@ -282,11 +282,11 @@ These tools share `resolveSite` and the event contracts with lane D. Use only th
 
 ## Phase 2 — Integration (single agent, sequential)
 
-### Task I1: Merge lanes
-**Description:** Merge each `feat/webmcp-<lane>` branch into `feat/webmcp-setup` in this order: G, A, C, B, D, E, F. Run the full checks after each merge. Resolve conflicts only in files the plan assigns to the integration step, and stop to ask if any other file conflicts.
+### Task I1: Integrated verification
+**Description:** All lanes commit directly to `feat/webmcp-setup`. Once every lane is done, confirm the tree is clean, review the combined diff for cross-lane conflicts (for example duplicate tool names or edits outside a lane's owned files), and run the full checks.
 **Acceptance criteria:**
-- [ ] All lane branches are merged.
-- [ ] Full checks are green after every merge.
+- [ ] Every lane task is committed and the working tree is clean.
+- [ ] Full checks are green: typecheck, lint, `npm test`, build.
 
 **Dependencies:** All lane tasks. **Scope:** M.
 

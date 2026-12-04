@@ -55,8 +55,9 @@ The work follows the `build-webmcp-tools` stages. Each lane does its design work
 - **Errors.** Tools throw an `Error` whose message says what to do next, for example "No site matches 'bakery'. Sites: Acme, Shop."
 - **Parallel isolation.**
   - Task 1 lands on the integration branch first.
-  - Each lane then runs in its own git worktree and branch cut from that integration branch.
-  - Lanes are merged during the integration phase.
+  - Lanes then run as parallel agents in the same workbench, committing directly to the integration branch.
+  - Isolation comes from strict file ownership and path-scoped commits.
+  - Lanes never edit `tasks/todo.md`; the coordinator ticks boxes.
 
 ## Tool inventory (contract)
 
@@ -98,20 +99,19 @@ A lane may edit only the files it owns. If a lane needs a change in a file it do
 
 ## Git and commit protocol (every agent)
 
-1. **Set up the worktree.**
-   - Start from the integration branch `feat/webmcp-setup`.
-   - Run `git worktree add ../univia-webmcp-<lane> -b feat/webmcp-<lane> feat/webmcp-setup`.
-   - Run `npm ci` in the new worktree.
+1. **Share one workbench.** All lane agents work concurrently in the main checkout on `feat/webmcp-setup`. There are no worktrees or lane branches.
+   - Never switch branches, stash, reset, rebase, or run `git add -A` / `git add .` / `git commit -a`.
+   - Stage and commit only your own paths: `git add <owned paths> && git commit -m "..." -- <owned paths>`.
+   - If `.git/index.lock` exists, another agent is committing; wait a few seconds and retry. Never delete the lock.
 2. **Commit after each block of work.** Use Conventional Commits with the `webmcp` scope and the Copilot co-author trailer:
    1. `docs(webmcp): design <lane> journeys` for the Stages 2–4 notes.
    2. `feat(webmcp): add <tool>` with its tests. Make one commit per tool, or per tightly coupled pair of tools.
    3. `test(webmcp): add <lane> schema and eval fragments`.
-3. **Check before every commit.** Run `npm run typecheck`, `npm run lint`, and `npx vitest run src/webmcp <touched test files>`. Never commit with a failing check.
-4. **Keep branches safe.**
-   - Never push.
-   - Never force-push or rebase a shared branch.
+3. **Check before every commit.** Run `npm run typecheck`, `npx eslint <owned paths>`, and `npx vitest run src/webmcp/lib src/test <owned test paths>`. Never commit with a failing check in your own files. If typecheck fails only in another lane's in-progress files, wait and retry; report it if it persists.
+4. **Keep the branch safe.**
+   - Never push or force-push.
    - Never edit another lane's files.
-   - Leave the worktree clean when you finish.
+   - Leave none of your owned paths uncommitted when you finish.
 
 ## Risks and mitigations
 
@@ -127,7 +127,7 @@ A lane may edit only the files it owns. If a lane needs a change in a file it do
 
 ## Decisions (approved)
 
-- Integration branch: `feat/webmcp-setup` (the current branch); lane branches are `feat/webmcp-<lane>`.
+- Integration branch: `feat/webmcp-setup` (the current branch). Lanes run as parallel agents in this single workbench and commit directly to it (no lane branches or worktrees).
 - Lane F (compliance extras) is in scope.
 - `tasks/` is committed.
 - Integration runs `webmcp-evals` against Gemini using `GOOGLE_AI_API_KEY` from `.env.local`, which stays uncommitted.
