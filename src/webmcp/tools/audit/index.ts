@@ -1,3 +1,4 @@
+import { useGetAuditSummaryTool } from './getAuditSummary';
 import { useInitiateWebAuditTool } from './initiateWebAudit';
 import { useListMyAuditsTool } from './listMyAudits';
 
@@ -8,4 +9,5 @@ import { useListMyAuditsTool } from './listMyAudits';
 export function useAuditTools(): void {
   useInitiateWebAuditTool();
   useListMyAuditsTool();
+  useGetAuditSummaryTool();
 }
