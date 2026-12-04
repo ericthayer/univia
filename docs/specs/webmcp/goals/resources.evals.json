@@ -1,0 +1,190 @@
+[
+  {
+    "name": "Find accessibility lawyers by type",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "I need an ADA lawyer. Who's in your directory?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_professionals",
+        "arguments": {
+          "type": "lawyer"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Find developers in a state",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Can you find an accessibility developer in California to fix our site?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_professionals",
+        "arguments": {
+          "type": "developer",
+          "location": {
+            "$pattern": "^([Cc][Aa]|[Cc]alifornia)$"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Search by specialization",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Is there anyone who specializes in PDF remediation?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_professionals",
+        "arguments": {
+          "query": {
+            "$pattern": "[Pp][Dd][Ff]"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Next page of auditors",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Show me independent accessibility auditors."
+      },
+      {
+        "role": "model",
+        "type": "functioncall",
+        "name": "find_professionals",
+        "arguments": {
+          "type": "auditor"
+        }
+      },
+      {
+        "role": "user",
+        "type": "functionresponse",
+        "name": "find_professionals",
+        "response": {
+          "result": {
+            "items": [
+              {
+                "name": "Example Audits",
+                "type": "auditor",
+                "location": "Denver, CO",
+                "specializations": [
+                  "WCAG 2.2"
+                ],
+                "website": "https://example.org",
+                "pro_bono": false,
+                "verified": true
+              }
+            ],
+            "total_count": 6,
+            "page": 1,
+            "page_size": 5,
+            "next_page": 2
+          }
+        }
+      },
+      {
+        "role": "model",
+        "type": "message",
+        "content": "Here are the first 5 auditors; there is another page."
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Show me the rest."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "find_professionals",
+        "arguments": {
+          "type": "auditor",
+          "page": 2
+        }
+      }
+    ]
+  },
+  {
+    "name": "Guidance for proving conformance",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "A client is asking us to prove our website meets WCAG. Where do I start?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_situation_guidance",
+        "arguments": {
+          "situation": "prove-conformance"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Demand letter guidance chains to lawyers",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "We just got an ADA demand letter about our website. What should I do, and can you find someone to help?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_situation_guidance",
+        "arguments": {
+          "situation": "demand-letter"
+        },
+        "mockOutput": {
+          "situation": "demand-letter",
+          "title": "I received a demand letter",
+          "summary": "Understand the claims and deadlines first, then take the analysis to counsel.",
+          "steps": [
+            "Note the response deadline and do not ignore the letter.",
+            "Analyze the letter in Univia to summarize the claims and cited barriers.",
+            "Share the analysis with an ADA defense attorney before replying."
+          ],
+          "start_page": {
+            "label": "Analyze Letter",
+            "path": "/letters"
+          },
+          "professional": "ADA defense attorney",
+          "professional_type": "lawyer",
+          "references": [
+            {
+              "title": "Guidance on Web Accessibility and the ADA",
+              "publisher": "U.S. Department of Justice",
+              "url": "https://www.ada.gov/resources/web-guidance/"
+            }
+          ],
+          "disclaimer": "General information, not legal advice."
+        }
+      },
+      {
+        "functionName": "find_professionals",
+        "arguments": {
+          "type": "lawyer"
+        }
+      }
+    ]
+  }
+]

@@ -13,12 +13,35 @@ export interface ProfessionalResourcesState {
   paid: ProfessionalResource[];
 }
 
-function matchesSearch(resource: ProfessionalResource, term: string): boolean {
-  if (!term) return true;
-  const needle = term.toLowerCase();
+/**
+ * Fetches the vetted directory, verified and highest-rated first.
+ * Throws when the query fails so callers can decide how to recover.
+ */
+export async function loadProfessionalResources(): Promise<ProfessionalResource[]> {
+  const { data, error } = await supabase
+    .from('professional_resources')
+    .select('*')
+    .order('verified', { ascending: false })
+    .order('rating', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
+}
+
+function matchesSearch(resource: ProfessionalResource, needle: string): boolean {
+  if (!needle) return true;
   return [resource.name, resource.description, resource.location, ...(resource.specializations ?? [])].some(
     (field) => field?.toLowerCase().includes(needle)
   );
+}
+
+/** Filters listings by type and a case-insensitive search over name, description, location and specializations. */
+export function filterProfessionalResources(
+  resources: ReadonlyArray<ProfessionalResource>,
+  searchTerm: string,
+  typeFilter: ResourceTypeFilter
+): ProfessionalResource[] {
+  const needle = searchTerm.trim().toLowerCase();
+  return resources.filter((r) => (typeFilter === 'all' || r.type === typeFilter) && matchesSearch(r, needle));
 }
 
 /** Loads the vetted directory once and derives the filtered views. */
@@ -29,14 +52,15 @@ export function useProfessionalResources(searchTerm: string, typeFilter: Resourc
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data, error } = await supabase
-        .from('professional_resources')
-        .select('*')
-        .order('verified', { ascending: false })
-        .order('rating', { ascending: false });
+      let rows: ProfessionalResource[] = [];
+      try {
+        rows = await loadProfessionalResources();
+      } catch (error) {
+        if (cancelled) return;
+        console.error('Error loading resources:', error);
+      }
       if (cancelled) return;
-      if (error) console.error('Error loading resources:', error);
-      setResources(data ?? []);
+      setResources(rows);
       setLoading(false);
     })();
     return () => {
@@ -45,10 +69,7 @@ export function useProfessionalResources(searchTerm: string, typeFilter: Resourc
   }, []);
 
   return useMemo(() => {
-    const term = searchTerm.trim();
-    const filtered = resources.filter(
-      (r) => (typeFilter === 'all' || r.type === typeFilter) && matchesSearch(r, term)
-    );
+    const filtered = filterProfessionalResources(resources, searchTerm, typeFilter);
     return {
       loading,
       total: resources.length,

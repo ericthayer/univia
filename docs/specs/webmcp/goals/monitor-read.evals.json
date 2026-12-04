@@ -1,0 +1,256 @@
+[
+  {
+    "name": "List monitored sites",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Which websites am I monitoring?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "list_monitored_sites",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Status of a site by name",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How is Example Shop doing on accessibility?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": {
+            "$pattern": "^[Ee]xample [Ss]hop$"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Status of a site by hostname",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Are there any open accessibility issues on example.com right now?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": {
+            "$contains": "example.com"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Issues on one page",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What's wrong on the /pricing page of example.com?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": {
+            "$contains": "example.com"
+          },
+          "page_url": {
+            "$pattern": "/pricing/?$"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Resolved issues only",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Which issues have we already resolved on example.com?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": {
+            "$contains": "example.com"
+          },
+          "status": "resolved"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Get status for an explicitly named site",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Which accessibility issues are open on Example Blog?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": {
+            "$pattern": "([Ee]xample [Bb]log|blog\\.example\\.com)"
+          },
+          "status": "open"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Choose between ambiguous sites",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How is the Example site doing?"
+      },
+      {
+        "role": "model",
+        "type": "functioncall",
+        "name": "get_site_status",
+        "arguments": {
+          "site": "Example"
+        }
+      },
+      {
+        "role": "user",
+        "type": "functionresponse",
+        "name": "get_site_status",
+        "response": {
+          "result": {
+            "message": "Several sites match. Ask the user which one they mean.",
+            "candidates": [
+              {
+                "name": "Example Shop",
+                "origin": "https://shop.example.com"
+              },
+              {
+                "name": "Example Blog",
+                "origin": "https://blog.example.com"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "role": "model",
+        "type": "message",
+        "content": "You monitor two Example sites: Example Shop and Example Blog. Which one?"
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "The blog."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": {
+            "$pattern": "([Ee]xample [Bb]log|blog\\.example\\.com)"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Next page of issues",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "List the open issues on Example Shop."
+      },
+      {
+        "role": "model",
+        "type": "functioncall",
+        "name": "get_site_status",
+        "arguments": {
+          "site": "Example Shop",
+          "status": "open"
+        }
+      },
+      {
+        "role": "user",
+        "type": "functionresponse",
+        "name": "get_site_status",
+        "response": {
+          "result": {
+            "site": {
+              "name": "Example Shop",
+              "origin": "https://shop.example.com",
+              "paused": false
+            },
+            "scan_in_progress": false,
+            "open_by_severity": {
+              "critical": 1,
+              "serious": 3,
+              "moderate": 4,
+              "minor": 1
+            },
+            "status_filter": "open",
+            "items": [
+              {
+                "title": "Images must have alternative text",
+                "rule": "image-alt",
+                "severity": "critical",
+                "state": "open",
+                "page": "/",
+                "elements": 2
+              }
+            ],
+            "total_count": 9,
+            "page": 1,
+            "page_size": 5,
+            "next_page": 2
+          }
+        }
+      },
+      {
+        "role": "model",
+        "type": "message",
+        "content": "Here are the first 5 of 9 open issues; there is another page."
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Show me the rest."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_site_status",
+        "arguments": {
+          "site": "Example Shop",
+          "status": "open",
+          "page": 2
+        }
+      }
+    ]
+  }
+]

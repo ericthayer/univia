@@ -1,0 +1,58 @@
+{
+  "tools": [
+    {
+      "name": "list_monitored_sites",
+      "description": "Lists the websites the user monitors for accessibility issues, with when each was last scanned, its open issue count, and how many sites their plan allows. Use when the user asks how their sites are doing or which sites they monitor, or to find a site name before checking its status.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Page of results, starting at 1 (optional)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": true
+      }
+    },
+    {
+      "name": "get_site_status",
+      "description": "Gets one monitored site's accessibility status: its latest full scan, open issues by severity, the pages with the most issues and a page of issues. Use when the user asks how a site is doing, what is wrong on a page, or which issues are open or fixed. Names the matching sites instead if the site is ambiguous.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Site name, origin or hostname, e.g. \"Acme Shop\" or \"acme.com\""
+          },
+          "page_url": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Only this monitored page, by path or full URL, e.g. \"/pricing\" (optional)"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["active", "open", "marked_fixed", "resolved", "all"],
+            "description": "Issue filter: active (open or marked fixed, default), open, marked_fixed, resolved, or all"
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1,
+            "description": "Page of issues, starting at 1 (optional)"
+          }
+        },
+        "required": ["site"],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "untrustedContentHint": true
+      }
+    }
+  ]
+}

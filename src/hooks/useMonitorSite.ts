@@ -7,6 +7,7 @@ import {
   type MonitorSite,
   type SiteDetail,
 } from '../services/monitor.service';
+import { useDataChanged } from '../webmcp/lib/dataEvents';
 
 const POLL_MS = 15_000;
 
@@ -61,6 +62,9 @@ export function useMonitorSite(selectedSiteId: string | null) {
   // the one they captured, so refresh always calls the latest load.
   const latestLoad = useRef(load);
   latestLoad.current = load;
+  // WebMCP tools that change Monitor data wait for this quiet reload.
+  useDataChanged('monitor-site', () => latestLoad.current(true));
+  useDataChanged('monitor-sites', () => latestLoad.current(true));
   const refresh = useCallback(() => latestLoad.current(true), []);
   return { state, refresh };
 }
