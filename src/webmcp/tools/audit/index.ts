@@ -1,8 +1,9 @@
+import { useInitiateWebAuditTool } from './initiateWebAudit';
+
 /**
- * Audit WebMCP tools (Lane B). See docs/specs/webmcp/SPEC.md.
- * Declare definitions with `defineTool` (src/webmcp/lib/budgets.ts) and
- * register them here with `useWebMCP`.
+ * Audit WebMCP tools (Lane B). See docs/specs/webmcp/goals/audit.md.
+ * Each tool declares its definition with `defineTool` in its own module.
  */
 export function useAuditTools(): void {
-  // Lane B registers its tools here.
+  useInitiateWebAuditTool();
 }
