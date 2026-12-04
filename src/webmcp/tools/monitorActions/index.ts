@@ -1,4 +1,5 @@
 import { useMonitorNavAccess } from '../../../hooks/useMonitorNavAccess';
+import { useRecheckPageTool } from './recheckPage';
 import { useRequestSiteScanTool } from './requestSiteScan';
 
 /**
@@ -9,4 +10,5 @@ import { useRequestSiteScanTool } from './requestSiteScan';
 export function useMonitorActionTools(): void {
   const enabled = useMonitorNavAccess();
   useRequestSiteScanTool(enabled);
+  useRecheckPageTool(enabled);
 }
