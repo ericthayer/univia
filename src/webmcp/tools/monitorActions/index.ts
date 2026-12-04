@@ -1,6 +1,7 @@
 import { useMonitorNavAccess } from '../../../hooks/useMonitorNavAccess';
 import { useRecheckPageTool } from './recheckPage';
 import { useRequestSiteScanTool } from './requestSiteScan';
+import { useUpdateIssueStatusTool } from './updateIssueStatus';
 
 /**
  * Monitor action WebMCP tools (Lane E). See docs/specs/webmcp/SPEC.md and
@@ -11,4 +12,5 @@ export function useMonitorActionTools(): void {
   const enabled = useMonitorNavAccess();
   useRequestSiteScanTool(enabled);
   useRecheckPageTool(enabled);
+  useUpdateIssueStatusTool(enabled);
 }
