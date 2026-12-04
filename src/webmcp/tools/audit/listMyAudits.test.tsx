@@ -116,6 +116,8 @@ describe('list_my_audits', () => {
     expect(supabaseMocks.from).toHaveBeenCalledWith('accessibility_audits');
     expect(supabaseMocks.eq).toHaveBeenCalledWith('user_id', 'user-1');
     expect(supabaseMocks.order).toHaveBeenCalledWith('created_at', { ascending: false });
+    expect(supabaseMocks.limit).toHaveBeenCalledWith(500);
+    expect(supabaseMocks.abortSignal).toHaveBeenCalledWith(expect.any(AbortSignal));
     expect(result.total_count).toBe(2);
     expect(result.items[0]).toEqual({
       url: 'https://site-0.example.com/',

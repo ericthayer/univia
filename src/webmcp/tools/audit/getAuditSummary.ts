@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useWebMCP } from 'use-webmcp-tool';
 import { SEVERITIES, type Severity } from '../../../components/ui/violationSeverity';
 import { useAuth } from '../../../contexts/AuthContext';
-import { supabase } from '../../../services/supabaseClient';
+import { fetchAuditViolations, type AuditViolationRow } from '../../../services/auditHistory.service';
 import { defineTool } from '../../lib/budgets';
 import { toolError } from '../../lib/errors';
 import { capOutput, truncate } from '../../lib/toolOutput';
@@ -32,12 +32,6 @@ const TITLE_MAX = 120;
 
 interface GetAuditSummaryArgs {
   audit?: string;
-}
-
-interface ViolationRow {
-  title: string | null;
-  severity: string | null;
-  wcag_guideline: string | null;
 }
 
 /** `https://www.Acme.com/shop/` → `acme.com/shop`. */
@@ -86,22 +80,12 @@ function resolveRun(runs: readonly AuditRun[], phrase: string | undefined): Reso
   return { kind: 'ambiguous', runs: [...byAddress.values()] };
 }
 
-async function fetchViolations(auditId: string, signal: AbortSignal): Promise<ViolationRow[]> {
-  const { data, error } = await supabase
-    .from('violations')
-    .select('title, severity, wcag_guideline')
-    .eq('audit_id', auditId)
-    .abortSignal(signal);
-  if (error) throw toolError('The issues for this audit could not be loaded right now. Try again in a moment.');
-  return (data ?? []) as ViolationRow[];
-}
-
 function severityRank(severity: string | null): number {
   const index = SEVERITIES.indexOf(severity as Severity);
   return index === -1 ? SEVERITIES.length : index;
 }
 
-function summarize(run: AuditRun, violations: readonly ViolationRow[]) {
+function summarize(run: AuditRun, violations: readonly AuditViolationRow[]) {
   const issueCounts = Object.fromEntries(SEVERITIES.map((severity) => [severity, 0])) as Record<Severity, number>;
   for (const violation of violations) {
     if (SEVERITIES.includes(violation.severity as Severity)) issueCounts[violation.severity as Severity] += 1;
@@ -161,7 +145,7 @@ export function useGetAuditSummaryTool(): void {
         });
       }
 
-      const violations = await fetchViolations(resolution.run.primary.id, signal);
+      const violations = await fetchAuditViolations(resolution.run.primary.id, signal);
       return capOutput(summarize(resolution.run, violations));
     },
   });

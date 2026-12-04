@@ -13,7 +13,7 @@ const supabaseMocks = vi.hoisted(() => {
     violations: [],
     violationsError: null,
   };
-  // accessibility_audits: select → eq → order → limit → abortSignal
+  // The extracted audit history service forwards both reads to the client.
   const auditsAbort = vi.fn(() => Promise.resolve({ data: state.rows, error: null }));
   const auditsChain = {
     select: vi.fn(() => ({ eq: vi.fn(() => ({ order: vi.fn(() => ({ limit: vi.fn(() => ({ abortSignal: auditsAbort })) })) })) })),

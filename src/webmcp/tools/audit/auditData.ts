@@ -1,20 +1,6 @@
-import { supabase } from '../../../services/supabaseClient';
-import { toolError } from '../../lib/errors';
+import type { AuditRow } from '../../../services/auditHistory.service';
 
-/** Most audit rows a tool reads at once (two rows per run: desktop and mobile). */
-export const AUDIT_ROW_LIMIT = 500;
-
-export interface AuditRow {
-  id: string;
-  url_scanned: string;
-  accessibility_score: number | null;
-  performance_score: number | null;
-  best_practices_score: number | null;
-  seo_score: number | null;
-  device_type: 'mobile' | 'desktop' | null;
-  created_at: string;
-  audit_session_id: string | null;
-}
+export { AUDIT_ROW_LIMIT, fetchAuditRows, type AuditRow } from '../../../services/auditHistory.service';
 
 /** One audit run: the desktop and mobile rows saved together. */
 export interface AuditRun {
@@ -23,21 +9,6 @@ export interface AuditRun {
   /** Desktop row when present, otherwise the first row of the run. */
   primary: AuditRow;
   devices: string[];
-}
-
-/** Reads the user's audit rows, newest first. RLS limits rows to the signed-in session. */
-export async function fetchAuditRows(userId: string, signal: AbortSignal): Promise<AuditRow[]> {
-  const { data, error } = await supabase
-    .from('accessibility_audits')
-    .select(
-      'id, url_scanned, performance_score, accessibility_score, best_practices_score, seo_score, device_type, created_at, audit_session_id'
-    )
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false })
-    .limit(AUDIT_ROW_LIMIT)
-    .abortSignal(signal);
-  if (error) throw toolError('Your audits could not be loaded right now. Try again in a moment.');
-  return (data ?? []) as AuditRow[];
 }
 
 /** Groups rows (newest first) into runs, keeping the newest-first order. */
