@@ -1,4 +1,5 @@
 import { useGetChecklistProgressTool } from './getChecklistProgress';
+import { useInitiateLetterAnalysisTool } from './initiateLetterAnalysis';
 
 /**
  * Compliance WebMCP tools (Lane F). See docs/specs/webmcp/SPEC.md and
@@ -6,4 +7,5 @@ import { useGetChecklistProgressTool } from './getChecklistProgress';
  */
 export function useComplianceTools(): void {
   useGetChecklistProgressTool();
+  useInitiateLetterAnalysisTool();
 }
