@@ -309,6 +309,10 @@ These tools share `resolveSite` and the event contracts with lane D. Use only th
 - Run Lighthouse "Agentic browsing".
 - Open a PR from `feat/webmcp-setup` using the repo PR template, including the exact check commands and their results.
 
+**Acceptance criteria:**
+- [ ] DevTools and Lighthouse checks complete. Currently blocked: live `https://univia.help/` reports `document.modelContext` as undefined.
+- [x] Draft PR created with exact automated check results and the browser limitation documented.
+
 **Dependencies:** I2. **Scope:** S.
 
 ### ✅ Checkpoint Final
