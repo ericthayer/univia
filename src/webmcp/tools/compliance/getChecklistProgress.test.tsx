@@ -174,6 +174,8 @@ describe('get_checklist_progress', () => {
     const result = await callToolJson<Summary>('get_checklist_progress');
     expect(supabaseMocks.from).toHaveBeenCalledWith('action_plans');
     expect(supabaseMocks.eq).toHaveBeenCalledWith('user_id', 'user-1');
+    expect(supabaseMocks.select).toHaveBeenCalledWith('status');
+    expect(supabaseMocks.abortSignal).toHaveBeenCalledWith(expect.any(AbortSignal));
     expect(result.action_plan).toEqual({ total: 4, not_started: 1, in_progress: 1, completed: 2, blocked: 0 });
     expect(result.action_plan_note).toBeUndefined();
     expect(JSON.stringify(result)).not.toContain('user-1');

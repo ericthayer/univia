@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { useWebMCP } from 'use-webmcp-tool';
 import { WCAG_CHECKLIST, type ChecklistCategory } from '../../../config/wcagChecklist';
 import { useAuth } from '../../../contexts/AuthContext';
-import { supabase } from '../../../services/supabaseClient';
+import { loadActionPlanCounts, type ActionPlanCounts } from '../../../services/actionPlanCounts.service';
 import { defineTool } from '../../lib/budgets';
 import { toolError } from '../../lib/errors';
 import { capOutput, paginate } from '../../lib/toolOutput';
@@ -11,7 +11,6 @@ import { capOutput, paginate } from '../../lib/toolOutput';
 export const CHECKLIST_PROGRESS_KEY = 'wcag_checklist_progress';
 
 const LEVELS = ['A', 'AA', 'AAA'] as const;
-const PLAN_STATUSES = ['not_started', 'in_progress', 'completed', 'blocked'] as const;
 
 export const getChecklistProgressTool = defineTool({
   name: 'get_checklist_progress',
@@ -42,14 +41,6 @@ interface ChecklistProgressArgs {
 
 type CompletedMap = Record<string, { completed?: boolean } | undefined>;
 
-interface ActionPlanCounts {
-  total: number;
-  not_started: number;
-  in_progress: number;
-  completed: number;
-  blocked: number;
-}
-
 /** Reads checklist progress the same way `useWCAGProgress` does; corrupt data counts as none. */
 function readProgress(): CompletedMap {
   try {
@@ -75,21 +66,6 @@ function findCategory(query: string): ChecklistCategory {
 function countCategory(category: ChecklistCategory, progress: CompletedMap) {
   const completed = category.items.filter((item) => progress[item.id]?.completed === true).length;
   return { completed, total: category.items.length };
-}
-
-async function loadActionPlanCounts(userId: string, signal: AbortSignal): Promise<ActionPlanCounts | null> {
-  try {
-    const { data, error } = await supabase.from('action_plans').select('status').eq('user_id', userId).abortSignal(signal);
-    if (error || !data) return null;
-    const counts: ActionPlanCounts = { total: data.length, not_started: 0, in_progress: 0, completed: 0, blocked: 0 };
-    for (const row of data as { status?: string }[]) {
-      const status = PLAN_STATUSES.find((s) => s === row.status);
-      if (status) counts[status] += 1;
-    }
-    return counts;
-  } catch {
-    return null;
-  }
 }
 
 /** Registers `get_checklist_progress` (public, read-only). */
