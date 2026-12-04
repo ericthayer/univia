@@ -19,7 +19,7 @@ describe('InlineDocumentUpload model choice', () => {
     try {
       render(<InlineDocumentUpload onUploadComplete={vi.fn()} />);
       expect(screen.queryByRole('button', { name: /advanced options/i })).not.toBeInTheDocument();
-      expect(screen.queryByText('Flash')).not.toBeInTheDocument();
+      expect(screen.queryByText('Fast')).not.toBeInTheDocument();
     } finally {
       auth.isAdmin = true;
     }

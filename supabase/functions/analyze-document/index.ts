@@ -1,6 +1,12 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { GoogleGenerativeAI } from 'npm:@google/generative-ai@0.21.0';
+import {
+  GoogleGenAI,
+  ThinkingLevel,
+  Type,
+  type GenerateContentConfig,
+  type Schema,
+} from 'npm:@google/genai@3.6.1';
 import { authenticateRequest } from '../_shared/auth.ts';
 import { getSupabaseKey } from '../_shared/supabase-keys.ts';
 import { validateDocumentRequest } from '../_shared/document-validation.ts';
@@ -23,9 +29,101 @@ class InvalidGeminiResponseError extends Error {
 }
 
 const GEMINI_MODELS = {
-  flash: 'gemini-3-flash-preview',
-  pro: 'gemini-3-pro-preview',
+  flash: 'gemini-4-hydrogen',
+  pro: 'gemini-4-neon',
 } as const;
+
+const THINKING_LEVELS = {
+  standard: ThinkingLevel.MEDIUM,
+  detailed: ThinkingLevel.HIGH,
+} as const;
+
+// Gemini 4 counts thinking tokens against maxOutputTokens; 65,536 is the
+// documented synchronous default, so HIGH thinking never truncates the JSON.
+const MAX_OUTPUT_TOKENS = 65_536;
+
+const nullableString = (description: string): Schema => ({
+  type: Type.STRING,
+  nullable: true,
+  description,
+});
+
+const stringList = (description: string): Schema => ({
+  type: Type.ARRAY,
+  items: { type: Type.STRING },
+  description,
+});
+
+const confidence: Schema = { type: Type.NUMBER, minimum: 0, maximum: 1 };
+
+// Mirrors the OUTPUT FORMAT in buildAnalysisPrompt; validateDocumentAnalysis
+// still runs on the parsed result.
+const DOCUMENT_ANALYSIS_SCHEMA: Schema = {
+  type: Type.OBJECT,
+  properties: {
+    documentType: { type: Type.STRING },
+    documentSummary: { type: Type.STRING },
+    plaintiffName: nullableString('Full legal name of plaintiff/claimant'),
+    attorneyName: nullableString('Full name of representing attorney'),
+    attorneyFirm: nullableString('Complete law firm name'),
+    caseNumber: nullableString('Case/matter number if referenced'),
+    courtName: nullableString('Court name if litigation is filed'),
+    filingDate: nullableString('YYYY-MM-DD'),
+    responseDeadline: nullableString('YYYY-MM-DD'),
+    settlementAmount: { type: Type.INTEGER, nullable: true, minimum: 0 },
+    violationsCited: stringList('Standards or violations the document cites'),
+    urgencyLevel: { type: Type.STRING, format: 'enum', enum: ['critical', 'high', 'medium', 'low'] },
+    keyPoints: stringList('4-8 specific facts from the document'),
+    recommendedActions: stringList('4-6 practical, non-legal next steps'),
+    questionsForAttorney: stringList('3-5 neutral questions for the recipient\'s attorney'),
+    additionalResources: stringList('Relevant public resources'),
+    confidenceScores: {
+      type: Type.OBJECT,
+      properties: {
+        plaintiffName: confidence,
+        attorneyName: confidence,
+        attorneyFirm: confidence,
+        responseDeadline: confidence,
+        settlementAmount: confidence,
+        documentType: confidence,
+      },
+      required: ['plaintiffName', 'attorneyName', 'attorneyFirm', 'responseDeadline', 'settlementAmount', 'documentType'],
+    },
+    extractedEntities: {
+      type: Type.OBJECT,
+      properties: {
+        persons: stringList('All person names found'),
+        organizations: stringList('All organization/company names'),
+        dates: stringList('All dates in original format'),
+        amounts: stringList('All monetary amounts'),
+        legalCitations: stringList('All legal citations, as written'),
+      },
+      required: ['persons', 'organizations', 'dates', 'amounts', 'legalCitations'],
+    },
+    legalAnalysis: {
+      type: Type.OBJECT,
+      properties: {
+        claimType: { type: Type.STRING },
+        jurisdiction: nullableString('Court or jurisdiction named in the document'),
+      },
+      required: ['claimType', 'jurisdiction'],
+    },
+  },
+  required: [
+    'documentType', 'documentSummary', 'plaintiffName', 'attorneyName', 'attorneyFirm',
+    'caseNumber', 'courtName', 'filingDate', 'responseDeadline', 'settlementAmount',
+    'violationsCited', 'urgencyLevel', 'keyPoints', 'recommendedActions',
+    'questionsForAttorney', 'additionalResources', 'confidenceScores',
+    'extractedEntities', 'legalAnalysis',
+  ],
+  propertyOrdering: [
+    'documentType', 'documentSummary', 'plaintiffName', 'attorneyName', 'attorneyFirm',
+    'caseNumber', 'courtName', 'filingDate', 'responseDeadline', 'settlementAmount',
+    'violationsCited', 'urgencyLevel', 'keyPoints', 'recommendedActions',
+    'questionsForAttorney', 'additionalResources', 'confidenceScores',
+    'extractedEntities', 'legalAnalysis',
+  ],
+};
 
 function createErrorResponse(
   message: string,
@@ -178,40 +276,21 @@ async function analyzeWithGemini(
   }
 
   try {
-    const genAI = new GoogleGenerativeAI(geminiApiKey);
+    const ai = new GoogleGenAI({ apiKey: geminiApiKey });
     const selectedModel = GEMINI_MODELS[modelPreference];
-    
-    // Dynamic generation configuration based on model preference
-    const generationConfig: {
-      temperature: number;
-      topK: number;
-      topP: number;
-      maxOutputTokens: number;
-      thinkingConfig?: { thinkingBudget: number };
-    } = {
-      temperature: 0.1,
-      topK: 40,
-      topP: 0.95,
-      maxOutputTokens: 4096,
+
+    // Gemini 4 ignores temperature/topK/topP, so only thinking depth and
+    // structured output are configured.
+    const config: GenerateContentConfig = {
+      maxOutputTokens: MAX_OUTPUT_TOKENS,
+      thinkingConfig: { thinkingLevel: THINKING_LEVELS[analysisDepth] },
+      responseMimeType: 'application/json',
+      responseSchema: DOCUMENT_ANALYSIS_SCHEMA,
     };
-
-    // Apply thinking configuration for Pro model or if specifically requested
-    if (modelPreference === 'pro' || analysisDepth === 'detailed') {
-      generationConfig.thinkingConfig = { 
-        thinkingBudget: 16384 
-      };
-      // Budget + overhead (must be higher than budget)
-      generationConfig.maxOutputTokens = 20480; 
-    }
-
-    const model = genAI.getGenerativeModel({
-      model: selectedModel,
-      generationConfig,
-    });
 
     const prompt = buildAnalysisPrompt(fileType, analysisDepth);
     console.log(`[GEMINI] Using model: ${selectedModel}`);
-    console.log(`[GEMINI] Analysis depth: ${analysisDepth}`);
+    console.log(`[GEMINI] Analysis depth: ${analysisDepth} (thinking ${THINKING_LEVELS[analysisDepth]})`);
 
     const isImage = fileType.startsWith('image/');
     const isPDF = fileType === 'application/pdf';
@@ -221,48 +300,55 @@ async function analyzeWithGemini(
 
       if (isImage) {
         console.log('[GEMINI] Analyzing image with vision model');
-        result = await model.generateContent([
-          promptText + '\n\nAnalyze the document shown in this image:',
-          {
-            inlineData: {
-              mimeType: fileType,
-              data: content
+        result = await ai.models.generateContent({
+          model: selectedModel,
+          contents: [
+            { text: promptText + '\n\nAnalyze the document shown in this image:' },
+            {
+              inlineData: {
+                mimeType: fileType,
+                data: content
+              }
             }
-          }
-        ]);
+          ],
+          config,
+        });
       } else if (isPDF) {
         // Gemini reads PDFs natively, text and scanned pages alike. The regex
         // extractor can't inflate compressed streams and pulls "text" out of
         // embedded image bytes, so its output is only used as a no-Gemini fallback.
         console.log('[GEMINI] Sending PDF directly to Gemini');
-        result = await model.generateContent([
-          promptText + '\n\nAnalyze this PDF document:',
-          {
-            inlineData: {
-              mimeType: 'application/pdf',
-              data: content
+        result = await ai.models.generateContent({
+          model: selectedModel,
+          contents: [
+            { text: promptText + '\n\nAnalyze this PDF document:' },
+            {
+              inlineData: {
+                mimeType: 'application/pdf',
+                data: content
+              }
             }
-          }
-        ]);
+          ],
+          config,
+        });
       } else {
         const textContent = extractTextFromContent(content);
         console.log('[GEMINI] Analyzing text document');
-        result = await model.generateContent(
-          `${promptText}\n\nDocument: ${fileName}\nContent:\n${textContent.substring(0, 50000)}`
-        );
+        result = await ai.models.generateContent({
+          model: selectedModel,
+          contents: `${promptText}\n\nDocument: ${fileName}\nContent:\n${textContent.substring(0, 50000)}`,
+          config,
+        });
       }
 
-      const response = await result.response;
-      const generatedText = response.text();
-
-      const jsonMatch = generatedText.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) {
+      const generatedText = result.text;
+      if (!generatedText) {
         throw new InvalidGeminiResponseError();
       }
 
       let parsedData: unknown;
       try {
-        parsedData = JSON.parse(jsonMatch[0]);
+        parsedData = JSON.parse(generatedText);
       } catch {
         throw new InvalidGeminiResponseError();
       }

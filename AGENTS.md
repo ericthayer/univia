@@ -108,7 +108,7 @@ Include the following specifications:
     - Debounce Gemini API calls to prevent rate limiting
 
 11. **Gemini API Integration**:
-    - Use the official `@google/generative-ai` client library only in Supabase Edge Functions, never in browser code
+    - Use the official `@google/genai` client library only in Supabase Edge Functions, never in browser code (`@google/generative-ai` is deprecated)
     - Implement proper error handling for API failures with user-friendly messages
     - Show loading states during API requests; support request cancellation
     - Stream responses when available for better perceived performance
@@ -135,7 +135,7 @@ Include the following specifications:
 15. **Content Generation** (if applicable):
     - Provide context/prompt templates for consistent results
     - Show token usage or cost estimates if applicable
-    - Allow users to adjust generation parameters (temperature, length)
+    - Let users choose analysis depth (for example, standard or detailed), which maps to the model tier and Gemini `thinking_level` on the server. Gemini 4 models ignore temperature, top_k and top_p, so do not expose or send them.
     - Display content source/attribution clearly
     - Implement review/edit workflow before publishing generated content
 
