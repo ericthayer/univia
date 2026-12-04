@@ -143,7 +143,7 @@ Verified against the installed package in Task 1.
 
 ### Phase 0: Spec and scaffolding
 - [x] Task 0: this spec.
-- [ ] Task 1: install `use-webmcp-tool`; add shared helpers, the harness, the mount and lane stubs.
+- [x] Task 1: install `use-webmcp-tool`; add shared helpers, the harness, the mount and lane stubs.
 
 **Done when:** Checkpoint 0 in `tasks/todo.md` passes.
 

@@ -40,9 +40,9 @@ Every task follows the same rules:
 - acceptance criteria.
 
 **Acceptance criteria:**
-- [ ] SPEC.md lists all 15 tools with gate, annotations, and owning lane.
-- [ ] Non-goals state: no admin tools; no autonomous audit runs; no data deletion or site creation in v1.
-- [ ] The spec references the skill budgets (30/500/150/1,500).
+- [x] SPEC.md lists all 15 tools with gate, annotations, and owning lane.
+- [x] Non-goals state: no admin tools; no autonomous audit runs; no data deletion or site creation in v1.
+- [x] The spec references the skill budgets (30/500/150/1,500).
 
 **Verification:** Docs only. Run `git diff --stat` and check that only `docs/specs/webmcp/` changed.
 **Dependencies:** None
@@ -71,9 +71,9 @@ Every task follows the same rules:
 - Mount `WebMCPTools` in `App.tsx` inside the providers.
 
 **Acceptance criteria:**
-- [ ] The app renders unchanged with and without `document.modelContext`; covered by a test.
-- [ ] The helpers have unit tests: pagination (`next_page`, `total_count`), the 1,500-character truncation, `resolveSite` (exact, partial, ambiguous → candidates, none → error listing names), and the dataEvents round-trip.
-- [ ] The harness mounts a component with `useWebMCP` and invokes `execute` in tests.
+- [x] The app renders unchanged with and without `document.modelContext`; covered by a test.
+- [x] The helpers have unit tests: pagination (`next_page`, `total_count`), the 1,500-character truncation, `resolveSite` (exact, partial, ambiguous → candidates, none → error listing names), and the dataEvents round-trip.
+- [x] The harness mounts a component with `useWebMCP` and invokes `execute` in tests.
 
 **Verification:**
 - `npm run typecheck`
