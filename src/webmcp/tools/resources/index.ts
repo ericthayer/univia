@@ -1,4 +1,5 @@
 import { useFindProfessionalsTool } from './findProfessionals';
+import { useGetSituationGuidanceTool } from './getSituationGuidance';
 
 /**
  * Resource WebMCP tools (Lane C). See docs/specs/webmcp/SPEC.md and
@@ -6,4 +7,5 @@ import { useFindProfessionalsTool } from './findProfessionals';
  */
 export function useResourceTools(): void {
   useFindProfessionalsTool();
+  useGetSituationGuidanceTool();
 }
