@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 import { loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolveReleaseVersion } from './scripts/releaseVersion';
@@ -18,6 +18,7 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       css: true,
+      exclude: [...configDefaults.exclude, '.claude/**'],
     },
     build: {
       outDir: 'dist',
