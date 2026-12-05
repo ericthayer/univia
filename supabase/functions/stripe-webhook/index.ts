@@ -5,6 +5,7 @@ import { getSupabaseKey } from '../_shared/supabase-keys.ts';
 import { verifyStripeSignature } from './signature.ts';
 import { fetchSubscription } from './stripe-api.ts';
 import { eventTarget, toStoredSubscription, type StoredSubscription } from './subscription.ts';
+import { withErrorReporting } from '../_shared/error-reporting.ts';
 
 // Stripe calls this for checkout, subscription and invoice events (sandbox
 // first). It is the only writer of billing data: see
@@ -18,7 +19,7 @@ function json(body: Record<string, unknown>, status: number, requestId: string):
   });
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withErrorReporting('stripe-webhook', async (req: Request) => {
   const requestId = createRequestId();
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405, requestId);
 
@@ -83,4 +84,4 @@ Deno.serve(async (req: Request) => {
     console.info({ event: 'stripe_webhook_done', requestId, eventId, eventType, outcome });
   }
   return json({ received: true, outcome }, 200, requestId);
-});
+}));

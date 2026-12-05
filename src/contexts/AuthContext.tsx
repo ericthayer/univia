@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 import { User, Session, AuthError } from '@supabase/supabase-js';
 import { supabase } from '../services/supabaseClient';
 import { ensureSession } from '../services/session';
+import { setReportingUser } from '../services/errorReporting/errorReporting';
 import { UserProfile } from '../types/auth';
 
 interface AuthContextType {
@@ -69,6 +70,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const isRegisteredUser = Boolean(nextUser && !nextUser.is_anonymous);
       setSession(nextSession);
       setUser(nextUser);
+      setReportingUser(nextUser?.id ?? null);
       setProfileLoading(isRegisteredUser);
 
       if (isRegisteredUser && nextUser) {

@@ -6,6 +6,7 @@ import { runPageSpeed } from '../_shared/pagespeed.ts';
 import { getSupabaseKey } from '../_shared/supabase-keys.ts';
 import { parseClaims, processPage, type QueueReporter } from './process-page.ts';
 import { isAuthorizedWorkerCall } from './worker-auth.ts';
+import { withErrorReporting } from '../_shared/error-reporting.ts';
 
 // Called every minute by pg_cron (public.kick_scan_worker) while pages wait.
 // Claims a few pages at a time and stops claiming after CLAIM_WINDOW_MS, so a
@@ -22,7 +23,7 @@ function json(body: Record<string, unknown>, status: number, requestId: string):
   });
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withErrorReporting('scan-worker', async (req: Request) => {
   const requestId = createRequestId();
 
   if (req.method !== 'POST') {
@@ -114,4 +115,4 @@ Deno.serve(async (req: Request) => {
 
   console.info({ event: 'scan_worker_done', requestId, processed, failed, ms: Date.now() - startedAt });
   return json({ processed, failed }, 200, requestId);
-});
+}));

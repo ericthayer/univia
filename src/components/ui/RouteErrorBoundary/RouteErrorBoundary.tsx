@@ -1,5 +1,6 @@
 import { Component, ErrorInfo, ReactNode } from 'react';
 import { RouteErrorFallback } from './RouteErrorFallback';
+import { reportError } from '../../../services/errorReporting/errorReporting';
 
 export interface RouteErrorBoundaryProps {
   children: ReactNode;
@@ -25,6 +26,10 @@ export class RouteErrorBoundary extends Component<RouteErrorBoundaryProps, Route
 
   componentDidCatch(error: Error, info: ErrorInfo): void {
     console.error('Route error', error, info.componentStack);
+    reportError(error, {
+      tags: { boundary: 'route' },
+      componentStack: info.componentStack ?? undefined,
+    });
   }
 
   componentDidUpdate(prevProps: RouteErrorBoundaryProps): void {
