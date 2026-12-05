@@ -147,6 +147,8 @@ export default function Sidebar({ mobileOpen, onMobileClose }: SidebarProps) {
         ModalProps={{
           keepMounted: true,
         }}
+        // Target of the header Menu button's aria-controls.
+        slotProps={{ paper: { id: 'mobile-navigation' } }}
         aria-label="Mobile navigation menu"
         sx={{
           display: { xs: 'block', md: 'none' },
