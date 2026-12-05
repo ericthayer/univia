@@ -1,0 +1,70 @@
+{
+  "tools": [
+    {
+      "name": "request_site_scan",
+      "description": "Starts an extra accessibility scan of all pages on a monitored site now, instead of waiting for the weekly scan. Uses the one extra scan the user gets each day, so confirm with the user first. If a scan is already running, reports its progress instead. Results take a few minutes; check them with get_site_status.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "description": "Site name or address, for example \"Acme\" or \"acme.com\""
+          }
+        },
+        "required": ["site"],
+        "additionalProperties": false
+      },
+      "annotations": {
+        "consequentialHint": true
+      }
+    },
+    {
+      "name": "recheck_page",
+      "description": "Re-scans one monitored page now, for example after the user fixed something on it. Does not use the daily extra full-site scan. Results take about a minute; check them with get_site_status. If the page is not found, the error lists the site's monitored pages.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "description": "Site name or address, for example \"Acme\" or \"acme.com\""
+          },
+          "page_url": {
+            "type": "string",
+            "description": "Monitored page as a full address or a path, for example \"https://acme.com/pricing\" or \"/pricing\""
+          }
+        },
+        "required": ["site", "page_url"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update_issue_status",
+      "description": "Marks a monitored accessibility issue as fixed after the user fixed it, or undoes that mark with status \"open\". The next scan confirms or reopens the fix. Identify the issue by its short ID from get_site_status. Only open issues can be marked fixed, and only marked-fixed issues can be reopened.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "site": {
+            "type": "string",
+            "description": "Site name or address, for example \"Acme\" or \"acme.com\""
+          },
+          "issue": {
+            "type": "string",
+            "description": "Issue short ID from get_site_status, or a rule ID such as \"color-contrast\" if only one issue has it"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["fixed", "open"],
+            "description": "\"fixed\" marks an open issue as fixed; \"open\" undoes an earlier mark"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Optional note on what was fixed"
+          }
+        },
+        "required": ["site", "issue", "status"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}
