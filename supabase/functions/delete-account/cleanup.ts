@@ -36,26 +36,33 @@ export interface BucketApi {
 
 const PAGE = 1000;
 const REMOVE_BATCH = 100;
-/** Letter files live at `<uid>/<letterId>/<file>`; one spare level for safety. */
-const MAX_DEPTH = 3;
+/** A runaway guard, far above any real account: letters are `<uid>/<letterId>/<file>`. */
+const MAX_FOLDERS = 5000;
 
-async function listFiles(bucket: BucketApi, prefix: string, depth: number, into: string[]): Promise<string | null> {
-  for (let offset = 0; ; offset += PAGE) {
-    const { data, error } = await bucket.list(prefix, { limit: PAGE, offset });
-    if (error) return 'list_failed';
-    const entries = data ?? [];
-    for (const entry of entries) {
-      if (!entry.name) continue;
-      const path = `${prefix}/${entry.name}`;
-      if (entry.id !== null) {
-        into.push(path);
-      } else if (depth < MAX_DEPTH) {
-        const failed = await listFiles(bucket, path, depth + 1, into);
-        if (failed) return failed;
+/**
+ * Every file path under the prefix, at any depth. Iterative, so a deep or odd
+ * layout is walked completely instead of being silently skipped.
+ */
+async function listFiles(bucket: BucketApi, root: string): Promise<{ paths: string[] } | { code: string }> {
+  const paths: string[] = [];
+  const folders = [root];
+  for (let visited = 0; folders.length > 0; visited += 1) {
+    if (visited >= MAX_FOLDERS) return { code: 'too_many_folders' };
+    const prefix = folders.shift() as string;
+    for (let offset = 0; ; offset += PAGE) {
+      const { data, error } = await bucket.list(prefix, { limit: PAGE, offset });
+      if (error) return { code: 'list_failed' };
+      const entries = data ?? [];
+      for (const entry of entries) {
+        if (!entry.name) continue;
+        const path = `${prefix}/${entry.name}`;
+        if (entry.id !== null) paths.push(path);
+        else folders.push(path);
       }
+      if (entries.length < PAGE) break;
     }
-    if (entries.length < PAGE) return null;
   }
+  return { paths };
 }
 
 /**
@@ -64,9 +71,9 @@ async function listFiles(bucket: BucketApi, prefix: string, depth: number, into:
  */
 export async function removeUserFiles(bucket: BucketApi, userId: string): Promise<StepResult> {
   if (!/^[0-9a-f-]{36}$/i.test(userId)) return { ok: false, code: 'bad_user_id' };
-  const paths: string[] = [];
-  const failed = await listFiles(bucket, userId, 1, paths);
-  if (failed) return { ok: false, code: failed };
+  const listed = await listFiles(bucket, userId);
+  if ('code' in listed) return { ok: false, code: listed.code };
+  const { paths } = listed;
   for (let i = 0; i < paths.length; i += REMOVE_BATCH) {
     const { error } = await bucket.remove(paths.slice(i, i + REMOVE_BATCH));
     if (error) return { ok: false, code: 'remove_failed' };

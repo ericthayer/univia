@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
@@ -10,6 +10,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
 import { dialogPaperSx } from '../../checklist/dialogPaperSx';
+import { srOnly } from '../../ui/srOnly';
 import {
   DELETE_CONFIRM_WORD,
   DeleteAccountError,
@@ -20,14 +21,24 @@ import { controlRadius } from '../../../theme/tokens';
 
 export interface DeleteAccountDialogProps {
   open: boolean;
-  /** Shows the immediate-cancellation warning for a paid Monitor plan. */
-  hasActiveSubscription?: boolean;
+  /**
+   * Paid Monitor state. 'active' and 'unknown' (the read failed) both show the
+   * immediate-cancellation warning, so a paying account is never surprised.
+   */
+  subscription?: SubscriptionNotice;
   onClose: () => void;
   /** Called from the success state's Done button, after the account is gone. */
   onDeleted: () => void;
 }
 
 type Phase = 'confirm' | 'deleting' | 'deleted';
+
+export type SubscriptionNotice = 'active' | 'unknown' | 'none';
+
+const CANCEL_NOTICE: Readonly<Record<Exclude<SubscriptionNotice, 'none'>, string>> = {
+  active: 'Your Monitor subscription is cancelled immediately, with no refund for the rest of the billing period.',
+  unknown: 'If you have a Monitor subscription, it is cancelled immediately, with no refund for the rest of the billing period.',
+};
 
 const DELETED_ITEMS = [
   'Site audits and saved reports',
@@ -45,8 +56,9 @@ const fieldSx = {
  * Typed-confirmation dialog for permanent account deletion.
  * Spec: docs/specs/account-deletion/SPEC.md
  */
-export function DeleteAccountDialog({ open, hasActiveSubscription = false, onClose, onDeleted }: DeleteAccountDialogProps) {
+export function DeleteAccountDialog({ open, subscription = 'none', onClose, onDeleted }: DeleteAccountDialogProps) {
   const id = useId();
+  const confirmInput = useRef<HTMLInputElement>(null);
   const [phase, setPhase] = useState<Phase>('confirm');
   const [typed, setTyped] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -72,6 +84,8 @@ export function DeleteAccountDialog({ open, hasActiveSubscription = false, onClo
     } catch (err) {
       setError(describeDeleteAccountError(err instanceof DeleteAccountError ? err.code : 'unavailable'));
       setPhase('confirm');
+      // The field was disabled while deleting, so focus fell away: bring it back.
+      requestAnimationFrame(() => confirmInput.current?.focus());
     }
   };
 
@@ -107,7 +121,10 @@ export function DeleteAccountDialog({ open, hasActiveSubscription = false, onClo
       slotProps={{ paper: { sx: dialogPaperSx } }}
     >
       <DialogTitle id={`${id}-title`}>Delete your account?</DialogTitle>
-      <Box component="form" onSubmit={submit} noValidate sx={{ display: 'contents' }}>
+      <Box component="form" onSubmit={submit} noValidate aria-busy={busy} sx={{ display: 'contents' }}>
+      <Box role="status" aria-live="polite" sx={srOnly}>
+        {busy ? 'Deleting your account. This can take a few seconds.' : ''}
+      </Box>
       <DialogContent>
         <Box id={`${id}-description`}>
           <DialogContentText component="p">This permanently deletes your account and everything in it:</DialogContentText>
@@ -118,9 +135,9 @@ export function DeleteAccountDialog({ open, hasActiveSubscription = false, onClo
               </Typography>
             ))}
           </Box>
-          {hasActiveSubscription && (
+          {subscription !== 'none' && (
             <Alert severity="warning" role="note" sx={{ mt: 2, borderRadius: 3 }}>
-              Your Monitor subscription is cancelled immediately, with no refund for the rest of the billing period.
+              {CANCEL_NOTICE[subscription]}
             </Alert>
           )}
           <DialogContentText component="p" sx={{ mt: 2 }}>
@@ -142,6 +159,7 @@ export function DeleteAccountDialog({ open, hasActiveSubscription = false, onClo
           onChange={(event) => setTyped(event.target.value)}
           disabled={busy}
           autoComplete="off"
+          inputRef={confirmInput}
           slotProps={{ htmlInput: { autoCapitalize: 'characters', spellCheck: false } }}
           sx={fieldSx}
         />

@@ -39,8 +39,13 @@ describe('DeleteAccountDialog', () => {
   });
 
   it('shows the cancellation warning when subscribed', () => {
-    renderDialog({ hasActiveSubscription: true });
-    expect(screen.getByText(/cancelled immediately/)).toBeInTheDocument();
+    renderDialog({ subscription: 'active' });
+    expect(screen.getByText(/^Your Monitor subscription is cancelled immediately/)).toBeInTheDocument();
+  });
+
+  it('still warns when the subscription could not be read', () => {
+    renderDialog({ subscription: 'unknown' });
+    expect(screen.getByText(/^If you have a Monitor subscription/)).toBeInTheDocument();
   });
 
   it('deletes, then shows the done state', async () => {
@@ -58,7 +63,8 @@ describe('DeleteAccountDialog', () => {
     const { onClose } = renderDialog();
     await userEvent.type(screen.getByLabelText('Type DELETE to confirm'), 'DELETE');
     await userEvent.click(screen.getByRole('button', { name: 'Delete account' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/Remove your admin access/);
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Ask another administrator/);
+    await waitFor(() => expect(screen.getByLabelText('Type DELETE to confirm')).toHaveFocus());
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(onClose).toHaveBeenCalled());
   });

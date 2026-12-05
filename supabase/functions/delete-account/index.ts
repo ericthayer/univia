@@ -86,6 +86,21 @@ Deno.serve(async (req: Request) => {
   const files = await removeUserFiles(admin.storage.from(LETTER_BUCKET), userId);
   if (!files.ok) return fail('storage', files.code);
 
+  // 2b. A billing-session request running alongside this one may have linked a
+  // new Stripe customer since the first read. Re-check right before the auth
+  // delete; after it, billing-session can no longer link one (the FK fails
+  // before any Checkout is created).
+  const recheck = await admin.from('billing_customers').select('stripe_customer_id').eq('user_id', userId).maybeSingle();
+  if (recheck.error) return fail('recheck_billing');
+  const lateCustomer: string | null = recheck.data?.stripe_customer_id ?? null;
+  if (lateCustomer && lateCustomer !== customerId) {
+    const stripeKey = Deno.env.get('STRIPE_SECRET_KEY')?.trim();
+    if (!stripeKey) return fail('stripe_config');
+    const late = await deleteStripeCustomer(lateCustomer, stripeKey);
+    if (!late.ok) return fail('stripe_late', late.code);
+    stripeCustomerDeleted = stripeCustomerDeleted || late.count > 0;
+  }
+
   // 3. Auth: hard delete; every user table cascades from auth.users.
   const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
   if (deleteError) return fail('auth', deleteError.code ?? deleteError.name);

@@ -68,7 +68,7 @@ export async function clearDeletedSession(): Promise<void> {
 export function describeDeleteAccountError(code: DeleteAccountErrorCode): string {
   switch (code) {
     case 'admin_account':
-      return 'Administrator accounts can’t be deleted here. Remove your admin access in Admin Settings first, then try again.';
+      return 'Administrator accounts can’t be deleted. Ask another administrator to remove your admin access, then try again.';
     case 'sign_in_required':
       return 'Your session has expired. Sign in again, then delete your account.';
     default:

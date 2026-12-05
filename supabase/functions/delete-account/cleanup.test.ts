@@ -56,6 +56,17 @@ describe('removeUserFiles', () => {
     expect(removed.flat().sort()).toEqual([`${USER}/letter-a/page.png`, `${USER}/letter-a/scan.pdf`, `${USER}/stray.pdf`]);
   });
 
+  it('walks folders at any depth', async () => {
+    const { bucket, removed } = fakeBucket({
+      [USER]: [{ name: 'a', id: null }],
+      [`${USER}/a`]: [{ name: 'b', id: null }],
+      [`${USER}/a/b`]: [{ name: 'c', id: null }],
+      [`${USER}/a/b/c`]: [{ name: 'deep.pdf', id: 'f9' }],
+    });
+    expect(await removeUserFiles(bucket, USER)).toEqual({ ok: true, count: 1 });
+    expect(removed.flat()).toEqual([`${USER}/a/b/c/deep.pdf`]);
+  });
+
   it('removes in batches of 100', async () => {
     const files = Array.from({ length: 250 }, (_, i) => ({ name: `f${i}.pdf`, id: `id${i}` }));
     const { bucket, removed } = fakeBucket({ [USER]: files });

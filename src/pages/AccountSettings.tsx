@@ -418,7 +418,7 @@ export default function AccountSettings() {
 
       <DeleteAccountDialog
         open={deleteOpen}
-        hasActiveSubscription={subscriptionGrantsAccess(subscription)}
+        subscription={subscriptionGrantsAccess(subscription) ? 'active' : loadError ? 'unknown' : 'none'}
         onClose={() => setDeleteOpen(false)}
         onDeleted={() => void finishDeletion()}
       />
