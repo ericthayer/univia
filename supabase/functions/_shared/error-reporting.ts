@@ -114,8 +114,9 @@ export function reportEdgeError(functionName: string, error: unknown, context: E
     if (context.requestId) scope.setTag('request_id', context.requestId);
     if (context.tags) scope.setTags(context.tags);
     Sentry.captureException(context.withholdMessage ? withoutMessage(error) : error);
+    // Only once the capture went through, so a failed capture still gets the 5xx catch-all.
+    if (context.requestId) rememberReported(context.requestId);
   }));
-  if (context.requestId) rememberReported(context.requestId);
 }
 
 /**
