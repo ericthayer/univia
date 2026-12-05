@@ -17,7 +17,7 @@ A DSN is a public client key (it ships in the browser bundle). It is not a secre
 
 **Signals:** errors, tracing (page loads, navigations, fetch/XHR spans, web vitals), logs (`console.warn` and `console.error`). Session Replay is deliberately off: it records the screen, which would include letter text.
 
-**Loading:** `src/main.tsx` calls `initErrorReporting()` from `src/services/errorReporting/errorReporting.ts`. That module has no Sentry import. It waits for `load` and an idle callback, then dynamic-imports `sentryClient.ts` (its own chunk, about 63 KB gzipped). The entry bundle grows by under 1 KB. Errors raised before the chunk loads (window `error`, `unhandledrejection`, `reportError()`) are queued (max 20) and sent once it loads. If an ad blocker blocks the chunk, reporting turns itself off quietly.
+**Loading:** `src/main.tsx` calls `initErrorReporting()` from `src/services/errorReporting/errorReporting.ts`. That module has no Sentry import. It dynamic-imports `sentryClient.ts` (its own chunk, about 63 KB gzipped) 8 seconds after `load`, in an idle callback, or as soon as the first error is queued, whichever comes first. Evaluating the chunk is a 150 to 190 ms main-thread task; Lighthouse on the first preview showed it inside the page-load window (+100 to 150 ms TBT), hence the delay. The entry bundle grows by under 1 KB. Errors raised before the chunk loads (window `error`, `unhandledrejection`, `reportError()`) are queued (max 20) and sent once it loads. If an ad blocker blocks the chunk, reporting turns itself off quietly.
 
 **Enabled when:** a production build (`import.meta.env.PROD`) and `VITE_SENTRY_DSN` is set. Local dev and tests never report.
 
@@ -72,3 +72,4 @@ A DSN is a public client key (it ships in the browser bundle). It is not a secre
 ## Changelog
 
 - 2026-12-05: Initial version.
+- 2026-12-05: Load the SDK 8 s after load (or on first error) instead of first idle, to keep its long task out of the page-load window.

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   initErrorReporting,
+  LOAD_DELAY_MS,
   readErrorReportingConfig,
   reportError,
   resetErrorReportingForTests,
@@ -95,6 +96,32 @@ describe('initErrorReporting', () => {
     await flushIdle();
 
     expect(reporter.captureException).toHaveBeenCalledWith(boom, undefined);
+  });
+
+  it('waits for the post-load delay when nothing has gone wrong', async () => {
+    vi.useFakeTimers();
+    const startSentry = vi.fn(fakeReporter);
+    initErrorReporting(enabledConfig, async () => ({ startSentry }));
+
+    await vi.advanceTimersByTimeAsync(LOAD_DELAY_MS - 100);
+    expect(startSentry).not.toHaveBeenCalled();
+
+    await flushIdle();
+    expect(startSentry).toHaveBeenCalledTimes(1);
+  });
+
+  it('loads early, once, as soon as an error is queued', async () => {
+    vi.useFakeTimers();
+    const startSentry = vi.fn(fakeReporter);
+    initErrorReporting(enabledConfig, async () => ({ startSentry }));
+
+    reportError(new Error('first'));
+    reportError(new Error('second'));
+    await vi.advanceTimersByTimeAsync(100);
+    expect(startSentry).toHaveBeenCalledTimes(1);
+
+    await flushIdle();
+    expect(startSentry).toHaveBeenCalledTimes(1);
   });
 
   it('turns itself off quietly when the SDK chunk fails to load', async () => {
