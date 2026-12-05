@@ -1,4 +1,4 @@
-import { test, expect, signIn } from './support/test';
+import { test, expect, openNavigation, signIn } from './support/test';
 import { USER_EMAIL } from './support/fixtures';
 
 test.describe('sign in', () => {
@@ -9,7 +9,9 @@ test.describe('sign in', () => {
     const tokenCall = supabase.callsTo('/auth/v1/token').at(-1);
     expect(tokenCall?.body?.email).toBe(USER_EMAIL);
     // The signed-out Sign In entry is gone once the account loads.
-    await expect(page.getByRole('button', { name: 'Sign in to your account' })).toHaveCount(0);
+    const nav = await openNavigation(page);
+    await expect(nav.getByRole('button', { name: /dashboard/i }).first()).toBeVisible();
+    await expect(nav.getByRole('button', { name: /sign in/i })).toHaveCount(0);
   });
 
   test('a wrong password shows an error and stays on sign in', async ({ page }) => {

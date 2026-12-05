@@ -1,4 +1,4 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type Locator, type Page } from '@playwright/test';
 import { SupabaseMock } from './supabaseMock';
 import { USER_EMAIL, USER_PASSWORD } from './fixtures';
 
@@ -11,11 +11,12 @@ function isLocal(url: URL): boolean {
 }
 
 /**
- * Every spec gets a fresh mocked backend, no third-party network, and fails on
- * an uncaught page error so a crash on any screen breaks the build.
+ * Every spec gets a fresh mocked backend (auto fixture, even when a test only
+ * asks for `page`), no third-party network, and fails on an uncaught page error
+ * or an unmocked Supabase call.
  */
 export const test = base.extend<SmokeFixtures>({
-  supabase: async ({ page }, provide, testInfo) => {
+  supabase: [async ({ page }, provide, testInfo) => {
     const mock = new SupabaseMock();
     const pageErrors: string[] = [];
     page.on('pageerror', (error) => pageErrors.push(error.stack ?? error.message));
@@ -32,7 +33,8 @@ export const test = base.extend<SmokeFixtures>({
       await testInfo.attach('unmocked-supabase-calls', { body: mock.unhandled.join('\n'), contentType: 'text/plain' });
     }
     expect(pageErrors, 'uncaught errors in the page').toEqual([]);
-  },
+    expect(mock.unhandled, 'Supabase calls with no mock handler (see e2e/README.md)').toEqual([]);
+  }, { auto: true }],
 });
 
 export { expect };
@@ -44,4 +46,23 @@ export async function signIn(page: Page): Promise<void> {
   await page.getByLabel(/password/i).first().fill(USER_PASSWORD);
   await page.getByRole('button', { name: /^sign in$/i }).click();
   await expect(page).not.toHaveURL(/\/signin/);
+}
+
+/**
+ * The site navigation as the viewport shows it: the header nav on desktop, the
+ * drawer (opened first) on phones.
+ */
+export async function openNavigation(page: Page): Promise<Locator> {
+  const menuButton = page.getByRole('button', { name: 'Open navigation menu' });
+  const headerNav = page.getByRole('banner').getByRole('navigation', { name: 'Main navigation' });
+  // Wait for the header to settle on one layout before deciding which one this is.
+  await expect(menuButton.or(headerNav)).toBeVisible();
+  if (await menuButton.isVisible()) {
+    await menuButton.click();
+    // The header's aria-controls names #mobile-navigation, which the drawer lacks, so find it by role.
+    const drawerNav = page.getByRole('dialog').getByRole('navigation', { name: 'Main navigation' });
+    await expect(drawerNav).toBeVisible();
+    return drawerNav;
+  }
+  return headerNav;
 }

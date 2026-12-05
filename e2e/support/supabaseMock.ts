@@ -18,8 +18,8 @@ import {
  * In-browser stand-in for the Supabase project the app talks to in `--mode test`
  * (.env.test points it at test-project.supabase.co). It answers Auth, PostgREST,
  * RPC, Edge Function and Storage calls from in-memory tables, so the smoke suite
- * needs no network and no secrets. Unknown calls get a 404 and are recorded in
- * `unhandled` to make a new dependency obvious in the failure output.
+ * needs no network and no secrets. Unknown tables, RPCs, functions and auth
+ * endpoints get a 404 and are recorded in `unhandled`, which fails the test.
  */
 
 type Json = Row | Row[] | string | number | boolean | null;
@@ -32,6 +32,28 @@ const CORS_HEADERS = {
   'access-control-allow-methods': 'GET, POST, PATCH, PUT, DELETE, OPTIONS',
   'access-control-expose-headers': 'content-range, x-request-id',
 };
+
+/**
+ * Tables the app reads or writes. Unknown names are reported as unhandled
+ * rather than answered with an empty list. Add a table here when the app gains one.
+ */
+const KNOWN_TABLES = new Set([
+  'accessibility_audits',
+  'demand_letters',
+  'issue_events',
+  'issues',
+  'notification_settings',
+  'pinned_audits',
+  'professional_resources',
+  'remediation_records',
+  'scan_page_results',
+  'scan_runs',
+  'site_pages',
+  'sites',
+  'subscriptions',
+  'user_profiles',
+  'violations',
+]);
 
 /** Query params PostgREST uses for shaping, not filtering. */
 const NON_FILTER_PARAMS = new Set(['select', 'order', 'limit', 'offset', 'on_conflict', 'columns']);
@@ -185,7 +207,7 @@ export class SupabaseMock {
 
     if (path.startsWith('/rest/v1/rpc/')) {
       const handler = this.rpcs.get(path.slice('/rest/v1/rpc/'.length));
-      return { status: 200, body: handler ? handler(body ?? {}, this) : null };
+      return handler ? { status: 200, body: handler(body ?? {}, this) } : null;
     }
 
     if (path.startsWith('/rest/v1/')) return this.rest(method, path.slice('/rest/v1/'.length), url, request);
@@ -217,7 +239,9 @@ export class SupabaseMock {
     return null;
   }
 
-  private rest(method: string, table: string, url: URL, request: Request): { status: number; body?: Json } {
+  private rest(method: string, table: string, url: URL, request: Request): { status: number; body?: Json } | null {
+    // Only tables the app is known to use; a typo or new table is reported as unhandled.
+    if (!KNOWN_TABLES.has(table)) return null;
     const rows = (this.tables[table] ?? []).filter((row) => matchesFilters(row, url.searchParams));
 
     if (method !== 'GET' && method !== 'HEAD') {

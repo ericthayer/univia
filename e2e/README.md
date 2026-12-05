@@ -23,11 +23,14 @@ third-party request is blocked. Nothing needs secrets or touches production.
 - Change an RPC or function: `supabase.onRpc(name, handler)`,
   `supabase.onFunction(name, handler)`.
 - Assert what the app sent: `supabase.callsTo('/functions/v1/analyze-document')`.
-- A call the mock doesn't know gets a 404 and is attached to the failed test as
-  `unmocked-supabase-calls`. Add a handler when a feature adds a new call.
+- A call the mock doesn't know (table not in `KNOWN_TABLES`, unregistered RPC
+  or function) gets a 404, is attached as `unmocked-supabase-calls`, and fails
+  the test. Add a handler when a feature adds a new call.
+- `openNavigation(page)` returns the header nav on desktop, or opens the Menu
+  drawer on phones.
 
-Every test fails on an uncaught page error, so a crash on any screen breaks
-the build. Specs end in `.e2e.ts` so Vitest never picks them up.
+Every test also fails on an uncaught page error, so a crash on any screen
+breaks the build. Specs end in `.e2e.ts` so Vitest never picks them up.
 
 The mock answers what the UI expects; it does not prove the Edge Functions or
 database work. Those keep their own tests under `supabase/`.
