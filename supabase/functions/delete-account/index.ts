@@ -1,0 +1,104 @@
+import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
+import { createClient } from 'npm:@supabase/supabase-js@2';
+import { authenticateRequest } from '../_shared/auth.ts';
+import { createRequestId, getAllowedOrigins, getCorsHeaders, jsonResponse } from '../_shared/http.ts';
+import { getSupabaseKey } from '../_shared/supabase-keys.ts';
+import { deleteStripeCustomer, removeUserFiles } from './cleanup.ts';
+import { type DeletionRefusal, deletionRefusal, isConfirmedRequest, REFUSAL_STATUS } from './decision.ts';
+
+// Permanently deletes the signed-in account. Spec: docs/specs/account-deletion/SPEC.md
+//
+// POST { confirm: "DELETE" }
+// 200 { deleted: true } | 4xx { error: <DeletionRefusal> } | 401 | 503 { error: 'unavailable' }
+//
+// Order matters, and each step stops the request on failure so a retry resumes:
+// Stripe customer, then Storage files, then the auth user (every user table
+// cascades from auth.users).
+
+const LETTER_BUCKET = 'demand-letters';
+
+Deno.serve(async (req: Request) => {
+  const requestId = createRequestId();
+  const allowedOrigins = getAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'));
+  const reply = (body: Record<string, unknown>, status: number) => jsonResponse(req, body, status, allowedOrigins, requestId);
+
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: getCorsHeaders(req, allowedOrigins, requestId) });
+  if (req.method !== 'POST') return reply({ error: 'method_not_allowed' }, 405);
+
+  const auth = await authenticateRequest(req);
+  if (!auth) return reply({ error: 'unauthorized' }, 401);
+
+  const refuse = (refusal: DeletionRefusal) => {
+    console.info({ event: 'delete_account_refused', requestId, refusal });
+    return reply({ error: refusal }, REFUSAL_STATUS[refusal]);
+  };
+
+  let body: unknown = null;
+  try {
+    body = await req.json();
+  } catch {
+    // Not JSON: refused below.
+  }
+  if (!isConfirmedRequest(body)) return refuse('bad_request');
+
+  const supabaseUrl = Deno.env.get('SUPABASE_URL');
+  const serviceKey = getSupabaseKey('SUPABASE_SECRET_KEYS');
+  if (!supabaseUrl || !serviceKey) {
+    console.error({ event: 'delete_account_configuration_error', requestId });
+    return reply({ error: 'unavailable' }, 503);
+  }
+
+  const admin = createClient(supabaseUrl, serviceKey, {
+    auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+  });
+  const userId = auth.user.id;
+  const fail = (step: string, code?: string) => {
+    console.error({ event: 'delete_account_failed', requestId, userId, step, code });
+    return reply({ error: 'unavailable' }, 503);
+  };
+
+  const [profileRead, customerRead, openRead] = await Promise.all([
+    admin.from('user_profiles').select('is_admin').eq('id', userId).maybeSingle(),
+    admin.from('billing_customers').select('stripe_customer_id').eq('user_id', userId).maybeSingle(),
+    admin.from('subscriptions').select('id').eq('user_id', userId)
+      .in('status', ['incomplete', 'trialing', 'active', 'past_due', 'unpaid', 'paused']).limit(1),
+  ]);
+  if (profileRead.error || customerRead.error || openRead.error) return fail('read_account');
+
+  const refusal = deletionRefusal({
+    isAnonymous: auth.user.is_anonymous === true,
+    isAdmin: profileRead.data?.is_admin === true,
+  });
+  if (refusal) return refuse(refusal);
+
+  // 1. Stripe: deleting the customer cancels its subscriptions immediately.
+  const customerId: string | null = customerRead.data?.stripe_customer_id ?? null;
+  let stripeCustomerDeleted = false;
+  if (customerId) {
+    const stripeKey = Deno.env.get('STRIPE_SECRET_KEY')?.trim();
+    if (!stripeKey) return fail('stripe_config');
+    const stripe = await deleteStripeCustomer(customerId, stripeKey);
+    if (!stripe.ok) return fail('stripe', stripe.code);
+    stripeCustomerDeleted = stripe.count > 0;
+  }
+
+  // 2. Storage: an auth user who still owns objects cannot be deleted.
+  const files = await removeUserFiles(admin.storage.from(LETTER_BUCKET), userId);
+  if (!files.ok) return fail('storage', files.code);
+
+  // 3. Auth: hard delete; every user table cascades from auth.users.
+  const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+  if (deleteError) return fail('auth', deleteError.code ?? deleteError.name);
+
+  // 4. Log (best effort: the account is already gone). Account id only, no email.
+  const { error: logError } = await admin.from('account_deletions').insert({
+    user_id: userId,
+    had_open_subscription: (openRead.data ?? []).length > 0,
+    stripe_customer_deleted: stripeCustomerDeleted,
+    files_removed: files.count,
+  });
+  if (logError) console.warn({ event: 'delete_account_log_failed', requestId, userId, code: logError.code });
+
+  console.info({ event: 'delete_account_done', requestId, userId, filesRemoved: files.count, stripeCustomerDeleted });
+  return reply({ deleted: true }, 200);
+});

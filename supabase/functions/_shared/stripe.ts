@@ -37,7 +37,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export async function stripeRequest(
-  method: 'GET' | 'POST',
+  method: 'GET' | 'POST' | 'DELETE',
   path: string,
   secretKey: string,
   { params = {}, idempotencyKey, fetchImpl = fetch }: StripeRequestOptions = {},
