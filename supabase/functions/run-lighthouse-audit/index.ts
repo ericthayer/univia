@@ -19,6 +19,7 @@ import {
 } from './audit-result.ts';
 import { resolveAuditCaller } from './audit-caller.ts';
 import { parseLighthouseResult } from './lighthouse-result.ts';
+import { reportEdgeError, withErrorReporting } from '../_shared/error-reporting.ts';
 
 const UPSTREAM_TIMEOUT_MS = 90_000;
 const MAX_PAGESPEED_RESPONSE_BYTES = 5 * 1024 * 1024;
@@ -280,7 +281,7 @@ async function runSingleAudit(
   };
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withErrorReporting('run-lighthouse-audit', async (req: Request) => {
   const requestId = createRequestId();
   const allowedOrigins = getAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'));
   const responseHeaders = {
@@ -467,6 +468,7 @@ Deno.serve(async (req: Request) => {
       errorCode,
       status,
     });
+    if (status === 500) reportEdgeError('run-lighthouse-audit', error, { requestId });
     return new Response(
       JSON.stringify({
         error: status === 504
@@ -482,4 +484,4 @@ Deno.serve(async (req: Request) => {
       }
     );
   }
-});
+}));

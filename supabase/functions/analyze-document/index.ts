@@ -14,6 +14,7 @@ import {
   isAllowedOrigin,
   jsonResponse,
 } from '../_shared/http.ts';
+import { reportEdgeError, withErrorReporting } from '../_shared/error-reporting.ts';
 
 class InvalidGeminiResponseError extends Error {
   constructor() {
@@ -696,7 +697,7 @@ function analyzeDocumentWithRegex(text: string, fileName: string): DocumentAnaly
   };
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withErrorReporting('analyze-document', async (req: Request) => {
   const requestId = createRequestId();
   const allowedOrigins = getAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'));
   const responseHeaders = {
@@ -974,6 +975,7 @@ Deno.serve(async (req: Request) => {
     console.error('Analysis request failed', {
       errorType: error instanceof Error ? error.name : 'UnknownError',
     });
+    reportEdgeError('analyze-document', error, { requestId, withholdMessage: true });
     return new Response(
       JSON.stringify({
         error: 'Unable to analyze document',
@@ -984,4 +986,4 @@ Deno.serve(async (req: Request) => {
       }
     );
   }
-});
+}));

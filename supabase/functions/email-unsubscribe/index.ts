@@ -3,6 +3,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createRequestId, getAllowedOrigins, getCorsHeaders, jsonResponse } from '../_shared/http.ts';
 import { getSupabaseKey } from '../_shared/supabase-keys.ts';
 import { readToken } from './token.ts';
+import { withErrorReporting } from '../_shared/error-reporting.ts';
 
 // Turns off scan alerts for the account that owns the token. POST only:
 // mail clients send RFC 8058 one-click POSTs straight here, and the app's
@@ -10,7 +11,7 @@ import { readToken } from './token.ts';
 // nothing, so link scanners cannot unsubscribe anyone. Answers the same for
 // known and unknown tokens.
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withErrorReporting('email-unsubscribe', async (req: Request) => {
   const requestId = createRequestId();
   const allowedOrigins = getAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'));
 
@@ -38,4 +39,4 @@ Deno.serve(async (req: Request) => {
 
   console.info({ event: 'unsubscribed', requestId });
   return jsonResponse(req, { unsubscribed: true }, 200, allowedOrigins, requestId);
-});
+}));

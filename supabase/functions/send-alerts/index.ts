@@ -6,6 +6,7 @@ import { isAuthorizedWorkerCall } from '../scan-worker/worker-auth.ts';
 import { buildAlertEmail, parseAlertPayload } from './alert-email.ts';
 import { buildProgramEmail, isProgramPayload, parseProgramPayload } from './program-email.ts';
 import { sendWithResend } from './resend.ts';
+import { withErrorReporting } from '../_shared/error-reporting.ts';
 
 // Called every minute by pg_cron (public.kick_email_worker) while alert
 // emails wait in public.email_outbox. Free-plan emails (Education, Nonprofit &
@@ -21,7 +22,7 @@ function json(body: Record<string, unknown>, status: number, requestId: string):
   });
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withErrorReporting('send-alerts', async (req: Request) => {
   const requestId = createRequestId();
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405, requestId);
 
@@ -110,4 +111,4 @@ Deno.serve(async (req: Request) => {
 
   console.info({ event: 'send_alerts_done', requestId, sent, failed });
   return json({ sent, failed }, 200, requestId);
-});
+}));

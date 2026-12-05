@@ -3,13 +3,14 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createRequestId, getAllowedOrigins, getCorsHeaders, jsonResponse } from '../_shared/http.ts';
 import { getSupabaseKey } from '../_shared/supabase-keys.ts';
 import { parseConfirmResult, readProgramToken } from './token.ts';
+import { withErrorReporting } from '../_shared/error-reporting.ts';
 
 // Confirms a school email for the free Education plan. The app's
 // /programs/verify page posts the token from the email after the person
 // presses Confirm, so link scanners in mail clients cannot use it. No sign-in:
 // the token proves control of the address and names the application.
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withErrorReporting('program-verify', async (req: Request) => {
   const requestId = createRequestId();
   const allowedOrigins = getAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'));
 
@@ -38,4 +39,4 @@ Deno.serve(async (req: Request) => {
   const result = parseConfirmResult(data);
   console.info({ event: 'program_verify', requestId, result });
   return jsonResponse(req, { result }, 200, allowedOrigins, requestId);
-});
+}));

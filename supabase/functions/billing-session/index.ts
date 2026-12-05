@@ -15,6 +15,7 @@ import {
   returnBase,
 } from './decision.ts';
 import { createCheckoutSession, createCustomer, createPortalSession, expireOpenCheckouts, findMonitorPrice } from './stripe-calls.ts';
+import { withErrorReporting } from '../_shared/error-reporting.ts';
 
 // Sends a signed-in account to Stripe: Checkout to buy Monitor, or the Customer
 // Portal to manage it. It returns a Stripe URL and changes no access; only the
@@ -23,7 +24,7 @@ import { createCheckoutSession, createCustomer, createPortalSession, expireOpenC
 // POST { action: 'checkout', interval?: 'month' | 'year' } or { action: 'portal' }
 // 200 { url } | 4xx { error: <BillingRefusal> } | 503 { error: 'unavailable' }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withErrorReporting('billing-session', async (req: Request) => {
   const requestId = createRequestId();
   const allowedOrigins = getAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'));
   const reply = (body: Record<string, unknown>, status: number) => jsonResponse(req, body, status, allowedOrigins, requestId);
@@ -115,7 +116,7 @@ Deno.serve(async (req: Request) => {
 
   console.info({ event: 'billing_session_created', requestId, action: 'checkout', interval: request.interval });
   return reply({ url: checkout.value }, 200);
-});
+}));
 
 /**
  * Creates the Stripe customer and records it. If a parallel request (or the

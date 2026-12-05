@@ -8,6 +8,7 @@ import {
   isAllowedOrigin,
   jsonResponse,
 } from '../_shared/http.ts';
+import { withErrorReporting } from '../_shared/error-reporting.ts';
 
 const MAX_CONTENT_LENGTH = 50_000;
 const MAX_OUTPUT_TOKENS = 4_096;
@@ -26,7 +27,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withErrorReporting('generate-accessibility-analysis', async (req: Request) => {
   const requestId = createRequestId();
   const allowedOrigins = getAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'));
 
@@ -91,4 +92,4 @@ Deno.serve(async (req: Request) => {
   } catch {
     return jsonResponse(req, { error: 'Analysis service unavailable' }, 502, allowedOrigins, requestId);
   }
-});
+}));
