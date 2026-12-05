@@ -23,6 +23,13 @@ const LONG_TOKEN_PATTERN = /\b[A-Za-z0-9_-]{32,}\b/g;
 const QUERY_SECRET_PATTERN =
   /([?&#](?:token|access_token|refresh_token|code|key|apikey|email|t)=)[^&#\s]*/gi;
 const URL_PATTERN = /\bhttps?:\/\/[^\s"'<>)]+/gi;
+const FILE_NAME_PATTERN = /[^\s/\\"'<>=:]+\.(?:pdf|docx?|rtf|odt|txt|png|jpe?g|heic|tiff?)\b/gi;
+// Supabase Storage paths: keep the bucket, drop the object path (it holds user ids and uploaded file names).
+const STORAGE_OBJECT_PATH =
+  /(\/storage\/v1\/object\/(?:upload\/)?(?:sign\/|public\/|authenticated\/|info\/)?[^/]+)\/.+$/;
+// CSS attribute selectors in UI breadcrumbs, e.g. [aria-label="View Jane Doe letter.pdf"].
+const ATTRIBUTE_SELECTOR_PATTERN = /\[([\w:-]+)(?:[~|^$*]?=(?:"[^"]*"|'[^']*'|[^\]]*))?\]/g;
+const REQUEST_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const UUID_SEGMENT = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TOKEN_SEGMENT = /^[A-Za-z0-9_-]{20,}$/;
@@ -51,16 +58,26 @@ export const STRICT_DATA_COLLECTION = {
 const SENSITIVE_KEY =
   /^(?:e-?mail|.*_email|password|passwd|.*token|.*secret|authorization|cookie|set-cookie|api_?key|apikey|full_?name|first_?name|last_?name|phone|address|content|body|text|document|letter|.*_text|file_?name|data_url|base64)$/i;
 
+const SENSITIVE_KEY_NAMES =
+  'e-?mail|\\w*_email|password|passwd|\\w*token|\\w*secret|authorization|cookie|api_?key|apikey|full_?name|first_?name|last_?name|phone|address|content|body|text|document|letter|\\w*_text|file_?name|data_url|base64';
+// `key: value` / `"key":"value"` pairs inside serialized objects (console logs format objects into text).
+const KEY_VALUE_PATTERN = new RegExp(
+  `(["']?)\\b(${SENSITIVE_KEY_NAMES})\\1(\\s*[:=]\\s*)("(?:[^"\\\\]|\\\\.)*"|'(?:[^'\\\\]|\\\\.)*'|\\[[^\\]]*\\]|[^,}\\]\\s]+)`,
+  'gi',
+);
+
 /** Replaces emails, tokens, keys and phone numbers inside free text, then truncates it. */
 export function scrubText(value: string): string {
   const scrubbed = value
     .replace(URL_PATTERN, (url) => scrubUrl(url))
+    .replace(KEY_VALUE_PATTERN, `$1$2$1$3"${FILTERED}"`)
     .replace(JWT_PATTERN, '[token]')
     .replace(BEARER_PATTERN, 'Bearer [token]')
     .replace(SECRET_KEY_PATTERN, '[key]')
     .replace(EMAIL_PATTERN, '[email]')
     .replace(QUERY_SECRET_PATTERN, '$1[token]')
     .replace(PHONE_PATTERN, '[phone]')
+    .replace(FILE_NAME_PATTERN, '[file]')
     // 32-char lowercase hex is a Sentry trace/event id; keep it so events link to traces.
     .replace(LONG_TOKEN_PATTERN, (match) => (/^[0-9a-f]{32}$/.test(match) ? match : '[token]'));
 
@@ -78,7 +95,7 @@ export function scrubUrl(value: string): string {
   const base = cut === -1 ? value : value.slice(0, cut);
   const originMatch = base.match(/^[a-z][a-z0-9+.-]*:\/\/[^/]*/i);
   const origin = originMatch ? originMatch[0] : '';
-  const path = base.slice(origin.length);
+  const path = base.slice(origin.length).replace(STORAGE_OBJECT_PATH, '$1/:path');
 
   const scrubbedPath = path
     .split('/')
@@ -156,7 +173,12 @@ function scrubData(data: Record<string, unknown>): Record<string, unknown> {
 
 export function scrubBreadcrumb<T extends ScrubbableBreadcrumb>(breadcrumb: T): T {
   const next = { ...breadcrumb };
-  if (typeof next.message === 'string') next.message = scrubText(next.message);
+  if (typeof next.message === 'string') {
+    // UI breadcrumbs describe the element as a selector; attribute values (aria-label, title, alt)
+    // can carry user data such as uploaded file names, so keep only the attribute names.
+    const isUi = typeof next.category === 'string' && next.category.startsWith('ui.');
+    next.message = scrubText(isUi ? next.message.replace(ATTRIBUTE_SELECTOR_PATTERN, '[$1]') : next.message);
+  }
   if (next.data) {
     // Console breadcrumbs carry the raw console arguments; their text is already in `message`.
     const rest = { ...next.data };
@@ -164,6 +186,17 @@ export function scrubBreadcrumb<T extends ScrubbableBreadcrumb>(breadcrumb: T): 
     next.data = scrubData(rest);
   }
   return next;
+}
+
+/** Like scrubValue, but keeps generated request ids so they still match X-Request-ID and function logs. */
+function scrubTags(tags: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(tags)) {
+    result[key] = key === 'request_id' && typeof value === 'string' && REQUEST_ID_PATTERN.test(value)
+      ? value
+      : scrubValue(value, 1);
+  }
+  return result;
 }
 
 /** Scrubs an error or transaction event in place-safe fashion and returns the copy. */
@@ -206,7 +239,7 @@ export function scrubEvent<T extends ScrubbableEvent>(event: T): T {
   if (next.breadcrumbs) next.breadcrumbs = next.breadcrumbs.map(scrubBreadcrumb);
   if (next.extra) next.extra = scrubValue(next.extra) as Record<string, unknown>;
   if (next.contexts) next.contexts = scrubValue(next.contexts) as Record<string, unknown>;
-  if (next.tags) next.tags = scrubValue(next.tags) as Record<string, unknown>;
+  if (next.tags) next.tags = scrubTags(next.tags);
 
   if (next.spans) {
     next.spans = next.spans.map((span) => ({

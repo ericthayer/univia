@@ -151,3 +151,48 @@ describe('scrubSpan', () => {
     expect(scrubText('trace 31c7a05982b14c9d881ebfd449f9877d')).toBe('trace 31c7a05982b14c9d881ebfd449f9877d');
   });
 });
+
+describe('review fixes', () => {
+  it('strips attribute values from UI breadcrumbs (aria-label can hold file names)', () => {
+    expect(
+      scrubBreadcrumb({
+        category: 'ui.click',
+        message: 'body > LetterCard > button.MuiButton[aria-label="View Jane Doe demand letter.pdf"]',
+      }).message,
+    ).toBe('body > LetterCard > button.MuiButton[aria-label]');
+  });
+
+  it('drops Supabase Storage object paths after the bucket', () => {
+    expect(
+      scrubUrl(
+        'https://x.supabase.co/storage/v1/object/sign/demand-letters/3f1c2b7e-1d2a-4c3b-9e8f-0123456789ab/abc/Jane_Doe.pdf?token=t',
+      ),
+    ).toBe('https://x.supabase.co/storage/v1/object/sign/demand-letters/:path');
+    expect(scrubUrl('https://x.supabase.co/storage/v1/object/demand-letters/u/l/Jane_Doe.pdf')).toBe(
+      'https://x.supabase.co/storage/v1/object/demand-letters/:path',
+    );
+    expect(scrubText('upload of Jane_Doe.pdf failed')).toBe('upload of [file] failed');
+  });
+
+  it('redacts sensitive keys inside serialized objects in log text', () => {
+    const browser = scrubText('Save failed {"content":"Dear Jane Doe, you are hereby","full_name":"Jane Doe","code":"42"}');
+    expect(browser).not.toContain('Jane');
+    expect(browser).toContain('"code":"42"');
+
+    const deno = scrubText('{ event: "letter_failed", full_name: "Jane Doe", content: \'Dear Jane\', requestId: "r1" }');
+    expect(deno).not.toContain('Jane');
+    expect(deno).toContain('event: "letter_failed"');
+    expect(deno).toContain('requestId: "r1"');
+
+    expect(
+      scrubLog({ level: 'error', message: 'x {"letter_text":"Dear Jane"}', attributes: {} }).message,
+    ).not.toContain('Jane');
+  });
+
+  it('keeps generated request ids in the request_id tag only', () => {
+    const id = '3f1c2b7e-1d2a-4c3b-9e8f-0123456789ab';
+    const event = scrubEvent({ tags: { request_id: id, other: id }, message: `failed ${id}` });
+    expect(event.tags).toEqual({ request_id: id, other: '[token]' });
+    expect(event.message).toBe('failed [token]');
+  });
+});
