@@ -55,27 +55,47 @@ function ensureInit(): boolean {
     return false;
   }
 
-  Sentry.init({
-    dsn,
-    defaultIntegrations: false,
-    dataCollection: STRICT_DATA_COLLECTION,
-    environment: Deno.env.get('SENTRY_ENVIRONMENT')?.trim() || 'production',
-    integrations: [Sentry.consoleLoggingIntegration({ levels: ['warn', 'error'] })],
-    beforeSend: (event) => scrubEvent(event as unknown as ScrubbableEvent) as unknown as typeof event,
-    beforeSendLog: (log) => scrubLog(log as unknown as ScrubbableLog) as unknown as typeof log,
-  });
-  const region = Deno.env.get('SB_REGION');
-  if (region) Sentry.setTag('region', region);
-  initialized = true;
-  return true;
+  try {
+    Sentry.init({
+      dsn,
+      defaultIntegrations: false,
+      dataCollection: STRICT_DATA_COLLECTION,
+      // Client reports start an interval and call Deno.unrefTimer on it, which throws
+      // "expected f64" in the Supabase Edge Runtime (1.79, Deno 2.1 compat).
+      sendClientReports: false,
+      environment: Deno.env.get('SENTRY_ENVIRONMENT')?.trim() || 'production',
+      integrations: [Sentry.consoleLoggingIntegration({ levels: ['warn', 'error'] })],
+      beforeSend: (event) => scrubEvent(event as unknown as ScrubbableEvent) as unknown as typeof event,
+      beforeSendLog: (log) => scrubLog(log as unknown as ScrubbableLog) as unknown as typeof log,
+    });
+    const region = Deno.env.get('SB_REGION');
+    if (region) Sentry.setTag('region', region);
+    initialized = true;
+  } catch (error) {
+    // Reporting must never take a function down. Stay off for this instance.
+    initialized = false;
+    console.warn({ event: 'sentry_init_failed', errorType: error instanceof Error ? error.name : 'UnknownError' });
+  }
+  return initialized;
+}
+
+/** Runs a Sentry call; a failure inside the SDK is swallowed so the response is unaffected. */
+function safely(action: () => void): void {
+  try {
+    action();
+  } catch {
+    // Ignore: losing one report is better than failing the request.
+  }
 }
 
 /** Sends buffered events and logs after the response, without delaying it. */
 function flushInBackground(): void {
-  const flushing = Sentry.flush(2000);
-  if (typeof EdgeRuntime !== 'undefined' && typeof EdgeRuntime?.waitUntil === 'function') {
-    EdgeRuntime.waitUntil(flushing);
-  }
+  safely(() => {
+    const flushing = Sentry.flush(2000).catch(() => false);
+    if (typeof EdgeRuntime !== 'undefined' && typeof EdgeRuntime?.waitUntil === 'function') {
+      EdgeRuntime.waitUntil(flushing);
+    }
+  });
 }
 
 function rememberReported(requestId: string): void {
@@ -89,13 +109,14 @@ function rememberReported(requestId: string): void {
 /** Reports a handled error with its stack. Use in a function's top-level catch. */
 export function reportEdgeError(functionName: string, error: unknown, context: EdgeReportContext = {}): void {
   if (!ensureInit()) return;
-  Sentry.withScope((scope) => {
+  safely(() => Sentry.withScope((scope) => {
     scope.setTag('function', functionName);
     if (context.requestId) scope.setTag('request_id', context.requestId);
     if (context.tags) scope.setTags(context.tags);
     Sentry.captureException(context.withholdMessage ? withoutMessage(error) : error);
-  });
-  if (context.requestId) rememberReported(context.requestId);
+    // Only once the capture went through, so a failed capture still gets the 5xx catch-all.
+    if (context.requestId) rememberReported(context.requestId);
+  }));
 }
 
 /**
@@ -110,23 +131,23 @@ export function withErrorReporting(functionName: string, handler: Handler): Hand
       if (active && response.status >= 500) {
         const requestId = response.headers.get('X-Request-ID') ?? undefined;
         if (!requestId || !reportedRequestIds.delete(requestId)) {
-          Sentry.withScope((scope) => {
+          safely(() => Sentry.withScope((scope) => {
             scope.setTag('function', functionName);
             scope.setTag('status', String(response.status));
             if (requestId) scope.setTag('request_id', requestId);
             scope.setFingerprint([functionName, String(response.status)]);
             Sentry.captureMessage(`${functionName} responded ${response.status}`, 'error');
-          });
+          }));
         }
       }
       return response;
     } catch (error) {
       if (active) {
-        Sentry.withScope((scope) => {
+        safely(() => Sentry.withScope((scope) => {
           scope.setTag('function', functionName);
           scope.setTag('mechanism', 'unhandled');
           Sentry.captureException(error);
-        });
+        }));
       }
       throw error;
     } finally {
