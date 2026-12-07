@@ -5,6 +5,7 @@ import { createRequestId, getAllowedOrigins, getCorsHeaders, jsonResponse } from
 import { getSupabaseKey } from '../_shared/supabase-keys.ts';
 import { deleteStripeCustomer, removeUserFiles } from './cleanup.ts';
 import { type DeletionRefusal, deletionRefusal, isConfirmedRequest, REFUSAL_STATUS } from './decision.ts';
+import { withErrorReporting } from '../_shared/error-reporting.ts';
 
 // Permanently deletes the signed-in account. Spec: docs/specs/account-deletion/SPEC.md
 //
@@ -17,7 +18,7 @@ import { type DeletionRefusal, deletionRefusal, isConfirmedRequest, REFUSAL_STAT
 
 const LETTER_BUCKET = 'demand-letters';
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withErrorReporting('delete-account', async (req: Request) => {
   const requestId = createRequestId();
   const allowedOrigins = getAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'));
   const reply = (body: Record<string, unknown>, status: number) => jsonResponse(req, body, status, allowedOrigins, requestId);
@@ -116,4 +117,4 @@ Deno.serve(async (req: Request) => {
 
   console.info({ event: 'delete_account_done', requestId, userId, filesRemoved: files.count, stripeCustomerDeleted });
   return reply({ deleted: true }, 200);
-});
+}));
