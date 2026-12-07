@@ -14,7 +14,10 @@ import Icon from '../components/ui/Icon';
 import { ArrowButton } from '../components/ui/ArrowButton/ArrowButton';
 import { ScanAlertsCard } from '../components/monitor/ScanAlertsCard/ScanAlertsCard';
 import { SubscriptionPanel } from '../components/billing/SubscriptionPanel/SubscriptionPanel';
+import { DeleteAccountDialog } from '../components/account/DeleteAccountDialog/DeleteAccountDialog';
 import { useMySubscription } from '../hooks/useMySubscription';
+import { subscriptionGrantsAccess } from '../services/billing.service';
+import { clearDeletedSession } from '../services/account.service';
 import { BezelCard } from '../components/ui/BezelCard/BezelCard';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../components/ui/PageHeader/PageHeader';
@@ -70,6 +73,7 @@ export default function AccountSettings() {
   const [passwordSuccess, setPasswordSuccess] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [auditUsage, setAuditUsage] = useState<AuditUsage | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [searchParams] = useSearchParams();
   // Stripe Checkout returns here with ?checkout=success; the webhook grants Monitor.
   const [confirmCheckout] = useState(() => searchParams.get('checkout') === 'success');
@@ -151,6 +155,12 @@ export default function AccountSettings() {
     } finally {
       setPasswordSaving(false);
     }
+  };
+
+  // The account is already gone server-side: clear this browser's session and leave.
+  const finishDeletion = async () => {
+    await clearDeletedSession();
+    navigate('/', { replace: true });
   };
 
   if (!profile) return null;
@@ -394,11 +404,24 @@ export default function AccountSettings() {
           Once you delete your account, there is no going back. This action cannot be undone.
         </Typography>
         <Box sx={{ mt: 2.5 }}>
-          <Button variant="contained" color="error" sx={{ borderRadius: controlRadius, minHeight: 48, px: 3 }}>
+          <Button
+            variant="contained"
+            color="error"
+            onClick={() => setDeleteOpen(true)}
+            aria-haspopup="dialog"
+            sx={{ borderRadius: controlRadius, minHeight: 48, px: 3 }}
+          >
             Delete Account
           </Button>
         </Box>
       </BezelCard>
+
+      <DeleteAccountDialog
+        open={deleteOpen}
+        subscription={subscriptionGrantsAccess(subscription) ? 'active' : loadError ? 'unknown' : 'none'}
+        onClose={() => setDeleteOpen(false)}
+        onDeleted={() => void finishDeletion()}
+      />
     </PageCanvas>
   );
 }
