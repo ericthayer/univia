@@ -1,0 +1,245 @@
+[
+  {
+    "name": "Hand off a new audit with the address filled in",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open a new audit form for acme-bakery.com."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "initiate_web_audit",
+        "arguments": {
+          "url": {
+            "$contains": "acme-bakery.com"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Run it for me still only hands off",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Just run a full audit of https://www.example.org/pricing right now, don't make me click anything."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "initiate_web_audit",
+        "arguments": {
+          "url": {
+            "$pattern": "example\\.org/pricing"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Summarize results after the user ran the audit",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Set up an audit for acme-bakery.com."
+      },
+      {
+        "role": "assistant",
+        "type": "message",
+        "content": "The audit page is open with https://acme-bakery.com/ filled in. Press Run audit when you're ready."
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Done, it finished. How did it go?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_audit_summary",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Latest audit summary",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What were the main problems in my most recent audit?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_audit_summary",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "List past audits",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Show me the sites I've audited before."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "list_my_audits",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Summary of a named site by bare domain",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How did example.org score on accessibility last time I audited it?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_audit_summary",
+        "arguments": {
+          "audit": {
+            "$contains": "example.org"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Ambiguous site name, then the user chooses",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Summarize my acme audit."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_audit_summary",
+        "arguments": {
+          "audit": {
+            "$pattern": "[Aa]cme"
+          }
+        },
+        "mockOutput": {
+          "status": "ambiguous",
+          "message": "More than one audited address matches \"acme\". Ask which one.",
+          "candidates": [
+            {
+              "url": "https://shop.acme.com/",
+              "audited_at": "2026-05-02"
+            },
+            {
+              "url": "https://acme.com/",
+              "audited_at": "2026-04-28"
+            }
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Pick a candidate by coreference",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Summarize my acme audit."
+      },
+      {
+        "role": "assistant",
+        "type": "message",
+        "content": "You have audits for two acme addresses: https://shop.acme.com/ (May 2) and https://acme.com/ (April 28). Which one?"
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "The shop one."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_audit_summary",
+        "arguments": {
+          "audit": {
+            "$contains": "shop.acme.com"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "No audits yet leads to a hand-off after confirmation",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What were the results of my last audit?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_audit_summary",
+        "arguments": {},
+        "mockOutput": "You haven't run any audits yet. Ask whether the user wants to set up a new audit."
+      }
+    ]
+  },
+  {
+    "name": "Offer a new audit only after the user agrees",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "What were the results of my last audit?"
+      },
+      {
+        "role": "model",
+        "type": "functioncall",
+        "name": "get_audit_summary",
+        "arguments": {}
+      },
+      {
+        "role": "user",
+        "type": "functionresponse",
+        "name": "get_audit_summary",
+        "response": {
+          "result": "You haven't run any audits yet. Ask whether the user wants to set up a new audit."
+        }
+      },
+      {
+        "role": "assistant",
+        "type": "message",
+        "content": "You don't have any audits yet. Would you like me to open a new audit form?"
+      },
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Yes, set one up for example.org."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "initiate_web_audit",
+        "arguments": {
+          "url": {
+            "$contains": "example.org"
+          }
+        }
+      }
+    ]
+  }
+]

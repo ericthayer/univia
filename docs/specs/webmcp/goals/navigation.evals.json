@@ -1,0 +1,202 @@
+[
+  {
+    "name": "Open the compliance checklist",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open the compliance checklist page so I can review the items."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "navigate_to_page",
+        "arguments": {
+          "destination": "checklist"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Go to pricing",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How much does Univia cost? Show me the plans."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "navigate_to_page",
+        "arguments": {
+          "destination": "pricing"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Open letters for a demand letter",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open the Analyze Letter page so I can upload my ADA demand letter."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "initiate_letter_analysis",
+        "arguments": {}
+        }
+    ]
+  },
+  {
+    "name": "Gated Monitor destination",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open Monitor so I can see how my site is doing."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "navigate_to_page",
+        "arguments": {
+          "destination": "monitor"
+        }
+      }
+    ]
+  },
+  {
+    "name": "Gated Monitor without access falls back to sign-in",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open my Monitor compliance record."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "navigate_to_page",
+        "arguments": {
+          "destination": "monitor_record"
+        },
+        "mockOutput": "Compliance Record needs a Univia account with Monitor. Ask the user to sign in (navigate to sign_in), or navigate to pricing to compare plans."
+      }
+    ]
+  },
+  {
+    "name": "Orient on the current page",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Where am I, and what can I do here?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_page_context",
+        "arguments": {}
+      }
+    ]
+  },
+  {
+    "name": "Ambiguous report checks context first",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Open my report."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "get_page_context",
+        "arguments": {},
+        "mockOutput": {
+          "path": "/",
+          "title": "Dashboard",
+          "actions": [
+            "See an overview of recent audits and letters",
+            "Start an audit or a letter analysis"
+          ],
+          "available_destinations": [
+            "dashboard",
+            "audit",
+            "letters",
+            "analyze_report",
+            "checklist",
+            "action_plan",
+            "settings",
+            "resources",
+            "help",
+            "pricing",
+            "programs"
+          ]
+        }
+      }
+    ]
+  },
+  {
+    "name": "Ambiguous statement without Monitor searches help",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How do I write an accessibility statement?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "search_help",
+        "arguments": {
+          "query": {
+            "$contains": "statement"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Search help for a topic",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "How do I fix color contrast issues?"
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "search_help",
+        "arguments": {
+          "query": {
+            "$pattern": "[Cc]olor [Cc]ontrast"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "Help with no topic opens the Help Center",
+    "messages": [
+      {
+        "role": "user",
+        "type": "message",
+        "content": "Take me to the Help Center."
+      }
+    ],
+    "expectedCall": [
+      {
+        "functionName": "navigate_to_page",
+        "arguments": {
+          "destination": "help"
+        }
+      }
+    ]
+  }
+]

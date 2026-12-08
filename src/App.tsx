@@ -7,6 +7,7 @@ import { AuthProvider } from './contexts/AuthContext';
 import { AdminRoute, ProtectedRoute, RegisteredRoute } from './components/auth/RouteGuards';
 import { RouteErrorBoundary } from './components/ui/RouteErrorBoundary/RouteErrorBoundary';
 import { LocationErrorBoundary } from './components/ui/RouteErrorBoundary/LocationErrorBoundary';
+import { WebMCPTools } from './webmcp/WebMCPTools';
 
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const AccessibilityAudit = lazy(() => import('./pages/AccessibilityAudit'));
@@ -64,6 +65,8 @@ function App() {
           v7_relativeSplatPath: true
         }}
       >
+        {/* Registers in-browser AI agent tools; renders nothing and no-ops without WebMCP. */}
+        <WebMCPTools />
         {/* Last-resort boundary for the standalone auth routes and the shell itself. */}
         <RouteErrorBoundary>
           <Suspense fallback={<PageLoader />}>
