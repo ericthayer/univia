@@ -460,7 +460,7 @@ export default function InlineDocumentUpload({ onUploadComplete, showNextSteps =
         <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
             <Icon name={modelPreference === 'flash' ? 'flash_on' : 'workspace_premium'} style={{ fontSize: 14 }} />
-            {modelPreference === 'flash' ? 'Flash' : 'Pro'}
+            {modelPreference === 'flash' ? 'Fast' : 'Pro'}
           </Typography>
           <Typography variant="caption" color="text.secondary">•</Typography>
           <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -517,7 +517,7 @@ export default function InlineDocumentUpload({ onUploadComplete, showNextSteps =
                 <Tooltip title="Faster analysis, good for most documents">
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                     <Icon name="flash_on" style={{ fontSize: 18 }} />
-                    <span>Fast (Flash)</span>
+                    <span>Fast</span>
                   </Box>
                 </Tooltip>
               </ToggleButton>

@@ -1,5 +1,5 @@
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
-import { GoogleGenerativeAI } from 'npm:@google/generative-ai@0.21.0';
+import { GoogleGenAI, ThinkingLevel } from 'npm:@google/genai@3.6.1';
 import { authenticateRequest } from '../_shared/auth.ts';
 import {
   createRequestId,
@@ -11,7 +11,8 @@ import {
 import { withErrorReporting } from '../_shared/error-reporting.ts';
 
 const MAX_CONTENT_LENGTH = 50_000;
-const MAX_OUTPUT_TOKENS = 4_096;
+// Gemini 4 counts thinking tokens against maxOutputTokens, so leave headroom above the answer (hydrogen caps at 65,536).
+const MAX_OUTPUT_TOKENS = 32_768;
 const UPSTREAM_TIMEOUT_MS = 90_000;
 const analysisPrompt = `You are an expert web accessibility auditor. Analyze the user's audit report or accessibility observations and provide concise, actionable remediation guidance.
 
@@ -68,21 +69,24 @@ Deno.serve(withErrorReporting('generate-accessibility-analysis', async (req: Req
       return jsonResponse(req, { error: 'Analysis service unavailable' }, 503, allowedOrigins, requestId);
     }
 
-    const model = new GoogleGenerativeAI(apiKey).getGenerativeModel({
-      model: 'gemini-3-flash-preview',
-      generationConfig: {
-        temperature: 0.2,
-        topP: 0.9,
-        maxOutputTokens: MAX_OUTPUT_TOKENS,
-      },
-    });
-
-    const upstreamRequest = model.generateContent(`${analysisPrompt}\n\nUser report:\n${content}`);
-    const timeout = new Promise<never>((_, reject) => {
-      setTimeout(() => reject(new Error('upstream_timeout')), UPSTREAM_TIMEOUT_MS);
-    });
-    const result = await Promise.race([upstreamRequest, timeout]);
-    const analysis = (await result.response).text();
+    const ai = new GoogleGenAI({ apiKey });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), UPSTREAM_TIMEOUT_MS);
+    let analysis: string;
+    try {
+      const response = await ai.models.generateContent({
+        model: 'gemini-4-hydrogen',
+        contents: `${analysisPrompt}\n\nUser report:\n${content}`,
+        config: {
+          abortSignal: controller.signal,
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
+        },
+      });
+      analysis = response.text ?? '';
+    } finally {
+      clearTimeout(timeoutId);
+    }
 
     if (!analysis.trim() || analysis.length > 50_000) {
       return jsonResponse(req, { error: 'Analysis service unavailable' }, 502, allowedOrigins, requestId);
