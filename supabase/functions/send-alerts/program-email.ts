@@ -68,7 +68,7 @@ export function parseProgramPayload(value: unknown): ProgramPayload | null {
   };
 }
 
-interface Content {
+export interface Content {
   subject: string;
   paragraphs: string[];
   action: { label: string; url: string } | null;
@@ -140,8 +140,11 @@ function content(payload: ProgramPayload, appUrl: string): Content {
 }
 
 export function buildProgramEmail(payload: ProgramPayload, appUrl: string): ProgramEmail {
-  const { subject, paragraphs, action, footer } = content(payload, appUrl);
+  return renderSimpleEmail(content(payload, appUrl));
+}
 
+/** A one-card email: heading, paragraphs, optional button, small footer. Shared with account-email.ts. */
+export function renderSimpleEmail({ subject, paragraphs, action, footer }: Content): ProgramEmail {
   const text = [
     ...paragraphs.flatMap((paragraph) => [paragraph, '']),
     ...(action ? [`${action.label}: ${action.url}`, ''] : []),
