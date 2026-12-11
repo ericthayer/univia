@@ -1,4 +1,5 @@
 import { test as base, expect, type Locator, type Page } from '@playwright/test';
+import { installCsp } from './csp';
 import { SupabaseMock } from './supabaseMock';
 import { USER_EMAIL, USER_PASSWORD } from './fixtures';
 
@@ -12,8 +13,9 @@ function isLocal(url: URL): boolean {
 
 /**
  * Every spec gets a fresh mocked backend (auto fixture, even when a test only
- * asks for `page`), no third-party network, and fails on an uncaught page error
- * or an unmocked Supabase call.
+ * asks for `page`), no third-party network, and the production
+ * Content-Security-Policy-Report-Only header from netlify.toml. It fails on an
+ * uncaught page error, an unmocked Supabase call or a CSP violation.
  */
 export const test = base.extend<SmokeFixtures>({
   supabase: [async ({ page }, provide, testInfo) => {
@@ -26,6 +28,7 @@ export const test = base.extend<SmokeFixtures>({
       (route) => route.abort('blockedbyclient'),
     );
     await mock.install(page);
+    const cspViolations = await installCsp(page);
 
     await provide(mock);
 
@@ -34,6 +37,7 @@ export const test = base.extend<SmokeFixtures>({
     }
     expect(pageErrors, 'uncaught errors in the page').toEqual([]);
     expect(mock.unhandled, 'Supabase calls with no mock handler (see e2e/README.md)').toEqual([]);
+    expect(cspViolations, 'Content-Security-Policy violations (see netlify.toml)').toEqual([]);
   }, { auto: true }],
 });
 

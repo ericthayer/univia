@@ -161,7 +161,7 @@ Split into two PRs: the engine (database, queue, worker, schedule) and then the 
 - [ ] Working account deletion with confirmation. Removes letters and files, and cancels the subscription.
 - [ ] Letter retention rule, stated in Privacy and enforced.
 - [ ] Error boundary, client and function error reporting, and an alert when scans or webhooks fail.
-- [ ] Security headers in `netlify.toml`. Start CSP in report-only. Include `Referrer-Policy`, which protects share links.
+- [ ] Security headers in `netlify.toml`. Start CSP in report-only. Include `Referrer-Policy`, which protects share links. Baseline headers and the report-only CSP are in (#97); enforcing it is the follow-up.
 - [ ] Real `robots.txt` and `sitemap.xml`. Both currently return the app's HTML.
 - [ ] Upgrade `react-router-dom` to clear the three high-severity production advisories.
 - [ ] Automate or document Edge Function and migration deploys. CI deploys neither today.
@@ -240,7 +240,7 @@ Baseline on `7de4110`, 2026-11-07.
 | Access control | **Fail** | Phase 0 and 1 |
 | Rate and plan limits | **Fail** | Phase 2 |
 | CORS | Pass | Functions allow `https://univia.help`, no wildcard |
-| Security headers | **Fail** | HSTS only |
+| Security headers | Partial | `nosniff`, `SAMEORIGIN`, `Referrer-Policy`, `Permissions-Policy`, COOP, and a `Content-Security-Policy-Report-Only` that reports through the `csp-report` Edge Function, which strips query strings and PII before forwarding to Sentry (#97). The E2E suite fails on any violation. Enforce the CSP after a week of clean reports |
 | HTTPS and domain | Pass | `univia.help` |
 | Core Web Vitals | Not measured | Netlify Lighthouse on `/`: performance 82, accessibility 100 |
 | Error reporting, health check | **Fail** | None |
@@ -286,3 +286,5 @@ Baseline on `7de4110`, 2026-11-07.
 - 2026-12-02: Phase 6 part 1 applied to production and the webhook deployed; a sandbox subscription was recorded end to end. Part 2: `billing-session` function (Stripe Checkout and Customer Portal; sells to admins only while the key is a test key), yearly/monthly toggle and real Upgrade on Pricing, Manage billing and payment confirmation in Account Settings. No database change.
 - 2026-11-25: Phase 3 is live in production; first run of the test site completed. Fix tracker (Phase 5, part 1): mark fixed and undo, one-page re-check, filters and per-issue history on `/monitor`. Migration `20261125140000_monitor_fix_tracker` tested locally, not applied.
 - 2026-11-25: Remediation Record (Phase 5, part 2): `20261126120000_monitor_remediation_record`, `/monitor/record`, public `/verify/record/:id`. Tested locally, not applied. Name still waits on the attorney review.
+- 2026-12-11: Security headers: `Content-Security-Policy-Report-Only` in `netlify.toml`, reporting to Sentry's security endpoint for `univia-web` (#97). `style-src` allows `'unsafe-inline'` for Emotion; scripts are `'self'` only. Enforce after a week of clean reports.
+- 2026-12-11: CSP reports now go to the `csp-report` Edge Function instead of straight to Sentry, so tokens in page URLs (`/unsubscribe?token=`, `/auth/callback?code=`) never reach Sentry. Needs the `SENTRY_CSP_REPORT_URL` secret and a deploy of the function.

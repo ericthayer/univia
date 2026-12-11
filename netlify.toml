@@ -13,9 +13,35 @@
   [headers.values]
     Content-Type = "application/manifest+json"
 
-# Baseline security headers. No Content-Security-Policy yet: MUI/Emotion inline
-# styles, Supabase, Google sign-in and blob: document previews need a policy
-# tested in report-only mode first.
+# Baseline security headers, plus a Content-Security-Policy in REPORT-ONLY mode
+# (#97): browsers log and report violations but block nothing. Enforce it in a
+# follow-up once Sentry shows a week of clean reports.
+#
+# Origins, from an inventory of src/, index.html and the Edge Function URLs:
+# - 'self': the Vite bundle, the self-hosted DM Sans font, icons and manifest.
+# - Supabase: the production project (VITE_SUPABASE_URL) and the planned custom
+#   domain auth.univia.help. connect-src covers REST, Auth, Storage and Edge
+#   Functions (https) and Realtime (wss); frame-src and img-src cover the letter
+#   viewer, which shows stored PDFs and images through signed Storage URLs.
+# - Sentry: the browser SDK is bundled (no CDN) and posts to the us ingest host.
+# - img-src data:: audit screenshots are PageSpeed base64 data URLs, and Vite
+#   inlines small assets. font-src data: for the same inlining.
+# - Stripe Checkout, Customer Portal and Google/GitHub sign-in are full-page
+#   redirects (navigations), which CSP does not restrict; no stripe.js is loaded.
+#   PageSpeed is called only from the run-lighthouse-audit Edge Function.
+# - style-src 'unsafe-inline' is required: MUI's Emotion injects <style> tags at
+#   runtime and the print report writes a <style> element and style attributes.
+#   Emotion nonces need a per-request nonce, which a static Netlify site cannot
+#   mint. Scripts stay strict: index.html has no inline scripts, so script-src is
+#   'self' with no 'unsafe-inline' and no hashes.
+# - Reports go to the csp-report Edge Function, not straight to Sentry: browsers
+#   put the full page URL (query string included) in reports, and /unsubscribe,
+#   /auth/callback, /advent and verify links carry tokens there. The function
+#   strips query strings, fragments and PII, then forwards to Sentry's security
+#   endpoint for univia-web (Edge secret SENTRY_CSP_REPORT_URL). connect-src
+#   already allows the Supabase host.
+# Keep e2e/support/csp.ts working: it serves this policy in the E2E suite and
+# fails any test that triggers a violation.
 [[headers]]
   for = "/*"
   [headers.values]
@@ -24,6 +50,11 @@
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
     Cross-Origin-Opener-Policy = "same-origin-allow-popups"
+    # One line on purpose: Netlify may comma-join multi-line values, and a comma
+    # starts a second policy.
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://idbjyjduwsmecsuxsggj.supabase.co https://auth.univia.help; font-src 'self' data:; connect-src 'self' https://idbjyjduwsmecsuxsggj.supabase.co wss://idbjyjduwsmecsuxsggj.supabase.co https://auth.univia.help wss://auth.univia.help https://o4512410986020864.ingest.us.sentry.io; frame-src 'self' https://idbjyjduwsmecsuxsggj.supabase.co https://auth.univia.help; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; report-uri https://idbjyjduwsmecsuxsggj.supabase.co/functions/v1/csp-report; report-to csp-endpoint"
+    Reporting-Endpoints = 'csp-endpoint="https://idbjyjduwsmecsuxsggj.supabase.co/functions/v1/csp-report"'
+    Report-To = '{"group":"csp-endpoint","max_age":10886400,"endpoints":[{"url":"https://idbjyjduwsmecsuxsggj.supabase.co/functions/v1/csp-report"}],"include_subdomains":true}'
 
 # Vite fingerprints everything under /assets, so it can be cached for a year.
 [[headers]]
