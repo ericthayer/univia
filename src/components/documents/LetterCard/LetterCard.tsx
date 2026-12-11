@@ -14,7 +14,7 @@ export interface LetterCardProps {
   /** Stagger index for the mount reveal. */
   reveal?: number;
   /** Opens the original uploaded document. */
-  onView?: (letter: DemandLetter) => void;
+  onView: (letter: DemandLetter) => void;
 }
 
 interface MetaItem {
@@ -88,7 +88,7 @@ export function LetterCard({ letter, reveal, onView }: LetterCardProps) {
             variant="outlined"
             size="small"
             endIcon={<Icon name="arrow_forward" />}
-            onClick={onView ? () => onView(letter) : undefined}
+            onClick={() => onView(letter)}
             aria-label={`View ${letter.file_name}`}
           >
             View
