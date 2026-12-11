@@ -60,7 +60,7 @@ export default function UserAuditMetrics({ userId, limit = 50, enabled = true, o
     }
   };
 
-  const { averageScores, desktopAverages, mobileAverages, totalAudits, latestAudit, allAudits } = metrics;
+  const { averageScores, desktopAverages, mobileAverages, totalAudits, latestAudit, auditRuns } = metrics;
   const hasAudits = !loading && totalAudits > 0;
 
   const tiles = [
@@ -161,7 +161,7 @@ export default function UserAuditMetrics({ userId, limit = 50, enabled = true, o
             [WIDE]: { gridTemplateColumns: 'minmax(0, 7fr) minmax(0, 5fr)' },
           }}
         >
-          <RecentAuditsList audits={allAudits} pinnedIds={pinnedAuditIds} onPinToggle={fetchPinnedAudits} reveal={5} />
+          <RecentAuditsList audits={auditRuns} pinnedIds={pinnedAuditIds} onPinToggle={fetchPinnedAudits} reveal={5} />
           <ScoreBreakdownCard
             overall={{ ...averageScores, count: totalAudits }}
             desktop={desktopAverages}
