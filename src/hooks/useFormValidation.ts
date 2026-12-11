@@ -19,7 +19,7 @@ export function useFormValidation(options: UseFormValidationOptions = {}) {
   const [debounceTimers, setDebounceTimers] = useState<Record<string, NodeJS.Timeout>>({});
   // Pending debounce timers, so they can be cleared on unmount: a timer that
   // fires after unmount would validate against a torn-down component.
-  const pendingTimers = useRef(new Set<NodeJS.Timeout>());
+  const pendingTimers = useRef(new Map<string, NodeJS.Timeout>());
 
   useEffect(() => {
     const timers = pendingTimers.current;
@@ -57,6 +57,7 @@ export function useFormValidation(options: UseFormValidationOptions = {}) {
       if (debounceTimers[fieldName]) {
         clearTimeout(debounceTimers[fieldName]);
       }
+      pendingTimers.current.delete(fieldName);
     },
     [getFieldState, debounceTimers]
   );
@@ -143,11 +144,14 @@ export function useFormValidation(options: UseFormValidationOptions = {}) {
         clearTimeout(debounceTimers[fieldName]);
       }
 
+      const previous = pendingTimers.current.get(fieldName);
+      if (previous) clearTimeout(previous);
+
       const timer = setTimeout(() => {
-        pendingTimers.current.delete(timer);
+        if (pendingTimers.current.get(fieldName) === timer) pendingTimers.current.delete(fieldName);
         validateField(fieldName, value, validationType, options);
       }, debounceMs);
-      pendingTimers.current.add(timer);
+      pendingTimers.current.set(fieldName, timer);
 
       setDebounceTimers((prev) => ({
         ...prev,
@@ -171,6 +175,7 @@ export function useFormValidation(options: UseFormValidationOptions = {}) {
     if (debounceTimers[fieldName]) {
       clearTimeout(debounceTimers[fieldName]);
     }
+    pendingTimers.current.delete(fieldName);
   }, [debounceTimers]);
 
   const resetAllFields = useCallback(() => {
@@ -178,6 +183,7 @@ export function useFormValidation(options: UseFormValidationOptions = {}) {
       clearTimeout(debounceTimers[fieldName]);
     });
 
+    pendingTimers.current.clear();
     setFields({});
     setDebounceTimers({});
   }, [debounceTimers]);
