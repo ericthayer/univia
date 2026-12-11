@@ -30,7 +30,10 @@ third-party request is blocked. Nothing needs secrets or touches production.
   drawer on phones.
 
 Every test also fails on an uncaught page error, so a crash on any screen
-breaks the build. Specs end in `.e2e.ts` so Vitest never picks them up.
+breaks the build. It also serves the `Content-Security-Policy-Report-Only`
+header from `netlify.toml` (pointed at the mocked Supabase host, see
+`support/csp.ts`) and fails on any violation, so a new origin or inline script
+has to be added to the policy first. Specs end in `.e2e.ts` so Vitest never picks them up.
 
 The mock answers what the UI expects; it does not prove the Edge Functions or
 database work. Those keep their own tests under `supabase/`.

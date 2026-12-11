@@ -13,6 +13,8 @@ test.describe('Monitor', () => {
     await nav.getByRole('button', { name: /monitor/i }).click();
 
     await expect(page).toHaveURL(/\/monitor$/);
+    // On phones, let the navigation drawer finish closing so its backdrop can't swallow the clicks below.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     await expect(page.getByRole('heading', { level: 1, name: 'Site Monitor' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Latest scan' })).toContainText('1 of 1 pages scanned');
     await expect(
