@@ -29,12 +29,26 @@ export function renewalOpensAt(expiresAt: string): string {
   return new Date(end - RENEWAL_WINDOW_DAYS * 24 * 60 * 60 * 1000).toISOString();
 }
 
+export interface DescribeProgramPlanOptions {
+  /** Show a plan that ran out. Default true. */
+  includeEnded?: boolean;
+  /**
+   * The account goes back to Free when the membership ends: it has no paid
+   * subscription and was on Free before. Default false, so copy never promises
+   * a downgrade that will not happen.
+   */
+  lapsesToFree?: boolean;
+}
+
 /**
  * Plan-card summary for a free program (Education, Nonprofit & School, Advent).
  * `null` when the account has no membership and, unless `includeEnded`, no
  * plan that ran out. Declined or revoked plans are shown on /programs only.
  */
-export function describeProgramPlan(status: ProgramStatus, includeEnded = true): ProgramPlanSummary | null {
+export function describeProgramPlan(
+  status: ProgramStatus,
+  { includeEnded = true, lapsesToFree = false }: DescribeProgramPlanOptions = {},
+): ProgramPlanSummary | null {
   const { membership, last_closed: closed } = status;
 
   if (membership) {
@@ -47,7 +61,9 @@ export function describeProgramPlan(status: ProgramStatus, includeEnded = true):
         tone: 'success',
         pill: 'Active',
         ends: `Free until ${end}.`,
-        renewal: 'This free year can’t be renewed. When it ends, your account moves to the Free plan; your sites and history are kept.',
+        renewal: lapsesToFree
+          ? 'This free year can’t be renewed. When it ends, your account moves to the Free plan; your sites and history are kept.'
+          : 'This free year can’t be renewed. Your sites and history are kept when it ends.',
         action: null,
       };
     }

@@ -35,10 +35,10 @@ const expired: ProgramStatus = {
 };
 const advent: ProgramStatus = { ...EMPTY, membership: { ...educator, track: 'advent', renewal_open: true } };
 
-function renderPanel(status: ProgramStatus | null, includeEnded?: boolean) {
+function renderPanel(status: ProgramStatus | null) {
   return renderWithTheme(
     <MemoryRouter>
-      <ProgramPlanPanel status={status} includeEnded={includeEnded} />
+      <ProgramPlanPanel status={status} />
     </MemoryRouter>,
   );
 }
@@ -71,10 +71,16 @@ describe('describeProgramPlan', () => {
   });
 
   it('says an Advent year cannot be renewed and moves to Free', () => {
-    const summary = describeProgramPlan(advent);
+    const summary = describeProgramPlan(advent, { lapsesToFree: true });
     expect(summary).toMatchObject({ state: 'active', name: 'Advent 2026', action: null });
     expect(summary?.renewal).toMatch(/can’t be renewed/);
     expect(summary?.renewal).toMatch(/Free plan/);
+  });
+
+  it('does not promise a move to Free when another plan continues', () => {
+    const summary = describeProgramPlan(advent);
+    expect(summary?.renewal).toMatch(/can’t be renewed/);
+    expect(summary?.renewal).not.toMatch(/Free plan/);
   });
 
   it('shows when an expired plan ended', () => {
@@ -94,7 +100,7 @@ describe('describeProgramPlan', () => {
   });
 
   it('hides ended plans when asked, and declined or revoked ones always', () => {
-    expect(describeProgramPlan(expired, false)).toBeNull();
+    expect(describeProgramPlan(expired, { includeEnded: false })).toBeNull();
     expect(describeProgramPlan(EMPTY)).toBeNull();
     const declined: ProgramStatus = {
       ...EMPTY,

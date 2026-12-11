@@ -103,7 +103,7 @@ export default function AccountSettings() {
     if (!user) return;
     let cancelled = false;
     void getProgramStatus().then((result) => {
-      if (!cancelled && result.ok) setProgramStatus(result.value);
+      if (!cancelled) setProgramStatus(result.ok ? result.value : null);
     });
     return () => {
       cancelled = true;
@@ -343,7 +343,7 @@ export default function AccountSettings() {
             />
 
             <Typography variant="h4" component="p" sx={{ fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
-              {programStatus?.membership ? USER_TIERS.basic.price : tierConfig.price}
+              {tierConfig.price}
             </Typography>
 
             <Typography variant="eyebrow" component="p" sx={{ mt: 3, mb: 1.5 }}>
@@ -360,7 +360,14 @@ export default function AccountSettings() {
               ))}
             </Box>
 
-            <ProgramPlanPanel status={programStatus} includeEnded={profile.tier === 'basic'} />
+            {/* Mounted before the status loads so the plan details are announced when they appear. */}
+            <Box aria-live="polite">
+              <ProgramPlanPanel
+                status={programStatus}
+                includeEnded={profile.tier === 'basic'}
+                lapsesToFree={profile.tier === 'pro' && !loadError && !subscriptionGrantsAccess(subscription)}
+              />
+            </Box>
 
             <SubscriptionPanel subscription={subscription} confirmation={confirmation} loadError={loadError} onRetry={reload} />
 

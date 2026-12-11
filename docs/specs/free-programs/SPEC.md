@@ -31,7 +31,7 @@ Statuses: `awaiting_email` → `approved` | `pending_review` → `approved` | `d
 
 - `/programs`: plan details, the caller's status, and the forms. Signed-out visitors are sent to sign up.
 - `/programs/verify?token=`: asks before confirming (link scanners), then calls the `program-verify` Edge Function (no JWT), which calls `confirm_program_email()` with the service role.
-- Account Settings, plan card (`ProgramPlanPanel`): program name, the end date and "Renewal opens on" (30 days before the end); in the last 30 days, "Renew soon" with a link to `/programs`. Advent says it can't be renewed and moves to Free. An expired plan shows the date it ended while the account is on Free. The price reads `$0` while a membership is active.
+- Account Settings, plan card (`ProgramPlanPanel`): program name, the end date and "Renewal opens on" (30 days before the end); in the last 30 days, "Renew soon" with a link to `/programs`. Advent says it can't be renewed, and that the account moves to Free only when no paid subscription continues. An expired plan shows the date it ended while the account is on Free.
 - `/admin/programs`: Needs review / Active / Closed. Approve (12 months), Decline (optional note emailed), End plan now (note shown to the applicant).
 - Renewal opens 30 days before the end date; approval adds 12 months to the time left.
 - `run_program_maintenance()` daily (pg_cron `programs-daily`, 06:17 UTC): expires memberships, queues the 30-day reminder, drops stale unconfirmed requests.

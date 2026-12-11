@@ -12,11 +12,13 @@ export interface ProgramPlanPanelProps {
   status: ProgramStatus | null;
   /** Show a program that ran out. Off when the account has moved to another paid plan since. */
   includeEnded?: boolean;
+  /** The account returns to Free when the membership ends (no paid subscription). */
+  lapsesToFree?: boolean;
 }
 
 /** Plan card add-on for free-program members: program name, end date and when renewal opens. */
-export function ProgramPlanPanel({ status, includeEnded = true }: ProgramPlanPanelProps) {
-  const summary = status ? describeProgramPlan(status, includeEnded) : null;
+export function ProgramPlanPanel({ status, includeEnded = true, lapsesToFree = false }: ProgramPlanPanelProps) {
+  const summary = status ? describeProgramPlan(status, { includeEnded, lapsesToFree }) : null;
   if (!summary) return null;
 
   return (
