@@ -24,17 +24,13 @@ const AUTO_GRID_SX = (min: string) =>
   }) as const;
 
 export default function HelpCenter() {
-  const handleSearch = (query: string) => {
-    console.log('Search query:', query);
-  };
+  // Search, categories and articles are not wired to content yet; these
+  // handlers are placeholders so the controls keep their current behaviour.
+  const handleSearch = () => {};
 
-  const handleCategoryClick = (categoryId: string) => {
-    console.log('Category clicked:', categoryId);
-  };
+  const handleCategoryClick = () => {};
 
-  const handleArticleClick = (articleId: string) => {
-    console.log('Article clicked:', articleId);
-  };
+  const handleArticleClick = () => {};
 
   return (
     <PageCanvas maxWidth="lg">
