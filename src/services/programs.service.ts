@@ -46,7 +46,7 @@ export interface ClosedApplication {
   status: 'declined' | 'revoked' | 'expired';
   decision_note: string | null;
   closed_at: string;
-  /** The membership's end date. Missing until 20261211120000_program_status_end_date is applied. */
+  /** The membership's end date. Missing until 20261211130000_program_status_end_date is applied. */
   expires_at?: string | null;
 }
 

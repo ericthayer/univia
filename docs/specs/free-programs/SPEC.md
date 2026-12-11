@@ -56,4 +56,4 @@ Running the SQL first would let the old `send-alerts` fail program emails as `ba
 
 ## Changelog
 
-- 2026-12-11: Account Settings shows the program, end date and renewal date (#107). `my_program_status()` adds `expires_at` to `last_closed` (20261211120000_program_status_end_date) so an expired plan's end date is known.
+- 2026-12-11: Account Settings shows the program, end date and renewal date (#107). `my_program_status()` adds `expires_at` to `last_closed` (20261211130000_program_status_end_date) so an expired plan's end date is known.
