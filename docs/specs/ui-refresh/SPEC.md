@@ -231,7 +231,14 @@ Phases 3, 4, 5 are independent once Phase 1 lands and may run in parallel.
 
 - Dashboard "Recent Audits" lists one row per device (two rows per run) because `useUserAudits` does not group by `audit_session_id`; the Site Audit page does group. Pre-existing; align the hook.
 - The `analyze-document` function returned "extracted text is heavily corrupted with OCR errors" for a clean text PDF resume; PDF text extraction in the Edge Function deserves a look.
-- Share / View on letter cards and Engage / Export / Delete in the admin bulk bar remain unwired.
+- ~~Share / View on letter cards and Engage / Export / Delete in the admin bulk bar remain unwired.~~ Resolved in #106 (verified on main in the mocked e2e build):
+  - Letter card **Share**: already wired by #35 (opens `ShareLetterDialog`). Kept.
+  - Letter card **View**: already wired by #32 (`DemandLetters` opens `LetterViewerDialog`). `onView` is now required so View cannot render without a handler.
+  - Bulk bar **Export**: wired. Downloads the selected rows as CSV, built in the browser from rows already loaded (`src/utils/csv.ts`; formula-leading text is neutralised).
+  - Bulk bar **Engage**: removed. No engagement/messaging service exists.
+  - Bulk bar **Delete** and the table's per-row **Edit user** / **Delete user** icon buttons: removed. No admin RPC exists to edit or delete another account (`delete-account` is self-serve only). The table's empty actions column went with them.
+- Help Center (`src/pages/HelpCenter.tsx`): search, common topics, category cards and featured articles only `console.log` on click. Not fixed in #106: it needs content and routing decisions, not a one-line wiring.
+- Admin bulk bar on phones: footer links show through the bar and its contents wrap to two lines. Pre-existing; styling unchanged in #106.
 
 ## 9. Changelog
 
@@ -243,3 +250,4 @@ Phases 3, 4, 5 are independent once Phase 1 lands and may run in parallel.
 - 2026-11-25 — Dropped the double-card (shell tray + inset core) for a single card surface app-wide (§3.1). Phones (< 600px): every contained/outlined button outside the app header renders at one 48px height (`controlHeightMobile`); header controls (Menu) stay 44px. Light cards are white with a #D4D4D4 hairline for contrast. Footer link renamed to "Resources".
 - 2026-11-25 — KPI tiles (MetricTile/StatCard) drop the top tone line. State = tone-tinted icon badge + `status` TonePill with a text label (`scoreStatus`: Good ≥90, Needs work 70–89, Poor <70).
 - 2026-11-25 — Removed BezelCard `accent` everywhere (Pricing popular plan, pro-bono resources, Danger Zone, Pattern Library). Each already has a text pill or heading carrying the state.
+- 2026-12-11 — #106: §11 dead controls resolved. Bulk bar keeps only Export (CSV of selected rows); Engage, Delete and the per-row Edit/Delete icons removed; letter card Share/View confirmed wired.
