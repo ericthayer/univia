@@ -31,6 +31,7 @@ Statuses: `awaiting_email` → `approved` | `pending_review` → `approved` | `d
 
 - `/programs`: plan details, the caller's status, and the forms. Signed-out visitors are sent to sign up.
 - `/programs/verify?token=`: asks before confirming (link scanners), then calls the `program-verify` Edge Function (no JWT), which calls `confirm_program_email()` with the service role.
+- Account Settings, plan card (`ProgramPlanPanel`): program name, the end date and "Renewal opens on" (30 days before the end); in the last 30 days, "Renew soon" with a link to `/programs`. Advent says it can't be renewed and moves to Free. An expired plan shows the date it ended while the account is on Free. The price reads `$0` while a membership is active.
 - `/admin/programs`: Needs review / Active / Closed. Approve (12 months), Decline (optional note emailed), End plan now (note shown to the applicant).
 - Renewal opens 30 days before the end date; approval adds 12 months to the time left.
 - `run_program_maintenance()` daily (pg_cron `programs-daily`, 06:17 UTC): expires memberships, queues the 30-day reminder, drops stale unconfirmed requests.
@@ -52,3 +53,7 @@ Describe what the plans include. No compliance, lawsuit or legal-advice claims.
 1. Deploy `send-alerts` (handles program emails) and `program-verify` (`verify_jwt = false`).
 2. Run the migration SQL.
 Running the SQL first would let the old `send-alerts` fail program emails as `bad_payload`.
+
+## Changelog
+
+- 2026-12-11: Account Settings shows the program, end date and renewal date (#107). `my_program_status()` adds `expires_at` to `last_closed` (20261211120000_program_status_end_date) so an expired plan's end date is known.

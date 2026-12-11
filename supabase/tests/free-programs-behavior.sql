@@ -5,7 +5,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap;
 
-SELECT plan(59);
+SELECT plan(61);
 
 CREATE SCHEMA test_helpers;
 
@@ -212,6 +212,10 @@ SELECT is(public.run_program_maintenance(), 1, 'maintenance ends an expired memb
 SELECT is(test_helpers.tier('00000000-0000-0000-0000-0000000000b1'), 'basic', 'the account goes back to Free');
 SELECT ok(NOT public.monitor_enabled_for('00000000-0000-0000-0000-0000000000b1'), 'Monitor access ends');
 SELECT is((SELECT count(*) FROM public.sites WHERE owner_id = '00000000-0000-0000-0000-0000000000b1'), 1::bigint, 'the site is kept');
+SELECT test_helpers.act_as('authenticated', '00000000-0000-0000-0000-0000000000b1');
+SELECT is((public.my_program_status()->'last_closed'->>'status'), 'expired', 'the member sees the plan ended');
+SELECT ok((public.my_program_status()->'last_closed'->>'expires_at')::timestamptz < now(), 'with the date it ended');
+SELECT test_helpers.act_as_system();
 
 -- Revoking
 SELECT test_helpers.act_as('authenticated', '00000000-0000-0000-0000-0000000000e1');
