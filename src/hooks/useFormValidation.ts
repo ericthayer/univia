@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { ValidationResult, ValidationProcessor } from '../utils/validation';
 
 interface FormFieldState {
@@ -17,6 +17,17 @@ export function useFormValidation(options: UseFormValidationOptions = {}) {
   const { debounceMs = 300 } = options;
   const [fields, setFields] = useState<Record<string, FormFieldState>>({});
   const [debounceTimers, setDebounceTimers] = useState<Record<string, NodeJS.Timeout>>({});
+  // Pending debounce timers, so they can be cleared on unmount: a timer that
+  // fires after unmount would validate against a torn-down component.
+  const pendingTimers = useRef(new Map<string, NodeJS.Timeout>());
+
+  useEffect(() => {
+    const timers = pendingTimers.current;
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   const getFieldState = useCallback(
     (fieldName: string): FormFieldState => {
@@ -46,6 +57,7 @@ export function useFormValidation(options: UseFormValidationOptions = {}) {
       if (debounceTimers[fieldName]) {
         clearTimeout(debounceTimers[fieldName]);
       }
+      pendingTimers.current.delete(fieldName);
     },
     [getFieldState, debounceTimers]
   );
@@ -132,9 +144,14 @@ export function useFormValidation(options: UseFormValidationOptions = {}) {
         clearTimeout(debounceTimers[fieldName]);
       }
 
+      const previous = pendingTimers.current.get(fieldName);
+      if (previous) clearTimeout(previous);
+
       const timer = setTimeout(() => {
+        if (pendingTimers.current.get(fieldName) === timer) pendingTimers.current.delete(fieldName);
         validateField(fieldName, value, validationType, options);
       }, debounceMs);
+      pendingTimers.current.set(fieldName, timer);
 
       setDebounceTimers((prev) => ({
         ...prev,
@@ -158,6 +175,7 @@ export function useFormValidation(options: UseFormValidationOptions = {}) {
     if (debounceTimers[fieldName]) {
       clearTimeout(debounceTimers[fieldName]);
     }
+    pendingTimers.current.delete(fieldName);
   }, [debounceTimers]);
 
   const resetAllFields = useCallback(() => {
@@ -165,6 +183,7 @@ export function useFormValidation(options: UseFormValidationOptions = {}) {
       clearTimeout(debounceTimers[fieldName]);
     });
 
+    pendingTimers.current.clear();
     setFields({});
     setDebounceTimers({});
   }, [debounceTimers]);
