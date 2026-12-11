@@ -16,12 +16,16 @@ export const SITE_ID = '20000000-0000-4000-8000-000000000001';
 export const SITE_NAME = 'Example Storefront';
 export const LETTER_ID = '30000000-0000-4000-8000-000000000001';
 
+/** What the mocked billing-session returns. The browser never reaches Stripe: specs intercept these. */
+export const STRIPE_CHECKOUT_URL = 'https://checkout.stripe.com/c/pay/cs_test_e2e';
+export const STRIPE_PORTAL_URL = 'https://billing.stripe.com/p/session/test_e2e';
+
 const NOW = '2026-12-01T12:00:00.000Z';
 
 export type Row = Record<string, unknown>;
 export type Tables = Record<string, Row[]>;
 
-export function profileRow(): Row {
+export function profileRow(overrides: Row = {}): Row {
   return {
     id: USER_ID,
     email: USER_EMAIL,
@@ -33,6 +37,22 @@ export function profileRow(): Row {
     audit_count: 0,
     last_login: NOW,
     created_at: NOW,
+    updated_at: NOW,
+    ...overrides,
+  };
+}
+
+/** The row Stripe's webhook writes once Monitor Checkout is paid. */
+export function monitorSubscriptionRow(): Row {
+  return {
+    id: '40000000-0000-4000-8000-000000000001',
+    user_id: USER_ID,
+    plan: 'monitor',
+    status: 'active',
+    billing_interval: 'year',
+    cancel_at_period_end: false,
+    current_period_end: '2027-12-01T12:00:00.000Z',
+    ended_at: null,
     updated_at: NOW,
   };
 }

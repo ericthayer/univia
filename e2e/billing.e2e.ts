@@ -1,0 +1,25 @@
+import { test, expect, signIn } from './support/test';
+import { STRIPE_CHECKOUT_URL, monitorSubscriptionRow } from './support/fixtures';
+
+test('Monitor Checkout from Pricing returns to a confirmed plan in Account Settings', async ({ page, supabase, baseURL }) => {
+  supabase.withProfile({ tier: 'basic', is_admin: true });
+  // Stand-in for Stripe: payment "succeeds", the webhook writes the subscription,
+  // and Checkout redirects to the success_url billing-session gives it.
+  let reachedStripe = false;
+  await page.route(`${STRIPE_CHECKOUT_URL}**`, async (route) => {
+    reachedStripe = true;
+    supabase.seed({ subscriptions: [monitorSubscriptionRow()] });
+    await route.fulfill({ status: 303, headers: { location: `${baseURL}/settings?checkout=success` } });
+  });
+
+  await signIn(page);
+  await page.goto('/pricing');
+  const monitorPlan = page.getByRole('article', { name: 'Monitor' });
+  await monitorPlan.getByRole('button', { name: 'Upgrade' }).click();
+
+  await expect(page).toHaveURL(/\/settings\?checkout=success$/);
+  expect(reachedStripe).toBe(true);
+  expect(supabase.callsTo('/functions/v1/billing-session').at(-1)?.body).toEqual({ action: 'checkout', interval: 'year' });
+  await expect(page.getByRole('status').filter({ hasText: 'Monitor is on. Thanks for subscribing.' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Manage billing' })).toBeVisible();
+});
