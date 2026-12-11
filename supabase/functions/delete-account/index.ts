@@ -4,6 +4,12 @@ import { authenticateRequest } from '../_shared/auth.ts';
 import { createRequestId, getAllowedOrigins, getCorsHeaders, jsonResponse } from '../_shared/http.ts';
 import { getSupabaseKey } from '../_shared/supabase-keys.ts';
 import { deleteStripeCustomer, removeUserFiles } from './cleanup.ts';
+import {
+  dropConfirmationEmail,
+  holdConfirmationEmail,
+  type OutboxApi,
+  releaseConfirmationEmail,
+} from './confirmation.ts';
 import { type DeletionRefusal, deletionRefusal, isConfirmedRequest, REFUSAL_STATUS } from './decision.ts';
 import { withErrorReporting } from '../_shared/error-reporting.ts';
 
@@ -13,8 +19,9 @@ import { withErrorReporting } from '../_shared/error-reporting.ts';
 // 200 { deleted: true } | 4xx { error: <DeletionRefusal> } | 401 | 503 { error: 'unavailable' }
 //
 // Order matters, and each step stops the request on failure so a retry resumes:
-// Stripe customer, then Storage files, then the auth user (every user table
-// cascades from auth.users).
+// Stripe customer, then Storage files, then the confirmation email (queued
+// held, while the address is known), then the auth user (every user table
+// cascades from auth.users), then the email is released.
 
 const LETTER_BUCKET = 'demand-letters';
 
@@ -102,19 +109,47 @@ Deno.serve(withErrorReporting('delete-account', async (req: Request) => {
     stripeCustomerDeleted = stripeCustomerDeleted || late.count > 0;
   }
 
-  // 3. Auth: hard delete; every user table cascades from auth.users.
-  const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
-  if (deleteError) return fail('auth', deleteError.code ?? deleteError.name);
+  // 3. Confirmation email: queued held while the address is still known. The
+  // row has no user_id, so it does not cascade away with the account.
+  const outbox: OutboxApi = {
+    insert: async (row) => {
+      const { data, error } = await admin.from('email_outbox').insert(row).select('id').single();
+      return { id: (data as { id?: string } | null)?.id ?? null, error };
+    },
+    release: async (id, notBefore) => admin.from('email_outbox').update({ not_before: notBefore }).eq('id', id),
+    remove: async (id) => admin.from('email_outbox').delete().eq('id', id),
+  };
+  const hadOpenSubscription = (openRead.data ?? []).length > 0;
+  const held = await holdConfirmationEmail(outbox, auth.user.email, hadOpenSubscription);
+  if (!held.ok) return fail('queue_email', held.code);
+  const heldId = held.id;
 
-  // 4. Log (best effort: the account is already gone). Account id only, no email.
+  // 4. Auth: hard delete; every user table cascades from auth.users.
+  const { error: deleteError } = await admin.auth.admin.deleteUser(userId);
+  if (deleteError) {
+    if (heldId && !(await dropConfirmationEmail(outbox, heldId))) {
+      console.error({ event: 'delete_account_email_drop_failed', requestId, userId, outboxId: heldId });
+    }
+    return fail('auth', deleteError.code ?? deleteError.name);
+  }
+
+  // 5. Release the email (best effort: the account is already gone).
+  if (heldId && !(await releaseConfirmationEmail(outbox, heldId))) {
+    console.error({ event: 'delete_account_email_release_failed', requestId, userId, outboxId: heldId });
+  }
+
+  // 6. Log (best effort: the account is already gone). Account id only, no email.
   const { error: logError } = await admin.from('account_deletions').insert({
     user_id: userId,
-    had_open_subscription: (openRead.data ?? []).length > 0,
+    had_open_subscription: hadOpenSubscription,
     stripe_customer_deleted: stripeCustomerDeleted,
     files_removed: files.count,
   });
   if (logError) console.warn({ event: 'delete_account_log_failed', requestId, userId, code: logError.code });
 
-  console.info({ event: 'delete_account_done', requestId, userId, filesRemoved: files.count, stripeCustomerDeleted });
+  console.info({
+    event: 'delete_account_done', requestId, userId, filesRemoved: files.count, stripeCustomerDeleted,
+    emailQueued: heldId !== null,
+  });
   return reply({ deleted: true }, 200);
 }));
