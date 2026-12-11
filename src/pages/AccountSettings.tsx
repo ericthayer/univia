@@ -15,6 +15,8 @@ import { ArrowButton } from '../components/ui/ArrowButton/ArrowButton';
 import { ScanAlertsCard } from '../components/monitor/ScanAlertsCard/ScanAlertsCard';
 import { SubscriptionPanel } from '../components/billing/SubscriptionPanel/SubscriptionPanel';
 import { DeleteAccountDialog } from '../components/account/DeleteAccountDialog/DeleteAccountDialog';
+import { ProgramPlanPanel } from '../components/programs/ProgramPlanPanel/ProgramPlanPanel';
+import { getProgramStatus, type ProgramStatus } from '../services/programs.service';
 import { useMySubscription } from '../hooks/useMySubscription';
 import { subscriptionGrantsAccess } from '../services/billing.service';
 import { clearDeletedSession } from '../services/account.service';
@@ -74,6 +76,7 @@ export default function AccountSettings() {
   const [passwordError, setPasswordError] = useState<string | null>(null);
   const [auditUsage, setAuditUsage] = useState<AuditUsage | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [programStatus, setProgramStatus] = useState<ProgramStatus | null>(null);
   const [searchParams] = useSearchParams();
   // Stripe Checkout returns here with ?checkout=success; the webhook grants Monitor.
   const [confirmCheckout] = useState(() => searchParams.get('checkout') === 'success');
@@ -92,6 +95,19 @@ export default function AccountSettings() {
     if (usage) {
       setAuditUsage(usage);
     }
+  }, [user]);
+
+  // Free programs (Education, Nonprofit & School, Advent): name, end date and
+  // renewal date for the plan card. A failed load just hides that part.
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    void getProgramStatus().then((result) => {
+      if (!cancelled) setProgramStatus(result.ok ? result.value : null);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [user]);
 
   useEffect(() => {
@@ -342,6 +358,15 @@ export default function AccountSettings() {
                   <Typography variant="body2">{feature}</Typography>
                 </Box>
               ))}
+            </Box>
+
+            {/* Mounted before the status loads so the plan details are announced when they appear. */}
+            <Box aria-live="polite">
+              <ProgramPlanPanel
+                status={programStatus}
+                includeEnded={profile.tier === 'basic'}
+                lapsesToFree={profile.tier === 'pro' && !loadError && !subscriptionGrantsAccess(subscription)}
+              />
             </Box>
 
             <SubscriptionPanel subscription={subscription} confirmation={confirmation} loadError={loadError} onRetry={reload} />
