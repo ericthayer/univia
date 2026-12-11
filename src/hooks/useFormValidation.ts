@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { ValidationResult, ValidationProcessor } from '../utils/validation';
 
 interface FormFieldState {
@@ -17,6 +17,17 @@ export function useFormValidation(options: UseFormValidationOptions = {}) {
   const { debounceMs = 300 } = options;
   const [fields, setFields] = useState<Record<string, FormFieldState>>({});
   const [debounceTimers, setDebounceTimers] = useState<Record<string, NodeJS.Timeout>>({});
+  // Pending debounce timers, so they can be cleared on unmount: a timer that
+  // fires after unmount would validate against a torn-down component.
+  const pendingTimers = useRef(new Set<NodeJS.Timeout>());
+
+  useEffect(() => {
+    const timers = pendingTimers.current;
+    return () => {
+      timers.forEach((timer) => clearTimeout(timer));
+      timers.clear();
+    };
+  }, []);
 
   const getFieldState = useCallback(
     (fieldName: string): FormFieldState => {
@@ -133,8 +144,10 @@ export function useFormValidation(options: UseFormValidationOptions = {}) {
       }
 
       const timer = setTimeout(() => {
+        pendingTimers.current.delete(timer);
         validateField(fieldName, value, validationType, options);
       }, debounceMs);
+      pendingTimers.current.add(timer);
 
       setDebounceTimers((prev) => ({
         ...prev,
