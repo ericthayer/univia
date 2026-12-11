@@ -24,17 +24,13 @@ const AUTO_GRID_SX = (min: string) =>
   }) as const;
 
 export default function HelpCenter() {
-  const handleSearch = (query: string) => {
-    console.log('Search query:', query);
-  };
+  // Search, categories and articles are not wired to content yet; these
+  // handlers are placeholders so the controls keep their current behaviour.
+  const handleSearch = () => {};
 
-  const handleCategoryClick = (categoryId: string) => {
-    console.log('Category clicked:', categoryId);
-  };
+  const handleCategoryClick = () => {};
 
-  const handleArticleClick = (articleId: string) => {
-    console.log('Article clicked:', articleId);
-  };
+  const handleArticleClick = () => {};
 
   return (
     <PageCanvas maxWidth="lg">
@@ -54,7 +50,7 @@ export default function HelpCenter() {
             {COMMON_TOPICS.map((topic) => (
               <li key={topic}>
                 <ButtonBase
-                  onClick={() => handleSearch(topic)}
+                  onClick={() => handleSearch()}
                   aria-label={`Search for ${topic}`}
                   sx={{
                     minHeight: 44,
@@ -83,7 +79,7 @@ export default function HelpCenter() {
               <HelpCategoryCard
                 category={category}
                 reveal={index}
-                onClick={() => handleCategoryClick(category.id)}
+                onClick={() => handleCategoryClick()}
               />
             </Box>
           ))}
@@ -104,7 +100,7 @@ export default function HelpCenter() {
           sx={{ listStyle: 'none', m: 0, p: 0, borderTop: '1px solid', borderColor: 'divider' }}
         >
           {FEATURED_ARTICLES.map((article) => (
-            <FeaturedArticle key={article.id} article={article} onClick={() => handleArticleClick(article.id)} />
+            <FeaturedArticle key={article.id} article={article} onClick={() => handleArticleClick()} />
           ))}
         </Box>
       </BezelCard>
