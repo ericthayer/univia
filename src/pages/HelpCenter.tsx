@@ -50,7 +50,7 @@ export default function HelpCenter() {
             {COMMON_TOPICS.map((topic) => (
               <li key={topic}>
                 <ButtonBase
-                  onClick={() => handleSearch(topic)}
+                  onClick={() => handleSearch()}
                   aria-label={`Search for ${topic}`}
                   sx={{
                     minHeight: 44,
@@ -79,7 +79,7 @@ export default function HelpCenter() {
               <HelpCategoryCard
                 category={category}
                 reveal={index}
-                onClick={() => handleCategoryClick(category.id)}
+                onClick={() => handleCategoryClick()}
               />
             </Box>
           ))}
@@ -100,7 +100,7 @@ export default function HelpCenter() {
           sx={{ listStyle: 'none', m: 0, p: 0, borderTop: '1px solid', borderColor: 'divider' }}
         >
           {FEATURED_ARTICLES.map((article) => (
-            <FeaturedArticle key={article.id} article={article} onClick={() => handleArticleClick(article.id)} />
+            <FeaturedArticle key={article.id} article={article} onClick={() => handleArticleClick()} />
           ))}
         </Box>
       </BezelCard>
