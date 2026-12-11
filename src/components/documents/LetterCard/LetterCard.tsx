@@ -5,9 +5,10 @@ import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import { DemandLetter } from '../../../types';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
+import { TonePill } from '../../ui/TonePill/TonePill';
 import Icon from '../../ui/Icon';
 import { ShareLetterDialog } from '../ShareLetterDialog/ShareLetterDialog';
-import { getDaysUntilDeadline, getRiskColor, getStatusColor } from './letterStatus';
+import { getDaysUntilDeadline, getRiskColor, getStatusPill } from './letterStatus';
 
 export interface LetterCardProps {
   letter: DemandLetter;
@@ -32,6 +33,7 @@ export function LetterCard({ letter, reveal, onView }: LetterCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const summaryId = useId();
+  const status = getStatusPill(letter.status);
   const daysLeft = getDaysUntilDeadline(letter.response_deadline);
 
   const meta: MetaItem[] = [];
@@ -97,7 +99,9 @@ export function LetterCard({ letter, reveal, onView }: LetterCardProps) {
       </Box>
 
       <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', mb: meta.length || letter.analysis_summary ? 2.5 : 0 }}>
-        <Chip label={letter.status?.toUpperCase() || 'PENDING'} color={getStatusColor(letter.status)} size="small" />
+        <TonePill tone={status.tone} dot>
+          {status.label}
+        </TonePill>
         <Chip
           label={`${letter.risk_level?.toUpperCase() || 'MEDIUM'} URGENCY`}
           color={getRiskColor(letter.risk_level)}
