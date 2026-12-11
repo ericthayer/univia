@@ -229,7 +229,7 @@ Phases 3, 4, 5 are independent once Phase 1 lands and may run in parallel.
 
 ## 11. Follow-ups noticed, not built
 
-- Dashboard "Recent Audits" lists one row per device (two rows per run) because `useUserAudits` does not group by `audit_session_id`; the Site Audit page does group. Pre-existing; align the hook.
+- ~~Dashboard "Recent Audits" lists one row per device (two rows per run) because `useUserAudits` does not group by `audit_session_id`; the Site Audit page does group. Pre-existing; align the hook.~~ Done 2026-12-11 (#105): both use `groupAuditsBySession` (`src/utils/auditSessions.ts`).
 - The `analyze-document` function returned "extracted text is heavily corrupted with OCR errors" for a clean text PDF resume; PDF text extraction in the Edge Function deserves a look.
 - Share / View on letter cards and Engage / Export / Delete in the admin bulk bar remain unwired.
 
@@ -243,3 +243,4 @@ Phases 3, 4, 5 are independent once Phase 1 lands and may run in parallel.
 - 2026-11-25 — Dropped the double-card (shell tray + inset core) for a single card surface app-wide (§3.1). Phones (< 600px): every contained/outlined button outside the app header renders at one 48px height (`controlHeightMobile`); header controls (Menu) stay 44px. Light cards are white with a #D4D4D4 hairline for contrast. Footer link renamed to "Resources".
 - 2026-11-25 — KPI tiles (MetricTile/StatCard) drop the top tone line. State = tone-tinted icon badge + `status` TonePill with a text label (`scoreStatus`: Good ≥90, Needs work 70–89, Poor <70).
 - 2026-11-25 — Removed BezelCard `accent` everywhere (Pricing popular plan, pro-bono resources, Danger Zone, Pattern Library). Each already has a text pill or heading carrying the state.
+- 2026-12-11 — §11 follow-up done (#105): Dashboard "Recent Audits" shows one row per audit run. `useUserAudits` exposes `auditRuns`, grouped by `audit_session_id` with the shared `groupAuditsBySession` util the Site Audit page now also uses (desktop row preferred; legacy rows with no session id stand alone). Averages, the Total Audits tile and Score Breakdown counts stay per device result, matching the Site Audit page's averages.

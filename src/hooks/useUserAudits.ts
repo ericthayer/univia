@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { AccessibilityAudit } from '../types';
+import { groupAuditsBySession } from '../utils/auditSessions';
 
-interface AuditMetrics {
+/**
+ * Dashboard metrics. Two units are in play, matching the Site Audit page:
+ * - `auditRuns` has one row per audit run (rows grouped by `audit_session_id`,
+ *   desktop row preferred; legacy rows with no session id stand alone).
+ * - Averages, per-device counts and `totalAudits` count device results (one
+ *   row per device per run), so `totalAudits` equals the mobile + desktop
+ *   counts and is the basis of `averageScores`, as on the Site Audit page.
+ */
+export interface AuditMetrics {
+  /** The most recent device result. */
   latestAudit: AccessibilityAudit | null;
-  allAudits: AccessibilityAudit[];
+  /** One row per audit run, newest first. */
+  auditRuns: AccessibilityAudit[];
   averageScores: {
     performance: number;
     accessibility: number;
@@ -43,7 +54,7 @@ export function useUserAudits(options: UseUserAuditsOptions = {}) {
   const { userId, limit = 50, enabled = true } = options;
   const [metrics, setMetrics] = useState<AuditMetrics>({
     latestAudit: null,
-    allAudits: [],
+    auditRuns: [],
     averageScores: {
       performance: 0,
       accessibility: 0,
@@ -77,7 +88,7 @@ export function useUserAudits(options: UseUserAuditsOptions = {}) {
       if (!userId) {
         setMetrics({
           latestAudit: null,
-          allAudits: [],
+          auditRuns: [],
           averageScores: {
             performance: 0,
             accessibility: 0,
@@ -122,7 +133,7 @@ export function useUserAudits(options: UseUserAuditsOptions = {}) {
       if (audits.length === 0) {
         setMetrics({
           latestAudit: null,
-          allAudits: [],
+          auditRuns: [],
           averageScores: {
             performance: 0,
             accessibility: 0,
@@ -184,7 +195,7 @@ export function useUserAudits(options: UseUserAuditsOptions = {}) {
 
       setMetrics({
         latestAudit,
-        allAudits: audits,
+        auditRuns: groupAuditsBySession(audits),
         averageScores: allAverages,
         mobileAverages: {
           ...mobileAvg,
@@ -202,7 +213,7 @@ export function useUserAudits(options: UseUserAuditsOptions = {}) {
       console.error('Error fetching user audits:', err);
       setMetrics({
         latestAudit: null,
-        allAudits: [],
+        auditRuns: [],
         averageScores: {
           performance: 0,
           accessibility: 0,

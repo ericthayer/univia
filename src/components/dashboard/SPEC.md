@@ -21,7 +21,7 @@ Replace a 500-line monolith with four units that each own one job, so the layout
 <PageHeader eyebrow="Overview" title="Your Audit Performance" actions={<QuickAuditBar onAnalyzeDocs={open} />} />
 <LatestScoreCard audit={metrics.latestAudit} loading={loading} onRunAudit={goToAudit} reveal={0} />
 <MetricTile … reveal={1} />
-<RecentAuditsList audits={metrics.allAudits} pinnedIds={pinned} onPinToggle={refetch} reveal={5} />
+<RecentAuditsList audits={metrics.auditRuns} pinnedIds={pinned} onPinToggle={refetch} reveal={5} />
 <ScoreBreakdownCard overall={…} desktop={…} mobile={…} reveal={6} />
 ```
 
@@ -43,3 +43,4 @@ No new data fetching; `RecentAuditsList` memoizes its sort. Entry reveal uses CS
 ## Changelog
 
 - 2026-10-29 — Created. Metric tiles for the three averages take their tone from `scoreTone(value)` (SPEC §3.3) rather than a fixed per-category color.
+- 2026-12-11 — `RecentAuditsList` receives `metrics.auditRuns` (one row per audit run, grouped by `audit_session_id`) instead of one row per device result (#105). Its "N total" meta now counts runs. Averages and counts elsewhere stay per device result.
