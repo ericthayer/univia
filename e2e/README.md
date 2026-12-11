@@ -2,7 +2,8 @@
 
 Playwright checks that the main journeys still work in a real browser:
 signed-out home, pricing and sign in, email sign in, Site Audit, Analyze Letter
-and Monitor. They run on desktop Chrome and a Pixel 7 viewport in CI
+(upload, analysis, reopening the stored original), Monitor, Monitor Checkout
+from Pricing back to a confirmed plan, and deleting an account. They run on desktop Chrome and a Pixel 7 viewport in CI
 (`E2E Smoke` job) on every pull request and every push to `main`.
 
 ```sh
@@ -19,7 +20,16 @@ every request to it and answers Auth, PostgREST tables, RPCs, Edge Functions
 and Storage from in-memory rows in `support/fixtures.ts`. Every other
 third-party request is blocked. Nothing needs secrets or touches production.
 
-- Seed data per test: `supabase.seed({ table: [rows] })`.
+- Seed data per test: `supabase.seed({ table: [rows] })`. Change the signed-in
+  profile with `supabase.withProfile({ tier: 'basic', is_admin: true })`.
+- PATCH requests update the matching in-memory rows, so a later read sees them.
+- Storage keeps uploaded files in `supabase.storage` (keyed `<bucket>/<path>`),
+  signs them and serves them back from the signed URL. Signing a file that was
+  never uploaded fails like Storage does.
+- `billing-session` returns real-looking Stripe URLs (`STRIPE_CHECKOUT_URL`,
+  `STRIPE_PORTAL_URL` in `support/fixtures.ts`). The browser never leaves the
+  app: `billing.e2e.ts` routes the Checkout URL and answers with a redirect to
+  the `success_url`, standing in for Stripe and its webhook.
 - Change an RPC or function: `supabase.onRpc(name, handler)`,
   `supabase.onFunction(name, handler)`.
 - Assert what the app sent: `supabase.callsTo('/functions/v1/analyze-document')`.
@@ -28,6 +38,9 @@ third-party request is blocked. Nothing needs secrets or touches production.
   the test. Add a handler when a feature adds a new call.
 - `openNavigation(page)` returns the header nav on desktop, or opens the Menu
   drawer on phones.
+
+Other agents or dev servers on port 4174 are reused locally
+(`reuseExistingServer`), so stop them first or you may test someone else's build.
 
 Every test also fails on an uncaught page error, so a crash on any screen
 breaks the build. Specs end in `.e2e.ts` so Vitest never picks them up.
