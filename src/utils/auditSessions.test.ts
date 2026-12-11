@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { groupAuditsBySession } from './auditSessions';
+import { groupAuditsBySession, isRunPinned, runRowIds } from './auditSessions';
 
 const row = (id: string, session: string | null, device: 'mobile' | 'desktop') => ({
   id,
@@ -35,5 +35,28 @@ describe('groupAuditsBySession', () => {
       row('d1', 's1', 'desktop'),
     ]);
     expect(grouped.map((a) => a.id)).toEqual(['d2', 'd1']);
+  });
+});
+
+describe('run pins', () => {
+  it('carries the ids of every device row on the run', () => {
+    const [run] = groupAuditsBySession([row('m1', 's1', 'mobile'), row('d1', 's1', 'desktop')]);
+    expect(run.memberIds).toEqual(['m1', 'd1']);
+    expect(runRowIds(run)).toEqual(['m1', 'd1']);
+  });
+
+  it('treats a run as pinned when only its mobile row is pinned', () => {
+    const [run] = groupAuditsBySession([row('m1', 's1', 'mobile'), row('d1', 's1', 'desktop')]);
+    expect(isRunPinned(run, new Set(['m1']))).toBe(true);
+    expect(isRunPinned(run, new Set(['d1']))).toBe(true);
+    expect(isRunPinned(run, new Set(['other']))).toBe(false);
+  });
+
+  it('leaves legacy rows with no session id keyed by their own id', () => {
+    const [run] = groupAuditsBySession([row('legacy', null, 'mobile')]);
+    expect(run.memberIds).toEqual(['legacy']);
+    expect(isRunPinned(run, new Set(['legacy']))).toBe(true);
+    expect(isRunPinned(run, new Set(['m1']))).toBe(false);
+    expect(runRowIds({ id: 'ungrouped' })).toEqual(['ungrouped']);
   });
 });

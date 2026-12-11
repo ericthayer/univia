@@ -3,12 +3,14 @@ import Box from '@mui/material/Box';
 import { Link as RouterLink } from 'react-router-dom';
 import { AccessibilityAudit } from '../../../types';
 import AuditHistoryCard from '../../audit/AuditHistoryCard';
+import { AuditRun, isRunPinned, runRowIds } from '../../../utils/auditSessions';
 import { ArrowButton } from '../../ui/ArrowButton/ArrowButton';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
 import { SectionHeader } from '../../ui/SectionHeader/SectionHeader';
 
 export interface RecentAuditsListProps {
-  audits: AccessibilityAudit[];
+  /** One row per audit run; a run is pinned when any of its device rows is. */
+  audits: AuditRun<AccessibilityAudit>[];
   pinnedIds: Set<string>;
   onPinToggle: () => void;
   /** Rows to show after sorting pinned first, newest first. */
@@ -27,8 +29,8 @@ export function RecentAuditsList({ audits, pinnedIds, onPinToggle, max = 10, rev
     () =>
       [...audits]
         .sort((a, b) => {
-          const aPinned = pinnedIds.has(a.id);
-          const bPinned = pinnedIds.has(b.id);
+          const aPinned = isRunPinned(a, pinnedIds);
+          const bPinned = isRunPinned(b, pinnedIds);
           if (aPinned !== bPinned) return aPinned ? -1 : 1;
           return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
         })
@@ -54,7 +56,13 @@ export function RecentAuditsList({ audits, pinnedIds, onPinToggle, max = 10, rev
       </Box>
       <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, borderTop: '1px solid', borderColor: 'divider' }}>
         {rows.map((audit) => (
-          <AuditHistoryCard key={audit.id} audit={audit} isPinned={pinnedIds.has(audit.id)} onPinToggle={onPinToggle} />
+          <AuditHistoryCard
+            key={audit.id}
+            audit={audit}
+            isPinned={isRunPinned(audit, pinnedIds)}
+            pinnedRowIds={runRowIds(audit)}
+            onPinToggle={onPinToggle}
+          />
         ))}
       </Box>
     </BezelCard>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, useRef } from 'react';
 import { supabase } from '../services/supabaseClient';
 import { AccessibilityAudit } from '../types';
-import { groupAuditsBySession } from '../utils/auditSessions';
+import { AuditRun, groupAuditsBySession } from '../utils/auditSessions';
 
 /**
  * Dashboard metrics. Two units are in play, matching the Site Audit page:
@@ -15,7 +15,7 @@ export interface AuditMetrics {
   /** The most recent device result. */
   latestAudit: AccessibilityAudit | null;
   /** One row per audit run, newest first. */
-  auditRuns: AccessibilityAudit[];
+  auditRuns: AuditRun<AccessibilityAudit>[];
   averageScores: {
     performance: number;
     accessibility: number;

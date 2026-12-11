@@ -44,3 +44,4 @@ No new data fetching; `RecentAuditsList` memoizes its sort. Entry reveal uses CS
 
 - 2026-10-29 — Created. Metric tiles for the three averages take their tone from `scoreTone(value)` (SPEC §3.3) rather than a fixed per-category color.
 - 2026-12-11 — `RecentAuditsList` receives `metrics.auditRuns` (one row per audit run, grouped by `audit_session_id`) instead of one row per device result (#105). Its "N total" meta now counts runs. Averages and counts elsewhere stay per device result.
+- 2026-12-11 — Pins follow the run, not the row (#105 review): each run carries `memberIds`; a run shows as pinned (and sorts first) when any of its device rows is pinned (`isRunPinned`), and unpinning removes the pins of all its rows (`AuditHistoryCard` `pinnedRowIds`). Pinning still pins the displayed row. Same on the Site Audit history list. No visual change.

@@ -15,7 +15,7 @@ import { useTheme } from '@mui/material/styles';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient';
 import { AccessibilityAudit as AuditType } from '../types';
-import { groupAuditsBySession } from '../utils/auditSessions';
+import { AuditRun, groupAuditsBySession, isRunPinned, runRowIds } from '../utils/auditSessions';
 import ComplianceGauge from '../components/ui/ComplianceGauge';
 import AuditHistoryCard from '../components/audit/AuditHistoryCard';
 import { useAuth } from '../contexts/AuthContext';
@@ -78,7 +78,7 @@ export default function AccessibilityAudit() {
   const [loading, setLoading] = useState(false);
   const [apiError, setApiError] = useState('');
 
-  const [audits, setAudits] = useState<AuditType[]>([]);
+  const [audits, setAudits] = useState<AuditRun<AuditType>[]>([]);
   const [allAuditsForAverage, setAllAuditsForAverage] = useState<AuditType[]>([]);
   const [pinnedAuditIds, setPinnedAuditIds] = useState<Set<string>>(new Set());
   const [metricsLoading, setMetricsLoading] = useState(true);
@@ -564,7 +564,8 @@ export default function AccessibilityAudit() {
                         <AuditHistoryCard
                           key={audit.id}
                           audit={audit}
-                          isPinned={pinnedAuditIds.has(audit.id)}
+                          isPinned={isRunPinned(audit, pinnedAuditIds)}
+                          pinnedRowIds={runRowIds(audit)}
                           onPinToggle={loadMetrics}
                         />
                       ))}
