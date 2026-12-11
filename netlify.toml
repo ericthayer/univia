@@ -34,8 +34,12 @@
 #   Emotion nonces need a per-request nonce, which a static Netlify site cannot
 #   mint. Scripts stay strict: index.html has no inline scripts, so script-src is
 #   'self' with no 'unsafe-inline' and no hashes.
-# - Reports go to Sentry's security endpoint for univia-web. The sentry_key is the
-#   public DSN key that already ships in the bundle.
+# - Reports go to the csp-report Edge Function, not straight to Sentry: browsers
+#   put the full page URL (query string included) in reports, and /unsubscribe,
+#   /auth/callback, /advent and verify links carry tokens there. The function
+#   strips query strings, fragments and PII, then forwards to Sentry's security
+#   endpoint for univia-web (Edge secret SENTRY_CSP_REPORT_URL). connect-src
+#   already allows the Supabase host.
 # Keep e2e/support/csp.ts working: it serves this policy in the E2E suite and
 # fails any test that triggers a violation.
 [[headers]]
@@ -48,9 +52,9 @@
     Cross-Origin-Opener-Policy = "same-origin-allow-popups"
     # One line on purpose: Netlify may comma-join multi-line values, and a comma
     # starts a second policy.
-    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://idbjyjduwsmecsuxsggj.supabase.co https://auth.univia.help; font-src 'self' data:; connect-src 'self' https://idbjyjduwsmecsuxsggj.supabase.co wss://idbjyjduwsmecsuxsggj.supabase.co https://auth.univia.help wss://auth.univia.help https://o4512410986020864.ingest.us.sentry.io; frame-src 'self' https://idbjyjduwsmecsuxsggj.supabase.co https://auth.univia.help; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; report-uri https://o4512410986020864.ingest.us.sentry.io/api/4512551040450560/security/?sentry_key=15be85ff5e4db08f4a28543ee19e0be3; report-to csp-endpoint"
-    Reporting-Endpoints = 'csp-endpoint="https://o4512410986020864.ingest.us.sentry.io/api/4512551040450560/security/?sentry_key=15be85ff5e4db08f4a28543ee19e0be3"'
-    Report-To = '{"group":"csp-endpoint","max_age":10886400,"endpoints":[{"url":"https://o4512410986020864.ingest.us.sentry.io/api/4512551040450560/security/?sentry_key=15be85ff5e4db08f4a28543ee19e0be3"}],"include_subdomains":true}'
+    Content-Security-Policy-Report-Only = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://idbjyjduwsmecsuxsggj.supabase.co https://auth.univia.help; font-src 'self' data:; connect-src 'self' https://idbjyjduwsmecsuxsggj.supabase.co wss://idbjyjduwsmecsuxsggj.supabase.co https://auth.univia.help wss://auth.univia.help https://o4512410986020864.ingest.us.sentry.io; frame-src 'self' https://idbjyjduwsmecsuxsggj.supabase.co https://auth.univia.help; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'; report-uri https://idbjyjduwsmecsuxsggj.supabase.co/functions/v1/csp-report; report-to csp-endpoint"
+    Reporting-Endpoints = 'csp-endpoint="https://idbjyjduwsmecsuxsggj.supabase.co/functions/v1/csp-report"'
+    Report-To = '{"group":"csp-endpoint","max_age":10886400,"endpoints":[{"url":"https://idbjyjduwsmecsuxsggj.supabase.co/functions/v1/csp-report"}],"include_subdomains":true}'
 
 # Vite fingerprints everything under /assets, so it can be cached for a year.
 [[headers]]

@@ -44,6 +44,16 @@ A DSN is a public client key (it ships in the browser bundle). It is not a secre
 - Default integrations are off and context goes through `withScope`, because the Deno SDK has no per-request scope isolation under `Deno.serve` (Supabase guidance). Flushing uses `EdgeRuntime.waitUntil`, so responses aren't delayed.
 - Off unless the `SENTRY_DSN` secret is set. Edge tracing is not enabled (no request isolation; browser spans cover latency).
 
+## CSP violation reports
+
+The `Content-Security-Policy-Report-Only` header in `netlify.toml` sends `report-uri` and `Reporting-Endpoints`/`Report-To` reports to the `csp-report` Edge Function (`supabase/functions/csp-report`, `verify_jwt = false`), not straight to Sentry. Browsers send these reports themselves, outside the SDK, and every report carries the full page URL with its query string, so a violation on `/unsubscribe?token=...` or `/auth/callback?code=...` would otherwise hand a usable token to Sentry.
+
+- Accepts `POST` with `application/csp-report` (legacy `{"csp-report":{...}}`; `application/json` is read the same way) or `application/reports+json` (Reporting API batch; only `csp-violation` entries, at most 10). Bodies over 16 KB get 413; other content types, bad JSON or the wrong shape get 400; everything else gets 204.
+- Each report is rebuilt from an allowlist of fields. `document-uri`/`documentURL`, `referrer`, `blocked-uri`/`blockedURL` and `source-file`/`sourceFile` go through `scrubUrl` (query string and fragment dropped, id-like path segments become `:id`); `data:` and `blob:` URLs keep only the scheme. Directives, `disposition` and `script-sample` go through `scrubText`. `original-policy` is kept (it is our own policy). The Reporting API's top-level `url` and anything unknown are dropped.
+- Each report is forwarded in the legacy format to Sentry's security endpoint for `univia-web`, read from the Edge secret `SENTRY_CSP_REPORT_URL`, with the browser's `User-Agent`. No secret, no forwarding (still 204).
+- Wrapped in `withErrorReporting`, but the handler never answers 5xx, so a lost report raises no issue. A failed forward is a `console.warn` (a Sentry log in `univia-edge`, not an issue). There is no loop: the function's own errors go to `univia-edge` through the SDK, not through CSP.
+- `application/reports+json` is not a CORS-safelisted type, so Chrome preflights it; `OPTIONS` answers from `_shared/http.ts`, and only `ALLOWED_ORIGINS` get `Access-Control-Allow-Origin`. Deploy previews are not in that list, so their Reporting API reports are dropped by the browser; legacy `report-uri` reports are sent without CORS and still arrive.
+
 ## PII rules (`supabase/functions/_shared/pii-scrub.ts`, shared by both runtimes)
 
 - SDK v11 `dataCollection` locked down: no user info, cookies, bodies, query params, frame variables or source context; only the `User-Agent` request header. Log ingest reports `infer_ip: never`.
@@ -60,7 +70,8 @@ A DSN is a public client key (it ships in the browser bundle). It is not a secre
 1. Netlify → Site configuration → Environment variables: `VITE_SENTRY_DSN` = the `univia-web` DSN, scopes Builds, all deploy contexts. Redeploy.
 2. Supabase → Edge Functions → Secrets: `SENTRY_DSN` = the `univia-edge` DSN. Redeploy the functions so they pick up the shared wrapper.
 3. Optional: in Sentry, project settings → Security & Privacy, turn on "Prevent Storing of IP Addresses" for both projects (belt and braces).
-4. Source maps: the build already publishes `.map` files, so Sentry fetches them from the site. Uploading them with `@sentry/vite-plugin` (and removing them from the public build) needs a `SENTRY_AUTH_TOKEN`; this is a follow-up.
+4. Supabase → Edge Functions → Secrets: `SENTRY_CSP_REPORT_URL` = the `univia-web` security endpoint (Sentry → project settings → Security Headers → Report URI). Deploy `csp-report` with `verify_jwt = false`.
+5. Source maps: the build already publishes `.map` files, so Sentry fetches them from the site. Uploading them with `@sentry/vite-plugin` (and removing them from the public build) needs a `SENTRY_AUTH_TOKEN`; this is a follow-up.
 
 ## Follow-ups
 
@@ -73,3 +84,4 @@ A DSN is a public client key (it ships in the browser bundle). It is not a secre
 
 - 2026-12-05: Initial version.
 - 2026-12-05: Load the SDK 8 s after load (or on first error) instead of first idle, to keep its long task out of the page-load window.
+- 2026-12-11: CSP violation reports go through the `csp-report` Edge Function, which strips query strings, fragments and PII before forwarding to Sentry (#97 review).
