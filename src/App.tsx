@@ -20,6 +20,7 @@ const Unsubscribe = lazy(() => import('./pages/Unsubscribe'));
 const MonitorRecord = lazy(() => import('./pages/MonitorRecord'));
 const VerifyRecord = lazy(() => import('./pages/VerifyRecord'));
 const Resources = lazy(() => import('./pages/Resources'));
+const ResourcesApply = lazy(() => import('./pages/ResourcesApply'));
 const HelpCenter = lazy(() => import('./pages/HelpCenter'));
 const HelpArticle = lazy(() => import('./pages/HelpArticle'));
 const AnalyzeReport = lazy(() => import('./pages/AnalyzeReport'));
@@ -148,6 +149,7 @@ function App() {
                         />
                         <Route path={ROUTE_PATHS.VERIFY_RECORD} element={<VerifyRecord />} />
                         <Route path={ROUTE_PATHS.RESOURCES} element={<Resources />} />
+                        <Route path={ROUTE_PATHS.RESOURCES_APPLY} element={<ResourcesApply />} />
                         <Route path={ROUTE_PATHS.SHARED_LETTER} element={<SharedLetter />} />
                         <Route path={ROUTE_PATHS.UNSUBSCRIBE} element={<Unsubscribe />} />
                         <Route path={ROUTE_PATHS.HELP} element={<HelpCenter />} />

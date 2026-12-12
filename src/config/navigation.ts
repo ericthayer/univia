@@ -123,6 +123,7 @@ export const ROUTE_PATHS = {
   MONITOR_RECORD: '/monitor/record',
   VERIFY_RECORD: '/verify/record/:id',
   RESOURCES: '/resources',
+  RESOURCES_APPLY: '/resources/apply',
   HELP: '/help',
   HELP_ARTICLE: '/help/:articleId',
   ANALYZE_REPORT: '/analyze-report',

@@ -60,3 +60,80 @@ export const CREDENTIAL_LABELS: Record<CredentialKind, string> = {
 export function serviceLabel(service: string): string {
   return SERVICE_LABELS[service] ?? service;
 }
+
+/** Services each category may offer; same lists as public.directory_allowed_services. */
+export const CATEGORY_SERVICES: Record<ListingCategory, string[]> = {
+  ada_attorney: ['demand_letter_defense', 'litigation_defense', 'compliance_counseling', 'settlement_review'],
+  accessibility_auditor: ['manual_audit', 'vpat_acr', 'assistive_tech_testing', 'remediation_verification', 'document_audit'],
+  remediation_developer: ['code_remediation', 'design_system', 'document_remediation', 'mobile_remediation', 'remediation_verification'],
+  accessibility_consultant: ['training', 'policy_program', 'procurement', 'design_review', 'manual_audit'],
+};
+
+/** Credential kinds offered per category. Attorneys list a bar admission; the others may not. */
+export const CATEGORY_CREDENTIALS: Record<ListingCategory, CredentialKind[]> = {
+  ada_attorney: ['bar', 'other'],
+  accessibility_auditor: ['iaap_cpwa', 'iaap_was', 'iaap_cpacc', 'portfolio', 'other'],
+  remediation_developer: ['iaap_was', 'iaap_cpwa', 'iaap_cpacc', 'portfolio', 'other'],
+  accessibility_consultant: ['iaap_cpacc', 'iaap_cpwa', 'iaap_was', 'portfolio', 'other'],
+};
+
+/** What the identifier field asks for, per credential kind. */
+export const CREDENTIAL_IDENTIFIER_LABELS: Record<CredentialKind, string> = {
+  bar: 'Bar number',
+  iaap_cpacc: 'Name on the certificate',
+  iaap_was: 'Name on the certificate',
+  iaap_cpwa: 'Name on the certificate',
+  portfolio: 'What it shows',
+  other: 'Credential name and number',
+};
+
+/** Two-letter codes the service-area and bar fields accept. */
+export const US_STATES: Record<string, string> = {
+  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado',
+  CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia',
+  HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas',
+  KY: 'Kentucky', LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts',
+  MI: 'Michigan', MN: 'Minnesota', MS: 'Mississippi', MO: 'Missouri', MT: 'Montana',
+  NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire', NJ: 'New Jersey', NM: 'New Mexico',
+  NY: 'New York', NC: 'North Carolina', ND: 'North Dakota', OH: 'Ohio', OK: 'Oklahoma',
+  OR: 'Oregon', PA: 'Pennsylvania', PR: 'Puerto Rico', RI: 'Rhode Island', SC: 'South Carolina',
+  SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont', VA: 'Virginia',
+  VI: 'U.S. Virgin Islands', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
+};
+
+/**
+ * Listing terms the applicant accepts. Bump the version when the wording
+ * changes; it is stored on the listing (attestation_version).
+ */
+export const ATTESTATION_VERSION = '2026-12-12';
+
+export interface Attestation {
+  id: string;
+  label: string;
+  /** Shown only for these categories; all categories when omitted. */
+  categories?: ListingCategory[];
+}
+
+export const ATTESTATIONS: Attestation[] = [
+  {
+    id: 'accurate',
+    label: 'The details and credentials above are accurate. I will update or withdraw this listing if they change.',
+  },
+  {
+    id: 'no_plaintiff',
+    label: 'I do not file ADA Title III accessibility claims or send demand letters on behalf of plaintiffs.',
+    categories: ['ada_attorney'],
+  },
+  {
+    id: 'no_overlays',
+    label: 'I do not sell or recommend accessibility overlays or widgets as a way to meet WCAG or the ADA.',
+  },
+  {
+    id: 'terms',
+    label: 'Listings are free and are not an endorsement. Univia checks credentials before listing and can remove a listing at any time.',
+  },
+];
+
+export function attestationsFor(category: ListingCategory): Attestation[] {
+  return ATTESTATIONS.filter((item) => !item.categories || item.categories.includes(category));
+}
