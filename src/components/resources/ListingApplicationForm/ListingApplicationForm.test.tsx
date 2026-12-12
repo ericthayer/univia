@@ -29,15 +29,17 @@ describe('ListingApplicationForm', () => {
     const user = userEvent.setup();
     renderWithTheme(<ListingApplicationForm initial={emptyDraft()} onSubmitted={onSubmitted} />);
 
-    await user.type(screen.getByRole('textbox', { name: /Name or firm/ }), 'Example Counsel');
-    await user.type(screen.getByRole('textbox', { name: /^Website/ }), 'counsel.example.org');
-    await user.type(
-      screen.getByRole('textbox', { name: /What you help with/ }),
-      'Defends small businesses against ADA Title III demand letters and website suits.',
-    );
-    await user.type(screen.getByRole('textbox', { name: /States you serve/ }), 'CA');
+    // Paste rather than type: keystroke-by-keystroke entry of the long fields exceeds the 5s test budget on CI.
+    const fill = async (name: RegExp | string, value: string) => {
+      await user.click(screen.getByRole('textbox', { name }));
+      await user.paste(value);
+    };
+    await fill(/Name or firm/, 'Example Counsel');
+    await fill(/^Website/, 'counsel.example.org');
+    await fill(/What you help with/, 'Defends small businesses against ADA Title III demand letters and website suits.');
+    await fill(/States you serve/, 'CA');
     await user.click(screen.getByRole('checkbox', { name: 'Demand letter defense' }));
-    await user.type(screen.getByRole('textbox', { name: 'Bar number' }), '123456');
+    await fill('Bar number', '123456');
     await user.click(screen.getByRole('combobox', { name: 'State of admission' }));
     await user.click(await screen.findByRole('option', { name: 'California' }));
     for (const term of screen.getAllByRole('group', { name: 'Listing terms' })[0].querySelectorAll('input[type="checkbox"]')) {
