@@ -60,7 +60,6 @@ const KNOWN_TABLES = new Set([
   'issues',
   'notification_settings',
   'pinned_audits',
-  'professional_resources',
   'remediation_records',
   'scan_page_results',
   'scan_runs',
@@ -173,6 +172,7 @@ export class SupabaseMock {
     this.onRpc('my_monitor_site_limit', () => 1);
     this.onRpc('my_audit_usage', () => ({ used: 0, limit: null }));
     this.onRpc('my_program_status', () => ({}));
+    this.onRpc('list_professional_listings', () => this.tables.professional_listings ?? []);
     this.onRpc('admin_guest_traffic', () => [{ segment: 'browser', guests: 4, active: 1 }, { segment: 'lighthouse', guests: 12, active: 0 }]);
 
     this.onFunction('run-lighthouse-audit', () => {

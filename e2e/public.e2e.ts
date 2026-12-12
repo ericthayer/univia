@@ -26,6 +26,14 @@ test.describe('signed out', () => {
     expect(supabase.callsTo('/functions/v1/run-lighthouse-audit').at(-1)?.body).toEqual({ url: AUDITED_URL });
   });
 
+  test('resources page reads approved listings through the public directory function', async ({ page, supabase }) => {
+    await page.goto('/resources');
+    await expect(page.getByRole('heading', { level: 1, name: 'Professional Resources' })).toBeVisible();
+    await expect(page.getByText('Vetted listings are on the way')).toBeVisible();
+    expect(supabase.callsTo('/rest/v1/rpc/list_professional_listings')).toHaveLength(1);
+    expect(supabase.callsTo('/rest/v1/professional_resources')).toHaveLength(0);
+  });
+
   test('pricing page renders the plans', async ({ page }) => {
     await page.goto('/pricing');
 
