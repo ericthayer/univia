@@ -8,7 +8,7 @@ vi.mock('../../contexts/AuthContext', () => ({
   useAuth: () => mockUseAuth(),
 }));
 
-import { AdminRoute, ProtectedRoute, RegisteredRoute } from './RouteGuards';
+import { AdminRoute, GuestToolRoute, RegisteredRoute } from './RouteGuards';
 
 function LocationProbe() {
   const location = useLocation();
@@ -30,12 +30,12 @@ function renderGuard(element: React.ReactNode, auth: Record<string, unknown>) {
   );
 }
 
-describe('ProtectedRoute', () => {
+describe('GuestToolRoute', () => {
   it('does not render protected content while authentication is loading', () => {
     renderGuard(
-      <ProtectedRoute>
+      <GuestToolRoute>
         <p>Protected content</p>
-      </ProtectedRoute>,
+      </GuestToolRoute>,
       { loading: true, user: null },
     );
 
@@ -43,23 +43,22 @@ describe('ProtectedRoute', () => {
     expect(screen.getByRole('progressbar')).toBeInTheDocument();
   });
 
-  it('redirects unauthenticated users to the public home page', () => {
+  it('renders the tool for a visitor without a session', () => {
     renderGuard(
-      <ProtectedRoute>
+      <GuestToolRoute>
         <p>Protected content</p>
-      </ProtectedRoute>,
+      </GuestToolRoute>,
       { loading: false, user: null },
     );
 
-    expect(screen.queryByText('Protected content')).not.toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent('/');
+    expect(screen.getByText('Protected content')).toBeInTheDocument();
   });
 
   it('renders content for an authenticated user', () => {
     renderGuard(
-      <ProtectedRoute>
+      <GuestToolRoute>
         <p>Protected content</p>
-      </ProtectedRoute>,
+      </GuestToolRoute>,
       { loading: false, user: { id: 'user-1' } },
     );
 

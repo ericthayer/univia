@@ -85,10 +85,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const initializeSession = async () => {
       try {
-        const currentSession = await ensureSession({
-          allowAnonymous: !['/signin', '/signup', '/forgot-password', '/reset-password', '/auth/callback']
-            .includes(window.location.pathname),
-        });
+        // Reuse an existing session only. A guest session is created later,
+        // when someone runs an audit or analyzes a letter, so crawlers and
+        // Lighthouse runs that only load pages never create auth users.
+        const currentSession = await ensureSession({ allowAnonymous: false });
         await applySession(currentSession);
       } catch (error) {
         console.error('Error initializing authentication session:', error);
@@ -198,17 +198,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    try {
-      const guestSession = await ensureSession();
-      setSession(guestSession);
-      setUser(guestSession?.user ?? null);
-      setProfile(null);
-    } catch (error) {
-      console.error('Error creating guest session after sign out:', error);
-      setUser(null);
-      setProfile(null);
-      setSession(null);
-    }
+    // No new guest here: the next audit or letter creates one if needed.
+    setUser(null);
+    setProfile(null);
+    setSession(null);
   };
 
   return (

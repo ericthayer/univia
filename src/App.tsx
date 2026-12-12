@@ -4,7 +4,7 @@ import { Box, CircularProgress } from '@mui/material';
 import AppShell from './components/layout/AppShell';
 import { ROUTE_PATHS } from './config/navigation';
 import { AuthProvider } from './contexts/AuthContext';
-import { AdminRoute, ProtectedRoute, RegisteredRoute } from './components/auth/RouteGuards';
+import { AdminRoute, GuestToolRoute, RegisteredRoute } from './components/auth/RouteGuards';
 import { RouteErrorBoundary } from './components/ui/RouteErrorBoundary/RouteErrorBoundary';
 import { LocationErrorBoundary } from './components/ui/RouteErrorBoundary/LocationErrorBoundary';
 
@@ -85,25 +85,25 @@ function App() {
                         <Route
                           path={ROUTE_PATHS.AUDIT}
                           element={
-                            <ProtectedRoute>
+                            <GuestToolRoute>
                               <AccessibilityAudit />
-                            </ProtectedRoute>
+                            </GuestToolRoute>
                           }
                         />
                         <Route
                           path={ROUTE_PATHS.AUDIT_RESULTS}
                           element={
-                            <ProtectedRoute>
+                            <GuestToolRoute>
                               <AuditResults />
-                            </ProtectedRoute>
+                            </GuestToolRoute>
                           }
                         />
                         <Route
                           path={ROUTE_PATHS.LETTERS}
                           element={
-                            <ProtectedRoute>
+                            <GuestToolRoute>
                               <DemandLetters />
-                            </ProtectedRoute>
+                            </GuestToolRoute>
                           }
                         />
                         <Route
@@ -155,9 +155,9 @@ function App() {
                         <Route
                           path={ROUTE_PATHS.ANALYZE_REPORT}
                           element={
-                            <ProtectedRoute>
+                            <GuestToolRoute>
                               <AnalyzeReport />
-                            </ProtectedRoute>
+                            </GuestToolRoute>
                           }
                         />
                         <Route

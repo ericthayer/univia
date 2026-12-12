@@ -6,6 +6,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient';
+import { useAuth } from '../contexts/AuthContext';
 import { DemandLetter } from '../types';
 import { DocumentAnalysis } from '../components/documents/DocumentUploadDialog';
 import InlineDocumentUpload from '../components/documents/InlineDocumentUpload';
@@ -36,11 +37,22 @@ export default function DemandLetters() {
   const [analysisResult, setAnalysisResult] = useState<DocumentAnalysis | null>(null);
   const [viewingLetter, setViewingLetter] = useState<DemandLetter | null>(null);
 
+  const { user } = useAuth();
+  const userId = user?.id;
+
   useEffect(() => {
     loadLetters();
-  }, []);
+    // Reload when a guest session starts or the account changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
 
   const loadLetters = async () => {
+    // Visitors without a session have no saved letters, so skip the query.
+    if (!userId) {
+      setLetters([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       setLoadError(null);

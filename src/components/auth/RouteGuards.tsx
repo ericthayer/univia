@@ -25,16 +25,16 @@ function RouteLoadingFallback() {
   );
 }
 
-export function ProtectedRoute({ children }: RouteGuardProps) {
-  const { loading, user } = useAuth();
-  const location = useLocation();
+/**
+ * Public tool pages (Site Audit, Analyze Letter, results). Visitors without a
+ * session see the page; the tool creates a guest session when they submit.
+ * Waiting for auth keeps a returning user's history from flashing empty.
+ */
+export function GuestToolRoute({ children }: RouteGuardProps) {
+  const { loading } = useAuth();
 
   if (loading) {
     return <RouteLoadingFallback />;
-  }
-
-  if (!user) {
-    return <Navigate to={ROUTE_PATHS.DASHBOARD} replace state={{ from: location }} />;
   }
 
   return <>{children}</>;
