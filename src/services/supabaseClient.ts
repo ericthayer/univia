@@ -12,4 +12,11 @@ if (!supabaseUrl || !supabasePublishableKey) {
 }
 
 export { supabasePublishableKey };
-export const supabase = createClient(supabaseUrl, supabasePublishableKey);
+// Pinned so sessions survive the switch from the project URL to the auth.univia.help
+// custom domain. supabase-js derives the default key from the URL's first host label,
+// so without this every signed-in user and guest would be signed out by the switch.
+const AUTH_STORAGE_KEY = 'sb-idbjyjduwsmecsuxsggj-auth-token';
+
+export const supabase = createClient(supabaseUrl, supabasePublishableKey, {
+  auth: { storageKey: AUTH_STORAGE_KEY },
+});
