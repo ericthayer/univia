@@ -161,6 +161,8 @@ export class SupabaseMock {
   readonly tables: Tables = { user_profiles: [profileRow()] };
   readonly calls: MockCall[] = [];
   readonly unhandled: string[] = [];
+  /** Email a guest submitted at sign-up, waiting on confirmation. */
+  pendingGuestEmail: string | null = null;
   /** Storage objects uploaded during the test, keyed by `<bucket>/<path>`. */
   readonly storage = new Map<string, StoredObject>();
   private readonly rpcs = new Map<string, RpcHandler>();
@@ -317,7 +319,24 @@ export class SupabaseMock {
   }
 
   private auth(method: string, endpoint: string, url: URL, body: Row | null): MockResponse | null {
-    if (endpoint === 'signup' && method === 'POST') return { status: 200, body: session(true) };
+    if (endpoint === 'signup' && method === 'POST') {
+      // Email sign-up waits on the confirmation link: a user, no session.
+      if (typeof body?.email === 'string') {
+        return { status: 200, body: { ...authUser(false), email: body.email, email_confirmed_at: null, confirmation_sent_at: new Date().toISOString() } };
+      }
+      return { status: 200, body: session(true) };
+    }
+
+    // A guest adding email + password: the change waits on the emailed link.
+    if (endpoint === 'user' && method === 'PUT') {
+      if (this.pendingGuestEmail && body?.password) {
+        return { status: 422, body: { code: 422, error_code: 'same_password', msg: 'New password should be different from the old password.' } };
+      }
+      this.pendingGuestEmail = String(body?.email ?? '');
+      return { status: 200, body: { ...authUser(true), new_email: this.pendingGuestEmail, email_change_sent_at: new Date().toISOString() } };
+    }
+
+    if (endpoint === 'resend' && method === 'POST') return { status: 200, body: {} };
 
     if (endpoint === 'token' && url.searchParams.get('grant_type') === 'password') {
       if (body?.email === USER_EMAIL && body?.password === USER_PASSWORD) return { status: 200, body: session(false) };
