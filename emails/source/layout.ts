@@ -38,21 +38,17 @@ function paragraph(html: string, tone: 'muted' | 'faint', extra = ''): string {
   return `<p class="em-${tone}" style="margin:0 0 16px;font-family:${F};font-size:15px;line-height:24px;color:${color};${extra}">${html}</p>`;
 }
 
-/** Bulletproof button: padded link for everyone, VML roundrect for Outlook on Windows. */
+/**
+ * Button as a filled table cell plus padded link. No VML or conditional comments: Supabase renders templates with
+ * Go's html/template, which strips HTML comments, so an Outlook-only branch would vanish and anything hidden from
+ * Outlook would stay hidden. Outlook for Windows draws the cell fill with square corners; everyone else gets 16px.
+ */
 function button(label: string): string {
   const url = A.tag('actionUrl');
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 24px;">
   <tr>
-    <td>
-      <!--[if mso]>
-      <v:roundrect xmlns:v="urn:schemas-microsoft-com:vml" xmlns:w="urn:schemas-microsoft-com:office:word" href="${url}" style="height:48px;v-text-anchor:middle;width:260px;" arcsize="33%" stroke="f" fillcolor="${L.brand}">
-        <w:anchorlock/>
-        <center style="color:${L.onBrand};font-family:Arial,sans-serif;font-size:15px;font-weight:bold;">${esc(label)}</center>
-      </v:roundrect>
-      <![endif]-->
-      <!--[if !mso]><!-->
-      <a class="em-button" href="${url}" target="_blank" style="display:inline-block;background-color:${L.brand};color:${L.onBrand};font-family:${F};font-size:15px;font-weight:600;line-height:24px;text-decoration:none;padding:12px 28px;border-radius:${R}px;mso-hide:all;">${esc(label)}</a>
-      <!--<![endif]-->
+    <td class="em-button" bgcolor="${L.brand}" style="background-color:${L.brand};border-radius:${R}px;">
+      <a class="em-button" href="${url}" target="_blank" style="display:inline-block;background-color:${L.brand};color:${L.onBrand};font-family:${F};font-size:15px;font-weight:600;line-height:24px;text-decoration:none;padding:12px 28px;border-radius:${R}px;border:1px solid ${L.brand};">${esc(label)}</a>
     </td>
   </tr>
 </table>`;
@@ -68,7 +64,7 @@ const darkRules = (p: string): string => `
     ${p}.em-faint { color: ${D.faint} !important; }
     ${p}.em-rule { border-color: ${D.line} !important; }
     ${p}.em-code { background-color: ${D.page} !important; border-color: ${D.line} !important; color: ${D.ink} !important; }
-    ${p}.em-button { background-color: ${D.brand} !important; color: ${D.onBrand} !important; }
+    ${p}.em-button { background-color: ${D.brand} !important; color: ${D.onBrand} !important; border-color: ${D.brand} !important; }
     ${p}.em-link { color: ${D.link} !important; }
     ${p}.em-logo-light { display: none !important; }
     ${p}.em-logo-dark { display: block !important; max-height: none !important; }`;
@@ -113,7 +109,7 @@ export function renderEmail(subject: string, c: EmailContent): string {
     ? `<span class="em-faint" style="font-weight:400;color:${L.faint};">&nbsp;&middot;&nbsp;${esc(B.wordmarkSuffix).replaceAll(' ', '&nbsp;')}</span>`
     : '';
   return `<!DOCTYPE html>
-<html lang="en" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -121,7 +117,6 @@ export function renderEmail(subject: string, c: EmailContent): string {
   <meta name="color-scheme" content="light dark">
   <meta name="supported-color-schemes" content="light dark">
   <title>${esc(subject)}</title>
-  <!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
   <style>${styles}</style>
 </head>
 <body class="em-page" style="margin:0;padding:0;background-color:${L.page};-webkit-text-size-adjust:100%;">
@@ -136,7 +131,7 @@ export function renderEmail(subject: string, c: EmailContent): string {
                 <tr>
                   <td style="vertical-align:middle;padding-right:12px;">
                     <img class="em-logo-light" src="${B.logoUrl}" width="36" height="36" alt="" style="display:block;border:0;">
-                    <!--[if !mso]><!--><img class="em-logo-dark" src="${B.logoDarkUrl}" width="36" height="36" alt="" style="display:none;max-height:0;border:0;"><!--<![endif]-->
+                    <img class="em-logo-dark" src="${B.logoDarkUrl}" width="36" height="36" alt="" style="display:none;max-height:0;overflow:hidden;mso-hide:all;border:0;">
                   </td>
                   <td class="em-ink" style="vertical-align:middle;font-family:${F};font-size:17px;line-height:22px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:${L.ink};">${esc(B.productName)}${suffix}</td>
                 </tr>

@@ -93,7 +93,7 @@ section{display:grid;gap:12px}
 </section>
 <section><h2>How it holds up across clients</h2><ol>
 <li>Gmail shows the light version because it drops dark-mode styles. Apple Mail and Outlook for Mac follow the reader's theme; Outlook.com uses the <code>[data-ogsc]</code> rules.</li>
-<li>Outlook for Windows draws the rounded button with VML.</li>
+<li>Outlook for Windows shows the button with square corners. There is no VML button because Supabase strips HTML comments.</li>
 <li>DM Sans shows where the reader has it; other clients fall back to the system sans.</li>
 <li>With images blocked, the UNIVIA wordmark still reads as text and only the logo tile is lost.</li>
 </ol></section>

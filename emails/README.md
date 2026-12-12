@@ -19,7 +19,7 @@ The template branches on `{{ if .Email }}`: member change copy when set, sign-up
 
 ```sh
 node emails/build.ts                       # regenerate the .html files
-npx vitest run emails                      # drift, tags, branches, dark layers
+npx vitest run emails                      # drift, tags, branches, no HTML comments, dark layers
 node emails/preview.ts                     # write preview.html
 node emails/screenshots.mjs /tmp/shots     # light-1280, dark-1280, light-390 per template
 ```

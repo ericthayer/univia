@@ -12,8 +12,12 @@ describe('email templates', () => {
     expect(committed(t.file)).toBe(render(t));
   });
 
-  it.each(TEMPLATES)('$file points the VML button, button, and fallback link at the action URL', (t) => {
-    expect(count(render(t), A.tag('actionUrl'))).toBe(t.content.codeOnly ? 0 : 4);
+  it.each(TEMPLATES)('$file points the button and fallback link at the action URL', (t) => {
+    expect(count(render(t), A.tag('actionUrl'))).toBe(t.content.codeOnly ? 0 : 3);
+  });
+
+  it.each(TEMPLATES)('$file has no HTML comments, which Supabase strips', (t) => {
+    expect(render(t)).not.toContain('<!--');
   });
 
   it('only uses tags the provider accepts', () => {
