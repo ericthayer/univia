@@ -159,8 +159,10 @@ export default function AccountSettings() {
 
   // The account is already gone server-side: clear this browser's session and leave.
   const finishDeletion = async () => {
-    await clearDeletedSession();
+    // Leave the signed-in route first: signing out while still on it lets the
+    // route guard win and send the person to Sign In instead of Home.
     navigate('/', { replace: true });
+    await clearDeletedSession();
   };
 
   if (!profile) return null;

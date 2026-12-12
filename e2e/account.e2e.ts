@@ -24,8 +24,8 @@ test('deleting the account from the Danger Zone signs out', async ({ page, supab
   expect(supabase.callsTo('/functions/v1/delete-account').at(-1)?.body).toEqual({ confirm: 'DELETE' });
   await done.getByRole('button', { name: 'Done' }).click();
 
-  // Signed out: the page leaves Account Settings and the stored session is gone.
-  await expect(page).not.toHaveURL(/\/settings/);
+  // Signed out: Done lands on Home and the stored session is gone.
+  await expect.poll(() => new URL(page.url()).pathname).toBe('/');
   await expect.poll(() => storedSessionKeys(page)).toEqual([]);
   await page.goto('/settings');
   await expect(page).toHaveURL(/\/signin$/);
