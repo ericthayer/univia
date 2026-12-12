@@ -14,7 +14,8 @@ import { ConfirmActionDialog } from '../../programs/ConfirmActionDialog/ConfirmA
 
 export interface ListingStatusCardProps {
   listing: MyListing;
-  onChanged: () => void;
+  /** Called after a withdraw or reconfirm succeeds, with a sentence to announce. */
+  onChanged: (announcement: string) => void;
 }
 
 interface View {
@@ -115,7 +116,13 @@ export function ListingStatusCard({ listing, onChanged }: ListingStatusCardProps
       setMessage(result.message);
       return;
     }
-    onChanged();
+    onChanged(
+      action === 'reconfirm'
+        ? 'Reconfirmed. Your listing stays in the directory for another 12 months.'
+        : listing.status === 'approved'
+          ? 'Your listing was removed from the directory.'
+          : 'Your application was withdrawn.',
+    );
   };
 
   return (

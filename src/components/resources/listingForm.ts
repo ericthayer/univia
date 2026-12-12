@@ -47,10 +47,17 @@ export type ListingField =
   | 'contactEmail'
   | 'states'
   | 'services'
+  | 'languages'
   | 'credentials'
   | 'attested';
 
-export type ListingErrors = Partial<Record<ListingField, string>> & { credentialRows?: Record<string, string> };
+/** Which control of a credential row is wrong, so the error sits on (and focus goes to) that control. */
+export interface CredentialRowError {
+  field: 'identifier' | 'jurisdiction' | 'url';
+  message: string;
+}
+
+export type ListingErrors = Partial<Record<ListingField, string>> & { credentialRows?: Record<string, CredentialRowError> };
 
 let keySeed = 0;
 export function newCredential(kind: CredentialKind): CredentialDraft {
@@ -122,15 +129,22 @@ export function parseStates(value: string): string[] {
   return [...new Set(value.split(/[\s,]+/).map((code) => code.trim().toUpperCase()).filter(Boolean))];
 }
 
-function parseList(value: string): string[] {
+export function parseList(value: string): string[] {
   return [...new Set(value.split(',').map((item) => item.trim()).filter(Boolean))];
 }
 
-/** Adds https:// when the applicant left the scheme off. */
+/**
+ * Adds https:// when the applicant left the scheme off, upgrades http, and
+ * lowercases the host (the server's check is case-sensitive). Path case is kept.
+ */
 export function normalizeUrl(value: string): string {
   const trimmed = value.trim();
   if (!trimmed) return '';
-  return /^https?:\/\//i.test(trimmed) ? trimmed.replace(/^http:\/\//i, 'https://') : `https://${trimmed}`;
+  const withoutScheme = trimmed.replace(/^https?:\/\//i, '');
+  const slash = withoutScheme.search(/[/?#]/);
+  const host = slash === -1 ? withoutScheme : withoutScheme.slice(0, slash);
+  const rest = slash === -1 ? '' : withoutScheme.slice(slash);
+  return `https://${host.toLowerCase()}${rest}`;
 }
 
 const URL_PATTERN = /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/|$)/i;
@@ -151,12 +165,20 @@ export function validateDraft(draft: ListingDraft, requiredAttestations: string[
   if (unknown.length > 0) errors.states = `Use two-letter state codes. Not recognized: ${unknown.join(', ')}.`;
   else if (!draft.remote && states.length === 0) errors.states = 'List the states you serve, or choose remote.';
   if (draft.services.length === 0) errors.services = 'Choose at least one service.';
+  const languages = parseList(draft.languages);
+  if (languages.length > 10 || languages.some((language) => language.length > 40)) {
+    errors.languages = 'List up to 10 languages, separated by commas.';
+  }
 
-  const rows: Record<string, string> = {};
+  const rows: Record<string, CredentialRowError> = {};
   for (const credential of draft.credentials) {
-    if (!credential.identifier.trim()) rows[credential.key] = 'Fill in this credential, or remove it.';
-    else if (credential.kind === 'bar' && !US_STATES[credential.jurisdiction]) rows[credential.key] = 'Choose the state of admission.';
-    else if (credential.kind === 'portfolio' && !URL_PATTERN.test(normalizeUrl(credential.url))) rows[credential.key] = 'Add a link to the portfolio.';
+    const url = normalizeUrl(credential.url);
+    if (!credential.identifier.trim()) rows[credential.key] = { field: 'identifier', message: 'Fill in this credential, or remove it.' };
+    else if (credential.kind === 'bar' && !US_STATES[credential.jurisdiction]) rows[credential.key] = { field: 'jurisdiction', message: 'Choose the state of admission.' };
+    else if (credential.kind === 'portfolio' && !URL_PATTERN.test(url)) rows[credential.key] = { field: 'url', message: 'Add a link to the portfolio.' };
+    else if (credential.kind !== 'bar' && credential.url.trim() && (!URL_PATTERN.test(url) || url.length > 200)) {
+      rows[credential.key] = { field: 'url', message: 'Enter a valid link, or leave it blank.' };
+    }
   }
   if (Object.keys(rows).length > 0) errors.credentialRows = rows;
   if (draft.credentials.length === 0) errors.credentials = 'Add at least one credential.';

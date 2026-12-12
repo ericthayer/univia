@@ -15,6 +15,51 @@ import { ListingApplicationForm } from './ListingApplicationForm';
 import { emptyDraft } from '../listingForm';
 
 describe('ListingApplicationForm', () => {
+  it('shows validation errors in place of the hint text and focuses the faulty credential control', async () => {
+    const user = userEvent.setup();
+    const initial = emptyDraft();
+    renderWithTheme(
+      <ListingApplicationForm
+        initial={{
+          ...initial,
+          name: 'Example Counsel',
+          website: 'counsel.example.org',
+          description: 'Too short.',
+          states: 'CA',
+          services: ['demand_letter_defense'],
+          credentials: [{ ...initial.credentials[0], identifier: '123456' }],
+        }}
+        onSubmitted={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /Submit for review/ }));
+    expect(screen.getByText('Describe what you do in 40 to 500 characters.')).toBeInTheDocument();
+    expect(screen.getByText('Choose the state of admission.')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Bar number' })).toHaveAttribute('aria-invalid', 'false');
+    expect(screen.getByRole('textbox', { name: /What you help with/ })).toHaveFocus();
+  });
+
+  it('focuses a faulty credential before the listing terms', async () => {
+    const user = userEvent.setup();
+    const initial = emptyDraft();
+    renderWithTheme(
+      <ListingApplicationForm
+        initial={{
+          ...initial,
+          name: 'Example Counsel',
+          website: 'counsel.example.org',
+          description: 'Defends small businesses against ADA Title III demand letters and website suits.',
+          states: 'CA',
+          services: ['demand_letter_defense'],
+          credentials: [{ ...initial.credentials[0], identifier: '123456' }],
+        }}
+        onSubmitted={vi.fn()}
+      />,
+    );
+    await user.click(screen.getByRole('button', { name: /Submit for review/ }));
+    expect(screen.getByRole('combobox', { name: 'State of admission' })).toHaveFocus();
+  });
+
   it('focuses the first problem instead of submitting an incomplete application', async () => {
     const user = userEvent.setup();
     renderWithTheme(<ListingApplicationForm initial={emptyDraft()} onSubmitted={vi.fn()} />);

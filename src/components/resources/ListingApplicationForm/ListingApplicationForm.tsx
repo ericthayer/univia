@@ -30,7 +30,8 @@ export interface ListingApplicationFormProps {
   submitLabel?: string;
 }
 
-const FIELD_ORDER = ['name', 'website', 'contactEmail', 'description', 'states', 'services', 'credentials', 'attested'] as const;
+// Visual order of the fields, for focusing the first error.
+const FIELD_ORDER = ['name', 'website', 'contactEmail', 'description', 'states', 'services', 'languages', 'credentials', 'attested'] as const;
 const gridSx = { display: 'grid', gap: 2.5, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' } } as const;
 
 /** Apply to the directory, or edit an existing listing. Every listing is checked by hand before it shows. */
@@ -47,12 +48,13 @@ export function ListingApplicationForm({ initial, onSubmitted, submitLabel = 'Su
   const focusFirstError = (next: ListingErrors) => {
     const form = formRef.current;
     if (!form) return;
-    const rowKey = next.credentialRows ? Object.keys(next.credentialRows)[0] : undefined;
-    const field = FIELD_ORDER.find((key) => next[key]) ?? (rowKey ? 'credentials' : undefined);
+    // Rows are in on-screen order because draft.credentials is.
+    const rowKey = draft.credentials.find((credential) => next.credentialRows?.[credential.key])?.key;
+    const field = FIELD_ORDER.find((key) => next[key] || (key === 'credentials' && rowKey));
     if (!field) return;
     const target =
-      field === 'credentials' && rowKey
-        ? form.querySelector<HTMLElement>(`[data-credential-key="${rowKey}"]`)
+      field === 'credentials' && rowKey && !next.credentials
+        ? form.querySelector<HTMLElement>(`[data-credential-key="${rowKey}:${next.credentialRows![rowKey].field}"]`)
         : form.querySelector<HTMLElement>(`[name="${field}"], #listing-${field}`);
     target?.focus();
   };
@@ -78,6 +80,7 @@ export function ListingApplicationForm({ initial, onSubmitted, submitLabel = 'Su
 
   const text = (field: keyof ListingDraft & string, label: string, extra: Partial<ComponentProps<typeof TextField>> = {}) => (
     <TextField
+      {...extra}
       label={label}
       name={field}
       value={draft[field] as string}
@@ -85,7 +88,6 @@ export function ListingApplicationForm({ initial, onSubmitted, submitLabel = 'Su
       error={Boolean(errors[field as keyof ListingErrors])}
       helperText={(errors[field as keyof ListingErrors] as string | undefined) ?? extra.helperText}
       disabled={saving}
-      {...extra}
       sx={monitorFieldSx}
     />
   );
@@ -150,7 +152,7 @@ export function ListingApplicationForm({ initial, onSubmitted, submitLabel = 'Su
       />
 
       <Box sx={gridSx}>
-        {text('languages', 'Languages other than English (optional)', { placeholder: 'Spanish, Mandarin' })}
+        {text('languages', 'Languages other than English (optional)', { placeholder: 'Spanish, Mandarin', helperText: 'Separated by commas.' })}
         {text('pricingNote', 'Pricing note (optional)', { placeholder: 'Free 30-minute consult', slotProps: { htmlInput: { maxLength: 160 } } })}
       </Box>
       <FormControlLabel

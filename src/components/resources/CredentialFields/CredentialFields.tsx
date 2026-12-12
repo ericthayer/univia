@@ -1,3 +1,4 @@
+import type { HTMLAttributes } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import MenuItem from '@mui/material/MenuItem';
@@ -12,7 +13,7 @@ import {
 } from '../../../config/directoryConfig';
 import { controlRadius } from '../../../theme/tokens';
 import { monitorFieldSx } from '../../monitor/monitorFieldSx';
-import { newCredential, type CredentialDraft } from '../listingForm';
+import { newCredential, type CredentialDraft, type CredentialRowError } from '../listingForm';
 
 const MAX_CREDENTIALS = 6;
 const STATE_CODES = Object.keys(US_STATES).sort((a, b) => US_STATES[a].localeCompare(US_STATES[b]));
@@ -24,7 +25,7 @@ export interface CredentialFieldsProps {
   /** Error for the list as a whole (for example, no bar admission). */
   error?: string;
   /** Errors per row, keyed by CredentialDraft.key. */
-  rowErrors?: Record<string, string>;
+  rowErrors?: Record<string, CredentialRowError>;
   disabled?: boolean;
 }
 
@@ -53,6 +54,8 @@ export function CredentialFields({ category, credentials, onChange, error, rowEr
       )}
       {credentials.map((credential, index) => {
         const rowError = rowErrors[credential.key];
+        const errorFor = (field: CredentialRowError['field']) => (rowError?.field === field ? rowError.message : undefined);
+        const focusKey = (field: CredentialRowError['field']) => ({ 'data-credential-key': `${credential.key}:${field}` });
         const label = `Credential ${index + 1}`;
         return (
           <Box
@@ -84,10 +87,10 @@ export function CredentialFields({ category, credentials, onChange, error, rowEr
               label={CREDENTIAL_IDENTIFIER_LABELS[credential.kind]}
               value={credential.identifier}
               onChange={(event) => update(credential.key, { identifier: event.target.value })}
-              error={Boolean(rowError)}
-              helperText={rowError}
+              error={Boolean(errorFor('identifier'))}
+              helperText={errorFor('identifier')}
               disabled={disabled}
-              slotProps={{ htmlInput: { maxLength: 120, 'data-credential-key': credential.key } }}
+              slotProps={{ htmlInput: { maxLength: 120, ...focusKey('identifier') } }}
               sx={monitorFieldSx}
             />
             {credential.kind === 'bar' ? (
@@ -96,7 +99,10 @@ export function CredentialFields({ category, credentials, onChange, error, rowEr
                 label="State of admission"
                 value={credential.jurisdiction}
                 onChange={(event) => update(credential.key, { jurisdiction: event.target.value })}
+                error={Boolean(errorFor('jurisdiction'))}
+                helperText={errorFor('jurisdiction')}
                 disabled={disabled}
+                slotProps={{ select: { SelectDisplayProps: focusKey('jurisdiction') as HTMLAttributes<HTMLDivElement> } }}
                 sx={monitorFieldSx}
               >
                 {STATE_CODES.map((code) => (
@@ -111,8 +117,10 @@ export function CredentialFields({ category, credentials, onChange, error, rowEr
                 placeholder="https://"
                 value={credential.url}
                 onChange={(event) => update(credential.key, { url: event.target.value })}
+                error={Boolean(errorFor('url'))}
+                helperText={errorFor('url')}
                 disabled={disabled}
-                slotProps={{ htmlInput: { inputMode: 'url', maxLength: 200 } }}
+                slotProps={{ htmlInput: { inputMode: 'url', maxLength: 200, ...focusKey('url') } }}
                 sx={monitorFieldSx}
               />
             )}
