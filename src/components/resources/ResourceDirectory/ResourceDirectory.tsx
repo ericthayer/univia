@@ -1,13 +1,14 @@
 import { useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import InputAdornment from '@mui/material/InputAdornment';
 import Skeleton from '@mui/material/Skeleton';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { CATEGORY_ORDER, LISTING_CATEGORIES } from '../../../config/directoryConfig';
-import { useProfessionalResources, type ResourceTypeFilter } from '../../../hooks/useProfessionalResources';
+import type { ListingCategory } from '../../../types';
+import { CATEGORY_ORDER, LISTING_CATEGORIES, US_STATES } from '../../../config/directoryConfig';
+import { useProfessionalResources, type ResourceAreaFilter, type ResourceTypeFilter } from '../../../hooks/useProfessionalResources';
 import Icon from '../../ui/Icon';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
 import { EmptyState } from '../../ui/EmptyState/EmptyState';
@@ -26,12 +27,38 @@ const TYPE_OPTIONS = [
 /** Supabase-backed list of vetted professionals, with search, type filter, and two distinct empty states. */
 export function ResourceDirectory() {
   const [searchTerm, setSearchTerm] = useState('');
-  const [typeFilter, setTypeFilter] = useState<ResourceTypeFilter>('all');
-  const { loading, total, filtered, proBono, paid } = useProfessionalResources(searchTerm, typeFilter);
+  // Type and Area live in the URL (?type=, ?area=) so a filtered view can be reloaded or shared.
+  const [params, setParams] = useSearchParams();
+  const typeParam = params.get('type');
+  const typeFilter: ResourceTypeFilter = CATEGORY_ORDER.includes(typeParam as ListingCategory) ? (typeParam as ListingCategory) : 'all';
+  const areaParam = params.get('area')?.toUpperCase() ?? '';
+  const areaFilter: ResourceAreaFilter = areaParam === 'REMOTE' ? 'remote' : areaParam in US_STATES ? areaParam : 'all';
+  const setParam = (key: 'type' | 'area', value: string) =>
+    setParams((existing) => {
+      const next = new URLSearchParams(existing);
+      if (value === 'all') next.delete(key);
+      else next.set(key, value);
+      return next;
+    }, { replace: true });
+  const setTypeFilter = (value: ResourceTypeFilter) => setParam('type', value);
+  const setAreaFilter = (value: ResourceAreaFilter) => setParam('area', value);
+  const { loading, total, filtered, proBono, paid, states, hasRemote } = useProfessionalResources(searchTerm, typeFilter, areaFilter);
+  const areaOptions = [
+    { value: 'all', label: 'All Areas' },
+    ...(hasRemote ? [{ value: 'remote', label: 'Remote' }] : []),
+    ...states
+      .map((code) => ({ value: code, label: US_STATES[code] ?? code }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+  ];
 
   const clearFilters = () => {
     setSearchTerm('');
-    setTypeFilter('all');
+    setParams((existing) => {
+      const next = new URLSearchParams(existing);
+      next.delete('type');
+      next.delete('area');
+      return next;
+    }, { replace: true });
   };
 
   return (
@@ -66,6 +93,13 @@ export function ResourceDirectory() {
             value={typeFilter}
             options={TYPE_OPTIONS}
             onChange={(value) => setTypeFilter(value as ResourceTypeFilter)}
+          />
+          <FilterSelect
+            id="resource-area-filter"
+            label="Area"
+            value={areaFilter}
+            options={areaOptions}
+            onChange={setAreaFilter}
           />
           <Box component="p" aria-live="polite" sx={srOnly}>
             {`${filtered.length} of ${total} professionals shown`}
@@ -138,7 +172,7 @@ export function ResourceDirectory() {
           <EmptyState
             icon="search"
             title="No professionals match your search"
-            description="Try a different name, location, or type."
+            description="Try a different name, area, or type."
             action={
               <Button
                 variant="outlined"

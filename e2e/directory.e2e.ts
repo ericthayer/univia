@@ -1,7 +1,23 @@
 import { test, expect, signIn } from './support/test';
 import type { Row } from './support/fixtures';
+import { PUBLIC_LISTINGS } from './support/directoryListings';
+
 
 test.describe('professional directory', () => {
+  test('the directory opens once five listings are approved and filters by area', async ({ page, supabase }) => {
+    supabase.onRpc('list_professional_listings', () => PUBLIC_LISTINGS);
+    await page.goto('/resources');
+    await expect(page.getByRole('article', { name: 'Example Counsel' })).toBeVisible();
+    await expect(page.getByRole('article', { name: 'Example Counsel' }).getByText('Bar: TX')).toBeVisible();
+
+    await page.getByRole('combobox', { name: 'Area' }).click();
+    await page.getByRole('option', { name: 'California' }).click();
+    await expect(page.getByRole('article', { name: 'Example Remediation' })).toBeVisible();
+    await expect(page.getByRole('article', { name: 'Example Counsel' })).toHaveCount(0);
+    await expect(page.getByRole('article', { name: 'Northwest Audits' })).toHaveCount(0);
+    await expect(page.getByRole('article', { name: 'Example Audits' })).toBeVisible();
+  });
+
   test('signed-out visitors are asked to sign in before applying', async ({ page }) => {
     await page.goto('/resources');
     await page.getByRole('link', { name: 'Apply to be listed' }).click();
