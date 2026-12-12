@@ -343,7 +343,10 @@ export default function AccountSettings() {
             />
 
             <Typography variant="h4" component="p" sx={{ fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>
-              {tierConfig.price}
+              {/* Program members pay nothing unless they also hold a paid subscription. */}
+              {programStatus?.membership && !loadError && !subscriptionGrantsAccess(subscription)
+                ? USER_TIERS.basic.price
+                : tierConfig.price}
             </Typography>
 
             <Typography variant="eyebrow" component="p" sx={{ mt: 3, mb: 1.5 }}>

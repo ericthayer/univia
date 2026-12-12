@@ -19,6 +19,8 @@ test.describe('account settings', () => {
 
     const plan = page.getByRole('region', { name: 'Current Plan' });
     await expect(plan.getByText('Nonprofit & School plan')).toBeVisible();
+    // A member without a paid subscription pays nothing, whatever the tier shows.
+    await expect(plan.getByText('$0', { exact: true })).toBeVisible();
     await expect(plan.getByText('Free until November 29, 2027.')).toBeVisible();
     await expect(plan.getByText('Renewal opens on October 30, 2027.')).toBeVisible();
   });
