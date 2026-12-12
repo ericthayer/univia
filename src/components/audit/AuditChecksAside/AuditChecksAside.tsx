@@ -65,10 +65,10 @@ export function AuditChecksAside() {
           </Typography>
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-          Our Professional Resources directory lists accessibility specialists who can help you remediate.
+          Find remediation guidance and trusted references for finding an accessibility specialist.
         </Typography>
         <ArrowButton variant="text" component={RouterLink} to="/resources" sx={{ px: 1.5, minHeight: 40 }}>
-          Browse professionals
+          See remediation resources
         </ArrowButton>
       </Box>
     </BezelCard>

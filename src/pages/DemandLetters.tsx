@@ -177,7 +177,7 @@ export default function DemandLetters() {
               </Typography>
             </Box>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-              Our Professional Resources directory lists experienced ADA attorneys who can help you respond.
+              Find guidance on responding and trusted references for finding an ADA attorney.
             </Typography>
             <ArrowButton
               variant="text"
@@ -185,7 +185,7 @@ export default function DemandLetters() {
               to="/resources"
               sx={{ px: 1.5, minHeight: 40 }}
             >
-              Browse professionals
+              See legal resources
             </ArrowButton>
           </Box>
         </BezelCard>
