@@ -17,6 +17,8 @@ import { isRunActive, markIssueFixed, requestPageRecheck, undoMarkFixed, type Mo
 export interface IssueTrackerProps {
   detail: SiteDetail;
   filter: IssueFilter;
+  /** Monitor access ended: issues and history stay readable, without actions. */
+  readOnly?: boolean;
   onFilterChange: (filter: IssueFilter) => void;
   onChanged: () => void;
 }
@@ -33,7 +35,7 @@ const EMPTY: Record<IssueFilter, string> = {
  * re-check a page so a scan confirms the fix. Every step lands in the issue's
  * history, which is what the Remediation Record reports.
  */
-export function IssueTracker({ detail, filter, onFilterChange, onChanged }: IssueTrackerProps) {
+export function IssueTracker({ detail, filter, readOnly = false, onFilterChange, onChanged }: IssueTrackerProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{
     tone: 'error' | 'success';
@@ -124,7 +126,7 @@ export function IssueTracker({ detail, filter, onFilterChange, onChanged }: Issu
           </Alert>
         )}
       </Box>
-      {!scanIdle && (
+      {!scanIdle && !readOnly && (
         <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
           A scan is running. Marking fixes and re-checks are available again when it finishes.
         </Typography>
@@ -170,6 +172,7 @@ export function IssueTracker({ detail, filter, onFilterChange, onChanged }: Issu
                   history={history.get(issue.id) ?? []}
                   busy={busy}
                   scanIdle={scanIdle}
+                  readOnly={readOnly}
                   onMarkFixed={(id, note) =>
                     void act(() => markIssueFixed(id, note), 'Marked fixed. Re-check the page, or the next weekly scan will confirm it.')
                   }

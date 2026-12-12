@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderWithTheme } from '../../../test/renderWithTheme';
@@ -31,8 +32,14 @@ describe('describeSubscription', () => {
     expect(describeSubscription({ ...active, cancelAtPeriodEnd: true })).toBe('Cancelled. Monitor stays on until Dec 1, 2027.');
   });
 
-  it('asks for a new card when a payment failed', () => {
+  it('asks for a new card when a payment failed, and says Monitor stays on meanwhile', () => {
     expect(describeSubscription({ ...active, status: 'past_due' })).toMatch(/Update your card/);
+    expect(describeSubscription({ ...active, status: 'past_due' })).toMatch(/stays on while Stripe retries/);
+  });
+
+  it('says scans stopped and history is kept once retries run out', () => {
+    expect(describeSubscription({ ...active, status: 'unpaid' })).toMatch(/weekly scans have stopped/);
+    expect(describeSubscription({ ...active, status: 'unpaid' })).toMatch(/stay in Monitor to read/);
   });
 
   it('does not call a plan that can still recover ended', () => {
@@ -43,7 +50,7 @@ describe('describeSubscription', () => {
 
   it('says when the plan ended', () => {
     expect(describeSubscription({ ...active, status: 'canceled', endedAt: '2027-01-05T12:00:00Z' }))
-      .toBe('Your Monitor subscription ended Jan 5, 2027.');
+      .toBe('Your Monitor subscription ended Jan 5, 2027. Your sites, scan history and Remediation Records stay in Monitor to read.');
   });
 });
 
@@ -85,6 +92,20 @@ describe('SubscriptionPanel', () => {
     expect(requestBillingSession).toHaveBeenCalledWith({ action: 'portal' });
     expect(screen.getByText('Opening Stripe billing…')).toBeInTheDocument();
     expect(assign).toHaveBeenCalledWith('https://billing.stripe.com/p/session/test_1');
+  });
+
+  it('links to Monitor history once the plan has ended', () => {
+    renderWithTheme(
+      <MemoryRouter>
+        <SubscriptionPanel subscription={{ ...active, status: 'canceled', endedAt: '2027-01-05T12:00:00Z' }} confirmation="idle" />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: 'View Monitor history' })).toHaveAttribute('href', '/monitor');
+  });
+
+  it('does not link to Monitor history while the plan is on', () => {
+    renderWithTheme(<SubscriptionPanel subscription={{ ...active, status: 'past_due' }} confirmation="idle" />);
+    expect(screen.queryByRole('link', { name: 'View Monitor history' })).not.toBeInTheDocument();
   });
 
   it('says so when the Portal does not open', async () => {

@@ -9,6 +9,7 @@ import { BezelCard } from '../components/ui/BezelCard/BezelCard';
 import { EmptyState } from '../components/ui/EmptyState/EmptyState';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../components/ui/PageHeader/PageHeader';
+import { MonitorEndedNotice } from '../components/monitor/MonitorEndedNotice/MonitorEndedNotice';
 import { RemediationRecordCard } from '../components/monitor/RemediationRecord/RemediationRecordCard';
 import { getMonitorAccess, listSites, type MonitorSite } from '../services/monitor.service';
 import { ROUTE_PATHS } from '../config/navigation';
@@ -21,7 +22,8 @@ type State =
   | { status: 'loading' }
   | { status: 'error'; message: string }
   | { status: 'no-access' }
-  | { status: 'ready'; sites: MonitorSite[] };
+  /** readOnly: Monitor access ended; saved records stay printable. */
+  | { status: 'ready'; sites: MonitorSite[]; readOnly: boolean };
 
 /** `/monitor/record`: create, print and check Accessibility Remediation Records. */
 export default function MonitorRecord() {
@@ -32,10 +34,10 @@ export default function MonitorRecord() {
     setState({ status: 'loading' });
     const access = await getMonitorAccess();
     if (!access.ok) return setState({ status: 'error', message: access.message });
-    if (!access.value) return setState({ status: 'no-access' });
     const sites = await listSites();
     if (!sites.ok) return setState({ status: 'error', message: sites.message });
-    setState({ status: 'ready', sites: sites.value });
+    if (!access.value && sites.value.length === 0) return setState({ status: 'no-access' });
+    setState({ status: 'ready', sites: sites.value, readOnly: !access.value });
   }, []);
 
   useEffect(() => {
@@ -98,7 +100,12 @@ export default function MonitorRecord() {
           <EmptyState icon="description" title="Add a site first" description="Records cover a monitored site's scans and fixes." compact />
         </BezelCard>
       )}
-      {site && <RemediationRecordCard key={site.id} siteId={site.id} />}
+      {state.status === 'ready' && state.readOnly && (
+        <Box sx={{ mb: 3 }}>
+          <MonitorEndedNotice message="Monitor is off for this account, so new records cannot be made. Records you saved stay here to print and share." />
+        </Box>
+      )}
+      {site && <RemediationRecordCard key={site.id} siteId={site.id} readOnly={state.status === 'ready' && state.readOnly} />}
     </PageCanvas>
   );
 }

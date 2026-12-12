@@ -23,3 +23,32 @@ test('Monitor Checkout from Pricing returns to a confirmed plan in Account Setti
   await expect(page.getByRole('status').filter({ hasText: 'Monitor is on. Thanks for subscribing.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Manage billing' })).toBeVisible();
 });
+
+test('Account Settings shows a payment issue while Stripe retries', async ({ page, supabase }) => {
+  supabase.withProfile({ tier: 'pro' }).seed({ subscriptions: [{ ...monitorSubscriptionRow(), status: 'past_due' }] });
+  await signIn(page);
+  await page.goto('/settings');
+  await expect(page.getByText(/Monitor stays on while Stripe retries the card/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Manage billing' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View Monitor history' })).toHaveCount(0);
+});
+
+test('Account Settings sends an ended plan back to Monitor history and offers resubscribing', async ({ page, supabase }) => {
+  supabase
+    .withProfile({ tier: 'basic' })
+    .seed({ subscriptions: [{ ...monitorSubscriptionRow(), status: 'canceled', ended_at: '2027-01-05T12:00:00.000Z' }] });
+  await signIn(page);
+  await page.goto('/settings');
+  await expect(page.getByText(/Your Monitor subscription ended Jan 5, 2027\./)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'View Monitor history' })).toHaveAttribute('href', '/monitor');
+  await expect(page.getByRole('button', { name: /Upgrade to Monitor/ })).toBeVisible();
+});
+
+test('Account Settings sends an unpaid plan to billing instead of a new Checkout', async ({ page, supabase }) => {
+  supabase.withProfile({ tier: 'basic' }).seed({ subscriptions: [{ ...monitorSubscriptionRow(), status: 'unpaid' }] });
+  await signIn(page);
+  await page.goto('/settings');
+  await expect(page.getByText(/Monitor is off because payments failed/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Manage billing' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Upgrade to Monitor/ })).toHaveCount(0);
+});

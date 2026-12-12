@@ -37,6 +37,30 @@ test.describe('Monitor', () => {
     await page.goto('/monitor');
     await expect(page.getByText('Monitor is not on for this account yet')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Scan now' })).toHaveCount(0);
-    expect(supabase.callsTo('/rest/v1/sites')).toEqual([]);
+    // No sites to keep, so no site history is loaded.
+    expect(supabase.callsTo('/rest/v1/scan_runs')).toEqual([]);
+  });
+
+  test('after the plan ends, sites, history and records stay readable without actions', async ({ page, supabase }) => {
+    supabase.seed(monitorRows()).onRpc('my_monitor_access', () => false);
+
+    await signIn(page);
+    await page.goto('/monitor');
+    await expect(page.getByRole('heading', { level: 1, name: 'Site Monitor' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'weekly scans have stopped' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Latest scan' })).toContainText('1 of 1 pages scanned');
+    await expect(page.getByRole('region', { name: 'Latest scan' })).toContainText('Weekly scans stopped');
+    await expect(
+      page.getByRole('table', { name: 'Open issues, most severe first' }).getByRole('rowheader', { name: /sufficient contrast ratio/ }),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Scan now' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Mark fixed/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add pages' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Add site' })).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'Remediation Record' }).click();
+    await expect(page.getByRole('heading', { level: 1, name: 'Remediation Record' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'new records cannot be made' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Create record (PDF)' })).toHaveCount(0);
   });
 });

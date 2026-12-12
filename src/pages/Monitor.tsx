@@ -19,6 +19,7 @@ import { parseIssueFilter, type IssueFilter } from '../components/monitor/IssueT
 import { RunHistoryTable } from '../components/monitor/RunHistoryTable/RunHistoryTable';
 import { ScanStatusCard } from '../components/monitor/ScanStatusCard/ScanStatusCard';
 import { SitePagesCard } from '../components/monitor/SitePagesCard/SitePagesCard';
+import { MonitorEndedNotice } from '../components/monitor/MonitorEndedNotice/MonitorEndedNotice';
 import { useMonitorSite } from '../hooks/useMonitorSite';
 import { getMonitorSiteLimit } from '../services/monitor.service';
 import { controlRadius } from '../theme/tokens';
@@ -131,7 +132,7 @@ export default function Monitor() {
     );
   }
 
-  const { sites, site, detail } = state;
+  const { sites, site, detail, readOnly } = state;
 
   if (!site || !detail) {
     return (
@@ -154,7 +155,7 @@ export default function Monitor() {
     .filter((score): score is number => score !== null);
   const averageScore = scores.length ? Math.round(scores.reduce((sum, score) => sum + score, 0) / scores.length) : null;
 
-  const canAddSite = siteLimit === null || sites.length < siteLimit;
+  const canAddSite = !readOnly && (siteLimit === null || sites.length < siteLimit);
 
   const siteSelect = sites.length > 1 && (
     <TextField
@@ -194,6 +195,7 @@ export default function Monitor() {
         </Box>,
       )}
       <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: 'minmax(0, 1fr)' }}>
+        {readOnly && <MonitorEndedNotice />}
         {adding && canAddSite && (
           <Box sx={{ maxWidth: 640 }}>
             <BezelCard component="section" aria-labelledby="add-another-site-title">
@@ -208,7 +210,7 @@ export default function Monitor() {
             </BezelCard>
           </Box>
         )}
-        <ScanStatusCard site={site} latestRun={detail.runs[0]} onChanged={() => void refresh()} />
+        <ScanStatusCard site={site} latestRun={detail.runs[0]} readOnly={readOnly} onChanged={() => void refresh()} />
 
         <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' } }}>
           <MetricTile label="Open issues" value={openIssues.length} support={site.origin} tone={openIssues.length ? 'warning' : 'success'} reveal={0} />
@@ -222,24 +224,26 @@ export default function Monitor() {
           />
         </Box>
 
-        <IssueTracker detail={detail} filter={issueFilter} onFilterChange={selectIssueFilter} onChanged={() => void refresh()} />
+        <IssueTracker detail={detail} filter={issueFilter} readOnly={readOnly} onFilterChange={selectIssueFilter} onChanged={() => void refresh()} />
 
-        <SitePagesCard site={site} detail={detail} onChanged={() => void refresh()} />
+        <SitePagesCard site={site} detail={detail} readOnly={readOnly} onChanged={() => void refresh()} />
 
-        <BezelCard component="section" aria-labelledby="statement-card-title">
-          <SectionHeader id="statement-card-title" title="Accessibility statement" dense />
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: '64ch' }}>
-            Draft a public statement from these results, with your contact details and the issues you are working on. You review it and publish it on your own site.
-          </Typography>
-          <Button
-            component={RouterLink}
-            to={`${ROUTE_PATHS.MONITOR_STATEMENT}?site=${encodeURIComponent(site.id)}`}
-            variant="outlined"
-            sx={{ borderRadius: controlRadius, alignSelf: 'flex-start' }}
-          >
-            Draft statement
-          </Button>
-        </BezelCard>
+        {!readOnly && (
+          <BezelCard component="section" aria-labelledby="statement-card-title">
+            <SectionHeader id="statement-card-title" title="Accessibility statement" dense />
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 2, maxWidth: '64ch' }}>
+              Draft a public statement from these results, with your contact details and the issues you are working on. You review it and publish it on your own site.
+            </Typography>
+            <Button
+              component={RouterLink}
+              to={`${ROUTE_PATHS.MONITOR_STATEMENT}?site=${encodeURIComponent(site.id)}`}
+              variant="outlined"
+              sx={{ borderRadius: controlRadius, alignSelf: 'flex-start' }}
+            >
+              Draft statement
+            </Button>
+          </BezelCard>
+        )}
 
         {detail.runs.length > 0 && (
           <BezelCard component="section" aria-labelledby="scan-history-title">

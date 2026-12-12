@@ -19,6 +19,8 @@ import { formatMonitorDate } from '../formatMonitorDate';
 export interface ScanStatusCardProps {
   site: MonitorSite;
   latestRun: ScanRun | undefined;
+  /** Monitor access ended: show the latest scan without actions. */
+  readOnly?: boolean;
   onChanged: () => void;
 }
 
@@ -41,7 +43,7 @@ function runSummary(run: ScanRun): string {
  * Latest scan at a glance, with the two owner actions: an extra scan (once a
  * day) and pausing weekly scans. Status changes are announced politely.
  */
-export function ScanStatusCard({ site, latestRun, onChanged }: ScanStatusCardProps) {
+export function ScanStatusCard({ site, latestRun, readOnly = false, onChanged }: ScanStatusCardProps) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
   const active = isRunActive(latestRun);
@@ -65,7 +67,11 @@ export function ScanStatusCard({ site, latestRun, onChanged }: ScanStatusCardPro
               Latest scan
             </Typography>
             {status && <TonePill tone={status.tone} dot>{status.label}</TonePill>}
-            {site.paused && <TonePill variant="outline">Weekly scans paused</TonePill>}
+            {readOnly ? (
+              <TonePill variant="outline">Weekly scans stopped</TonePill>
+            ) : (
+              site.paused && <TonePill variant="outline">Weekly scans paused</TonePill>
+            )}
           </Box>
           <Box aria-live="polite">
             <Typography variant="body2" color="text.secondary">
@@ -78,27 +84,29 @@ export function ScanStatusCard({ site, latestRun, onChanged }: ScanStatusCardPro
             )}
           </Box>
         </Box>
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-          <Button
-            variant="contained"
-            disabled={busy || active}
-            onClick={() => act(() => requestSiteScan(site.id), 'Scan queued. It usually finishes within a few minutes.')}
-            sx={{ borderRadius: controlRadius, minHeight: 44 }}
-          >
-            Scan now
-          </Button>
-          <Button
-            variant="outlined"
-            disabled={busy}
-            onClick={() => act(
-              () => setSitePaused(site.id, !site.paused),
-              site.paused ? 'Weekly scans resumed.' : 'Weekly scans paused.',
-            )}
-            sx={{ borderRadius: controlRadius, minHeight: 44 }}
-          >
-            {site.paused ? 'Resume weekly scans' : 'Pause weekly scans'}
-          </Button>
-        </Box>
+        {!readOnly && (
+          <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+            <Button
+              variant="contained"
+              disabled={busy || active}
+              onClick={() => act(() => requestSiteScan(site.id), 'Scan queued. It usually finishes within a few minutes.')}
+              sx={{ borderRadius: controlRadius, minHeight: 44 }}
+            >
+              Scan now
+            </Button>
+            <Button
+              variant="outlined"
+              disabled={busy}
+              onClick={() => act(
+                () => setSitePaused(site.id, !site.paused),
+                site.paused ? 'Weekly scans resumed.' : 'Weekly scans paused.',
+              )}
+              sx={{ borderRadius: controlRadius, minHeight: 44 }}
+            >
+              {site.paused ? 'Resume weekly scans' : 'Pause weekly scans'}
+            </Button>
+          </Box>
+        )}
       </Box>
       <Box aria-live="polite">
         {message && (

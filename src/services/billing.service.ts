@@ -84,6 +84,19 @@ export function subscriptionGrantsAccess(summary: SubscriptionSummary | null): b
   return summary !== null && ['active', 'trialing', 'past_due'].includes(summary.status);
 }
 
+/**
+ * Statuses Stripe still bills or can recover, matching OPEN_SUBSCRIPTION_STATUSES
+ * in billing-session: a new Checkout is refused, so these go to the Portal.
+ */
+export function subscriptionIsOpen(summary: SubscriptionSummary | null): boolean {
+  return summary !== null && ['incomplete', 'trialing', 'active', 'past_due', 'unpaid', 'paused'].includes(summary.status);
+}
+
+/** The plan ended or stopped for failed payments: Monitor is off and its history stays readable. */
+export function subscriptionLapsed(summary: SubscriptionSummary | null): boolean {
+  return summary !== null && ['canceled', 'unpaid', 'incomplete_expired'].includes(summary.status);
+}
+
 interface SubscriptionRow {
   status: string;
   billing_interval: string | null;
