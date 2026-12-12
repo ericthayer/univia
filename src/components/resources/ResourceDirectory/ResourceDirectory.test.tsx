@@ -60,7 +60,7 @@ const others = [
   listing({ id: 'r2', name: 'Remote Audits' }),
   listing({ id: 'r3', name: 'Texas Remediation', category: 'remediation_developer', remote: false, service_states: ['TX'], services: ['code_remediation'] }),
   listing({ id: 'r4', name: 'Remote Counsel', category: 'ada_attorney', remote: true, service_states: ['NY'], services: ['demand_letter_defense'], credentials: [{ kind: 'bar', identifier: '9', jurisdiction: 'NY', verified_at: '2026-12-12' }] }),
-  listing({ id: 'r5', name: 'Policy Consulting', category: 'accessibility_consultant', services: ['policy'] }),
+  listing({ id: 'r5', name: 'Policy Consulting', category: 'accessibility_consultant', services: ['policy_program'] }),
 ];
 
 describe('ResourceDirectory', () => {
