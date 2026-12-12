@@ -50,3 +50,5 @@ PageCanvas lg
 ## 6. Not built (needs a decision)
 
 Persisted platform settings (maintenance banner, sign-ups open/closed, anonymous quota, default model) need an `app_settings` table plus readers in the Edge Functions. Adding toggles before that exists would be fake controls, so they are left out.
+
+Deferred to after launch (#74, 2026-12-12). Spec and plan: [`APP-SETTINGS-SPEC.md`](./APP-SETTINGS-SPEC.md), [`APP-SETTINGS-PLAN.md`](./APP-SETTINGS-PLAN.md).
