@@ -52,7 +52,7 @@ hello@univia.help
 `;
 
   const privacyContent = `PRIVACY POLICY (PUBLIC BETA)
-Last updated November 30, 2026
+Last updated December 12, 2026
 
 1. WHO WE ARE
 Univia (univia.help) is operated by Eric Thayer as a sole proprietor. This policy explains what we collect, why, and who processes it for us.
@@ -76,7 +76,7 @@ To run Univia for you: sign you in, run audits and scheduled scans, analyze docu
 These providers process data on our behalf to provide their services.
 
 5. HOW LONG WE KEEP IT
-We keep your account data while your account is open. When you ask us to delete your account, we delete it and the content tied to it, except where we must keep something to meet a legal obligation. Provider logs and backups are kept for the providers' standard periods.
+We keep your account data while your account is open. When you ask us to delete your account, we delete it and the content tied to it, except where we must keep something to meet a legal obligation. If you use Univia as a guest (without an account), the letters and files you upload and the audits you run are deleted automatically 30 days after you create them, and a guest session left unused for 30 days is deleted too; create an account before then to keep them. Provider logs and backups are kept for the providers' standard periods.
 
 6. YOUR CHOICES AND RIGHTS
 You can see and change your details in Account Settings, turn off scan alert emails from any alert, and ask us for a copy of your data, a correction, or deletion of your account by emailing hello@univia.help. We answer within 30 days.
