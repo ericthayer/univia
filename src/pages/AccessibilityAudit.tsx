@@ -28,7 +28,6 @@ import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../components/ui/PageHeader/PageHeader';
 import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
 import { BezelCard } from '../components/ui/BezelCard/BezelCard';
-import { ArrowButton } from '../components/ui/ArrowButton/ArrowButton';
 import { EmptyState } from '../components/ui/EmptyState/EmptyState';
 import { ScoreBar } from '../components/ui/ScoreBar/ScoreBar';
 import { AuditChecksAside } from '../components/audit/AuditChecksAside/AuditChecksAside';
@@ -400,14 +399,16 @@ export default function AccessibilityAudit() {
 
             {loading ? (
               <Box sx={{ display: 'grid', gap: 1.5 }}>
-                <ArrowButton
+                <Button
                   fullWidth
+                  variant="contained"
+                  sx={{ borderRadius: controlRadius, minHeight: 48 }}
                   disabled
                   aria-busy="true"
                   startIcon={<CircularProgress size={18} color="inherit" />}
                 >
                   Running Audits...
-                </ArrowButton>
+                </Button>
                 <Button
                   fullWidth
                   variant="outlined"
@@ -419,9 +420,15 @@ export default function AccessibilityAudit() {
                 </Button>
               </Box>
             ) : (
-              <ArrowButton fullWidth type="submit" startIcon={<Icon name="search" />}>
+              <Button
+                fullWidth
+                type="submit"
+                variant="contained"
+                startIcon={<Icon name="search" />}
+                sx={{ borderRadius: controlRadius, minHeight: 48 }}
+              >
                 Run Audit
-              </ArrowButton>
+              </Button>
             )}
 
             <Box

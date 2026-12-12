@@ -1,4 +1,5 @@
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import Chip from '@mui/material/Chip';
 import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
@@ -8,6 +9,7 @@ import { BezelCard } from '../../ui/BezelCard/BezelCard';
 import ComplianceGauge from '../../ui/ComplianceGauge';
 import { EmptyState } from '../../ui/EmptyState/EmptyState';
 import { ArrowButton } from '../../ui/ArrowButton/ArrowButton';
+import { controlRadius } from '../../../theme/tokens';
 import Icon from '../../ui/Icon';
 
 export interface LatestScoreCardProps {
@@ -86,7 +88,11 @@ export function LatestScoreCard({ audit, loading, onRunAudit, reveal }: LatestSc
           icon="speed"
           title="No audits yet"
           description="Run your first audit to see your accessibility score."
-          action={<ArrowButton onClick={onRunAudit}>Run First Audit</ArrowButton>}
+          action={
+            <Button variant="contained" onClick={onRunAudit} sx={{ borderRadius: controlRadius, minHeight: 48, px: 3 }}>
+              Run First Audit
+            </Button>
+          }
         />
       )}
     </BezelCard>
