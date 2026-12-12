@@ -101,9 +101,8 @@ export default function SignUp() {
       title="Get started"
       subtitle={
         <>
-          Create your account to start auditing,
-          <br />
-          or go back to the <AuthLink to="/">app</AuthLink>
+          Create your account to start auditing, or go back to the{' '}
+          <AuthLink to="/">app</AuthLink>
         </>
       }
     >
