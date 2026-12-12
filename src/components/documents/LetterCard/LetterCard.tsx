@@ -47,7 +47,7 @@ export function LetterCard({ letter, reveal, onView }: LetterCardProps) {
   }
 
   return (
-    <BezelCard interactive reveal={reveal} component="article" aria-label={letter.file_name}>
+    <BezelCard interactive reveal={reveal} component="article" aria-label={letter.file_name} sx={{ containerType: 'inline-size' }}>
       <Box
         sx={{
           display: 'flex',
@@ -126,7 +126,10 @@ export function LetterCard({ letter, reveal, onView }: LetterCardProps) {
           component="dl"
           sx={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(8rem, 1fr))',
+            // Pairs by default; one row of up to four once the card is wide (a stretched last-row card),
+            // so a wide card never strands one field on its own row.
+            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+            '@container (min-width: 36rem)': { gridTemplateColumns: `repeat(${Math.min(meta.length, 4)}, minmax(0, 1fr))` },
             gap: 2,
             m: 0,
             mb: letter.analysis_summary ? 2.5 : 0,

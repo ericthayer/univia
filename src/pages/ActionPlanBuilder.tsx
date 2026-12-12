@@ -26,6 +26,7 @@ import { BezelCard } from '../components/ui/BezelCard/BezelCard';
 import { EmptyState } from '../components/ui/EmptyState/EmptyState';
 import Icon from '../components/ui/Icon';
 import { MetricTile } from '../components/ui/MetricTile/MetricTile';
+import { CardGrid } from '../components/ui/CardGrid/CardGrid';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../components/ui/PageHeader/PageHeader';
 import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
@@ -370,14 +371,7 @@ export default function ActionPlanBuilder() {
         actions={<ArrowButton onClick={() => setDialogOpen(true)}>New Action Plan</ArrowButton>}
       />
 
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(12rem, 1fr))',
-          gap: 3,
-          mb: { xs: 4, md: 6 },
-        }}
-      >
+      <CardGrid component="div" track="sm" maxColumns={4} sx={{ mb: { xs: 4, md: 6 } }}>
         <MetricTile label="Not Started" value={notStarted} icon={<Icon name="schedule" />} loading={loading} reveal={0} />
         <MetricTile label="In Progress" value={inProgress} icon={<Icon name="hourglass_empty" />} loading={loading} reveal={1} />
         <MetricTile
@@ -396,7 +390,7 @@ export default function ActionPlanBuilder() {
           loading={loading}
           reveal={3}
         />
-      </Box>
+      </CardGrid>
 
       {violations.length > 0 && (
         <BezelCard

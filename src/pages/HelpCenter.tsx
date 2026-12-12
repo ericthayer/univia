@@ -13,21 +13,12 @@ import { HELP_CATEGORIES, FEATURED_ARTICLES, HELP_TIPS, COMMON_TOPICS } from '..
 import { HELP_ARTICLES, getCategoryArticles } from '../config/helpArticles';
 import { ROUTE_PATHS } from '../config/navigation';
 import { searchHelpArticles } from '../utils/helpSearch';
+import { CardGrid } from '../components/ui/CardGrid/CardGrid';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../components/ui/PageHeader/PageHeader';
 import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
 import { TonePill } from '../components/ui/TonePill/TonePill';
 import { controlRadius } from '../theme/tokens';
-
-const AUTO_GRID_SX = (min: string) =>
-  ({
-    display: 'grid',
-    gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}), 1fr))`,
-    gap: 3,
-    listStyle: 'none',
-    m: 0,
-    p: 0,
-  }) as const;
 
 const topicHref = (topic: string): string => `${ROUTE_PATHS.HELP}?${new URLSearchParams({ q: topic })}`;
 
@@ -117,13 +108,11 @@ export default function HelpCenter() {
       )}
 
       <Box component="section" aria-label="Help categories" sx={{ mb: { xs: 5, md: 8 } }}>
-        <Box component="ul" sx={AUTO_GRID_SX('17rem')}>
+        <CardGrid track="sm">
           {HELP_CATEGORIES.map((category, index) => (
-            <Box component="li" key={category.id} sx={{ minWidth: 0 }}>
-              <HelpCategoryCard category={category} reveal={index} to={`${ROUTE_PATHS.HELP}?category=${category.id}`} />
-            </Box>
+            <HelpCategoryCard key={category.id} category={category} reveal={index} to={`${ROUTE_PATHS.HELP}?category=${category.id}`} />
           ))}
-        </Box>
+        </CardGrid>
       </Box>
 
       <HelpArticleListCard
@@ -135,13 +124,11 @@ export default function HelpCenter() {
 
       <Box component="section" aria-labelledby="quick-tips-title">
         <SectionHeader id="quick-tips-title" title="Quick Tips" />
-        <Box component="ul" sx={AUTO_GRID_SX('16rem')}>
+        <CardGrid track="sm">
           {HELP_TIPS.map((tip, index) => (
-            <Box component="li" key={tip.id} sx={{ minWidth: 0 }}>
-              <HelpTipCard tip={tip} reveal={index} />
-            </Box>
+            <HelpTipCard key={tip.id} tip={tip} reveal={index} />
           ))}
-        </Box>
+        </CardGrid>
       </Box>
     </PageCanvas>
   );

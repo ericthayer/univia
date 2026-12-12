@@ -36,6 +36,7 @@ export const PATTERN_GROUPS: readonly PatternGroup[] = [
     description: 'One card surface: fill plus hairline border, no inner tray, no outer shadow, no colored edge.',
     entries: [
       { id: 'bezel-card', title: 'Card', summary: 'BezelCard: the only primary container.', keywords: ['BezelCard', 'container', 'panel'] },
+      { id: 'card-grid', title: 'Card grid', summary: 'CardGrid: container-query columns, no lone last card.', keywords: ['CardGrid', 'grid', 'layout', 'container', 'columns', 'responsive'] },
       { id: 'metric-tile', title: 'Metric tile', summary: 'KPI with a tabular numeral and tinted icon.', keywords: ['MetricTile', 'kpi', 'stat'] },
       { id: 'section-header', title: 'Section header', summary: 'Title row with count and trailing action.', keywords: ['SectionHeader', 'heading'] },
       { id: 'empty-state', title: 'Empty state', summary: 'Teaches the next step.', keywords: ['EmptyState', 'blank', 'zero'] },

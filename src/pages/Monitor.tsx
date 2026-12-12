@@ -8,6 +8,7 @@ import Typography from '@mui/material/Typography';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { ROUTE_PATHS } from '../config/navigation';
 import { BezelCard } from '../components/ui/BezelCard/BezelCard';
+import { CardGrid } from '../components/ui/CardGrid/CardGrid';
 import { EmptyState } from '../components/ui/EmptyState/EmptyState';
 import { MetricTile } from '../components/ui/MetricTile/MetricTile';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
@@ -210,7 +211,7 @@ export default function Monitor() {
         )}
         <ScanStatusCard site={site} latestRun={detail.runs[0]} onChanged={() => void refresh()} />
 
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(3, minmax(0, 1fr))' } }}>
+        <CardGrid component="div" track="sm" gap={2}>
           <MetricTile label="Open issues" value={openIssues.length} support={site.origin} tone={openIssues.length ? 'warning' : 'success'} reveal={0} />
           <MetricTile label="Critical and serious" value={urgent} support="Fix these first" tone={urgent ? 'error' : 'success'} reveal={1} />
           <MetricTile
@@ -220,7 +221,7 @@ export default function Monitor() {
             tone="info"
             reveal={2}
           />
-        </Box>
+        </CardGrid>
 
         <IssueTracker detail={detail} filter={issueFilter} onFilterChange={selectIssueFilter} onChanged={() => void refresh()} />
 

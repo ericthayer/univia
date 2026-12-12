@@ -139,3 +139,26 @@ export const motionTokens = {
   spring: 'cubic-bezier(0.32, 0.72, 0, 1)',
   slow: 600,
 } as const;
+
+/**
+ * Card grid tokens (CardGrid). `track` is the narrowest a card may get before
+ * the grid drops a column, in rem so it follows the root font size. `gap` is in
+ * theme spacing units. Columns top out at four: the grid is built on 12 base
+ * tracks, and 12 splits evenly into 1, 2, 3 or 4 cards a row.
+ */
+export const cardGridTokens = {
+  track: {
+    /** Compact tiles that pair up even on phones. */
+    xs: 9,
+    sm: 15,
+    md: 18,
+    lg: 22,
+  },
+  gap: 3,
+  maxColumns: 4,
+  baseTracks: 12,
+  /** Page gutters added to container widths for the `@media` fallback. */
+  fallbackGutterRem: 4,
+} as const;
+
+export type CardGridTrack = keyof typeof cardGridTokens.track;

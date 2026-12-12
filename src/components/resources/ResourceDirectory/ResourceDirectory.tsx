@@ -16,14 +16,12 @@ import { ArrowButton } from '../../ui/ArrowButton/ArrowButton';
 import { FilterSelect } from '../../admin/FilterSelect/FilterSelect';
 import { srOnly } from '../../ui/srOnly';
 import { ResourceCard } from '../ResourceCard/ResourceCard';
-import { autoGridSx } from '../resourceStyles';
+import { CardGrid } from '../../ui/CardGrid/CardGrid';
 
 const TYPE_OPTIONS = [
   { value: 'all', label: 'All Types' },
   ...CATEGORY_ORDER.map((category) => ({ value: category, label: LISTING_CATEGORIES[category].plural })),
 ];
-
-const GRID_SX = autoGridSx('22rem');
 
 /** Supabase-backed list of vetted professionals, with search, type filter, and two distinct empty states. */
 export function ResourceDirectory() {
@@ -76,7 +74,7 @@ export function ResourceDirectory() {
       )}
 
       {loading && (
-        <Box sx={GRID_SX}>
+        <CardGrid component="div" track="lg">
           {[0, 1, 2].map((index) => (
             <Skeleton
               key={index}
@@ -85,7 +83,7 @@ export function ResourceDirectory() {
               sx={{ borderRadius: (theme) => `${theme.surfaces.shellRadius}px` }}
             />
           ))}
-        </Box>
+        </CardGrid>
       )}
 
       {proBono.length > 0 && (
@@ -94,26 +92,22 @@ export function ResourceDirectory() {
           <Typography variant="body2" color="text.secondary" sx={{ mt: -1, mb: 3 }}>
             Free or reduced-cost services for qualifying businesses
           </Typography>
-          <Box component="ul" sx={GRID_SX}>
+          <CardGrid track="lg">
             {proBono.map((resource, index) => (
-              <Box component="li" key={resource.id} sx={{ minWidth: 0 }}>
-                <ResourceCard resource={resource} reveal={index} />
-              </Box>
+              <ResourceCard key={resource.id} resource={resource} reveal={index} />
             ))}
-          </Box>
+          </CardGrid>
         </Box>
       )}
 
       {paid.length > 0 && (
         <Box>
           {proBono.length > 0 && <SectionHeader title="All professionals" component="h3" meta={paid.length} dense />}
-          <Box component="ul" sx={GRID_SX}>
+          <CardGrid track="lg">
             {paid.map((resource, index) => (
-              <Box component="li" key={resource.id} sx={{ minWidth: 0 }}>
-                <ResourceCard resource={resource} reveal={index} />
-              </Box>
+              <ResourceCard key={resource.id} resource={resource} reveal={index} />
             ))}
-          </Box>
+          </CardGrid>
         </Box>
       )}
 

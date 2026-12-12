@@ -15,6 +15,7 @@ import { LetterCard } from '../components/documents/LetterCard/LetterCard';
 import { LetterViewerDialog } from '../components/documents/LetterViewerDialog/LetterViewerDialog';
 import { ArrowButton } from '../components/ui/ArrowButton/ArrowButton';
 import { BezelCard } from '../components/ui/BezelCard/BezelCard';
+import { CardGrid } from '../components/ui/CardGrid/CardGrid';
 import { EmptyState } from '../components/ui/EmptyState/EmptyState';
 import Icon from '../components/ui/Icon';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
@@ -210,15 +211,7 @@ export default function DemandLetters() {
             {loadError}
           </Alert>
         ) : loading ? (
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(20rem, 1fr))',
-              gap: 3,
-            }}
-            aria-busy="true"
-            aria-label="Loading demand letters"
-          >
+          <CardGrid component="div" track="lg" aria-busy aria-label="Loading demand letters">
             {SKELETON_KEYS.map((key) => (
               <BezelCard key={key}>
                 <Skeleton variant="text" width="70%" sx={{ fontSize: '1.25rem' }} />
@@ -229,7 +222,7 @@ export default function DemandLetters() {
                 <Skeleton variant="rounded" height={88} />
               </BezelCard>
             ))}
-          </Box>
+          </CardGrid>
         ) : letters.length === 0 ? (
           <BezelCard>
             <EmptyState
@@ -240,17 +233,11 @@ export default function DemandLetters() {
             />
           </BezelCard>
         ) : (
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(20rem, 1fr))',
-              gap: 3,
-            }}
-          >
+          <CardGrid track="lg">
             {letters.map((letter, index) => (
               <LetterCard key={letter.id} letter={letter} reveal={index} onView={setViewingLetter} />
             ))}
-          </Box>
+          </CardGrid>
         )}
       </Box>
 
