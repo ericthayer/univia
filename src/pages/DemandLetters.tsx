@@ -6,6 +6,7 @@ import Skeleton from '@mui/material/Skeleton';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink } from 'react-router-dom';
 import { supabase } from '../services/supabaseClient';
+import { useAuth } from '../contexts/AuthContext';
 import { DemandLetter } from '../types';
 import { DocumentAnalysis } from '../components/documents/DocumentUploadDialog';
 import InlineDocumentUpload from '../components/documents/InlineDocumentUpload';
@@ -36,11 +37,24 @@ export default function DemandLetters() {
   const [analysisResult, setAnalysisResult] = useState<DocumentAnalysis | null>(null);
   const [viewingLetter, setViewingLetter] = useState<DemandLetter | null>(null);
 
+  const { user } = useAuth();
+  const userId = user?.id;
+
   useEffect(() => {
     loadLetters();
-  }, []);
+    // Reload when a guest session starts or the account changes.
+  }, [userId]);
 
   const loadLetters = async () => {
+    // Read the live session, not the render-time user: the first guest upload
+    // creates the session after this callback was captured.
+    const { data: sessionData } = await supabase.auth.getSession();
+    // Visitors without a session have no saved letters, so skip the query.
+    if (!sessionData.session) {
+      setLetters([]);
+      setLoading(false);
+      return;
+    }
     setLoading(true);
     try {
       setLoadError(null);

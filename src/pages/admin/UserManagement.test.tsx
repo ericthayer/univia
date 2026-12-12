@@ -43,6 +43,7 @@ vi.mock('../../services/supabaseClient', () => {
   };
   return {
     supabase: {
+      rpc: vi.fn().mockResolvedValue({ data: [{ segment: 'browser', guests: 4, active: 1 }], error: null }),
       from: vi.fn(() => ({
         select: vi.fn((_columns?: string, options?: { head?: boolean }) =>
           options?.head ? countQuery : listQuery

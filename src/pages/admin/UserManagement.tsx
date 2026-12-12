@@ -22,6 +22,8 @@ import { SectionHeader } from '../../components/ui/SectionHeader/SectionHeader';
 import { SegmentedToggleGroup } from '../../components/ui/SegmentedToggleGroup/SegmentedToggleGroup';
 import { UserCard, UserCardUser } from '../../components/admin/UserCard/UserCard';
 import { FilterSelect } from '../../components/admin/FilterSelect/FilterSelect';
+import { GuestTrafficCard } from '../../components/admin/GuestTrafficCard/GuestTrafficCard';
+import { useGuestTraffic } from '../../hooks/useGuestTraffic';
 import { StatusPill, TierPill } from '../../components/admin/UserBadges/UserBadges';
 import { controlRadius } from '../../theme/tokens';
 import { USER_TIERS } from '../../config/tierConfig';
@@ -45,6 +47,7 @@ type DirectoryView = 'cards' | 'table';
 const DEFAULT_VIEW: DirectoryView = 'cards';
 const DEFAULT_FILTER = 'all';
 const DIRECTORY_TITLE_ID = 'user-directory-title';
+const GUEST_TRAFFIC_DAYS = 30;
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -82,6 +85,7 @@ export default function UserManagement() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { profile } = useAuth();
   const isAdmin = Boolean(profile?.is_admin);
+  const guestTraffic = useGuestTraffic(isAdmin, GUEST_TRAFFIC_DAYS);
 
   // URL-backed UI state (SPEC §4.5): defaults are omitted from the query string.
   const viewParam = searchParams.get('view');
@@ -348,7 +352,15 @@ export default function UserManagement() {
         />
       </Box>
 
-      <BezelCard component="section" aria-labelledby={DIRECTORY_TITLE_ID} reveal={3}>
+      <GuestTrafficCard
+        summary={guestTraffic.summary}
+        days={GUEST_TRAFFIC_DAYS}
+        loading={guestTraffic.loading}
+        error={guestTraffic.error}
+        reveal={3}
+      />
+
+      <BezelCard component="section" aria-labelledby={DIRECTORY_TITLE_ID} reveal={4}>
         <SectionHeader
           id={DIRECTORY_TITLE_ID}
           title="Directory"

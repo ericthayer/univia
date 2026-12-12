@@ -10,6 +10,7 @@ test('User Management bulk bar exports the selected users as CSV', async ({ page
   await signIn(page);
   await page.goto('/admin/users?view=table');
   await expect(page.getByRole('grid')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Guest traffic' })).toContainText('4 likely people');
 
   await page.getByRole('row', { name: /Ada Lovelace/ }).getByRole('checkbox', { name: 'Select row' }).check();
   const bar = page.getByRole('toolbar', { name: 'Bulk actions' });

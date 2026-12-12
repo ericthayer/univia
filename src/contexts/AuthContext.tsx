@@ -11,7 +11,8 @@ interface AuthContextType {
   session: Session | null;
   loading: boolean;
   profileLoading: boolean;
-  signUp: (email: string, password: string, fullName: string) => Promise<{ error: AuthError | null }>;
+  signUp: (email: string, password: string, fullName: string) => Promise<SignUpResult>;
+  resendConfirmation: (email: string) => Promise<{ error: AuthError | null }>;
   signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   signInWithOAuth: (
     provider: 'google' | 'github' | 'apple',
@@ -24,6 +25,15 @@ interface AuthContextType {
   isAnonymous: boolean;
   isRegistered: boolean;
 }
+
+export interface SignUpResult {
+  error: AuthError | null;
+  /** True when the account exists but waits on the emailed confirmation link. */
+  needsEmailConfirmation: boolean;
+}
+
+const sameEmail = (a: string | null | undefined, b: string): boolean =>
+  typeof a === 'string' && a.trim().toLowerCase() === b.trim().toLowerCase();
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -85,10 +95,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const initializeSession = async () => {
       try {
-        const currentSession = await ensureSession({
-          allowAnonymous: !['/signin', '/signup', '/forgot-password', '/reset-password', '/auth/callback']
-            .includes(window.location.pathname),
-        });
+        // Reuse an existing session only. A guest session is created later,
+        // when someone runs an audit or analyzes a letter, so crawlers and
+        // Lighthouse runs that only load pages never create auth users.
+        const currentSession = await ensureSession({ allowAnonymous: false });
         await applySession(currentSession);
       } catch (error) {
         console.error('Error initializing authentication session:', error);
@@ -112,30 +122,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const signUp = async (email: string, password: string, fullName: string) => {
-    const { error } = user?.is_anonymous
-      ? await supabase.auth.updateUser({
-          email,
-          password,
-          data: { full_name: fullName },
-        })
-      : await supabase.auth.signUp({
-          email,
-          password,
-          options: {
-            data: {
-              full_name: fullName,
-            },
-            // The confirmation link signs in through the callback, which
-            // sends people back to the page they started from.
-            emailRedirectTo: `${window.location.origin}/auth/callback`,
-          },
-        });
-
-    if (!error) {
-      await refreshProfile();
+  const signUp = async (email: string, password: string, fullName: string): Promise<SignUpResult> => {
+    if (user?.is_anonymous) {
+      // A guest becomes an account by confirming an email change. If that
+      // email is already waiting on confirmation, don't resubmit: a second
+      // updateUser with the same password fails with same_password.
+      if (sameEmail(user.new_email, email)) {
+        return { error: null, needsEmailConfirmation: true };
+      }
+      const { data, error } = await supabase.auth.updateUser({
+        email,
+        password,
+        data: { full_name: fullName },
+      });
+      if (error?.code === 'same_password') {
+        return { error: null, needsEmailConfirmation: true };
+      }
+      if (error) return { error, needsEmailConfirmation: false };
+      return { error: null, needsEmailConfirmation: Boolean(data.user?.is_anonymous ?? true) };
     }
 
+    const { data, error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        data: {
+          full_name: fullName,
+        },
+        // The confirmation link signs in through the callback, which
+        // sends people back to the page they started from.
+        emailRedirectTo: `${window.location.origin}/auth/callback`,
+      },
+    });
+
+    if (error) return { error, needsEmailConfirmation: false };
+    if (data.session) {
+      await refreshProfile();
+      return { error: null, needsEmailConfirmation: false };
+    }
+    return { error: null, needsEmailConfirmation: true };
+  };
+
+  const resendConfirmation = async (email: string) => {
+    const { error } = user?.is_anonymous
+      ? await supabase.auth.resend({ type: 'email_change', email })
+      : await supabase.auth.resend({
+          type: 'signup',
+          email,
+          options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+        });
     return { error };
   };
 
@@ -198,17 +233,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = async () => {
     await supabase.auth.signOut();
-    try {
-      const guestSession = await ensureSession();
-      setSession(guestSession);
-      setUser(guestSession?.user ?? null);
-      setProfile(null);
-    } catch (error) {
-      console.error('Error creating guest session after sign out:', error);
-      setUser(null);
-      setProfile(null);
-      setSession(null);
-    }
+    // No new guest here: the next audit or letter creates one if needed.
+    setUser(null);
+    setProfile(null);
+    setSession(null);
   };
 
   return (
@@ -220,6 +248,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         profileLoading,
         signUp,
+        resendConfirmation,
         signIn,
         signInWithOAuth,
         resetPassword,
