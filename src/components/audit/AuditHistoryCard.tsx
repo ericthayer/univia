@@ -15,6 +15,11 @@ interface AuditHistoryCardProps {
   audit: AccessibilityAudit;
   isPinned?: boolean;
   onPinToggle?: () => void;
+  /**
+   * Row ids whose pins are removed on unpin. Pass every device row of the run
+   * so a pin on any of them is cleared; defaults to `[audit.id]`.
+   */
+  pinnedRowIds?: readonly string[];
 }
 
 /**
@@ -22,7 +27,7 @@ interface AuditHistoryCardProps {
  * lives in a `BezelCard padding="none"`; rows separate themselves with a
  * hairline and pinned rows carry a 2px accent on the leading edge.
  */
-export default function AuditHistoryCard({ audit, isPinned = false, onPinToggle }: AuditHistoryCardProps) {
+export default function AuditHistoryCard({ audit, isPinned = false, onPinToggle, pinnedRowIds }: AuditHistoryCardProps) {
   const navigate = useNavigate();
   const { user } = useAuth();
   const [pinning, setPinning] = useState(false);
@@ -40,7 +45,7 @@ export default function AuditHistoryCard({ audit, isPinned = false, onPinToggle 
           .from('pinned_audits')
           .delete()
           .eq('user_id', user.id)
-          .eq('audit_id', audit.id);
+          .in('audit_id', pinnedRowIds && pinnedRowIds.length > 0 ? [...pinnedRowIds] : [audit.id]);
 
         if (error) throw error;
       } else {
