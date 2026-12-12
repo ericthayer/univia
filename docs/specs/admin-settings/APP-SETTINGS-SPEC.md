@@ -16,7 +16,7 @@ Admin Settings is view-only below Administrators. Four values that admins want t
 |---|---|---|---|---|
 | `maintenance_banner` | `{ enabled: boolean, message: string (1-200 chars, plain text), tone: 'info' \| 'warning' }` | `{ enabled: false }` | Client layout banner | none |
 | `signups_open` | `boolean` | `true` | Supabase Auth "Before User Created" hook + Sign Up page | Supabase dashboard only |
-| `guest_allowance` | `{ audits_per_week: int 0-10, letters_per_week: int 0-10 }` | `{ 1, 1 }` | `plan_audit_limit()`, `letter_quota()` guest branch | `20261125120000_raise_plan_limits.sql` constants, mirrored in `src/config/tierConfig.ts` `GUEST_ALLOWANCE` |
+| `guest_allowance` | `{ audits_per_week: int 0-10, letters_per_week: int 0-10 }` | `{ 1, 1 }` | `audit_limit_for()` no-profile branch (called by `claim_audit_run()`), `letter_quota()` anonymous branch | `20261125120000_raise_plan_limits.sql` constants, mirrored in `src/config/tierConfig.ts` `GUEST_ALLOWANCE` |
 | `analysis_models` | `{ flash: ModelId, pro: ModelId }`, each from a code allow-list | `gemini-3-flash-preview`, `gemini-3-pro-preview` | `analyze-document` Edge Function | `GEMINI_MODELS` constant, mirrored in `src/config/platformConfig.ts` |
 
 `ModelId` allow-list lives in code (`supabase/functions/_shared/analysis-policy.ts`). An admin picks among vetted models; a typo can never reach Gemini.
@@ -46,6 +46,7 @@ create table public.app_settings_history (
 - `public.admin_app_settings()` returns all keys plus `updated_at`, `updated_by` email, and the last 20 history rows. Refuses unless `univia_is_admin()`.
 - `public.admin_set_app_setting(p_key text, p_value jsonb)` refuses unless `univia_is_admin()`; validates `p_value` per key with the bounds above (server is the source of truth, the form mirrors it); upserts; writes a history row in the same transaction; returns the stored row. Invalid input raises a coded error (`invalid_setting_value`).
 - `public.app_setting(p_key text)` internal helper (not granted to clients) used by SQL readers; returns `value` or `NULL`.
+- `public.guest_allowance_for(p_kind text)` internal helper (`'audits'` or `'letters'`): reads `guest_allowance->>'audits_per_week'` or `->>'letters_per_week'`, returns it only if `jsonb_typeof = 'number'` and it is an integer in 0-10, else `1`. Never casts unchecked text, never returns `-1` (which means no cap in the quota logic).
 - Migration seeds every key with today's defaults so behavior is unchanged on deploy.
 
 ## 4. Readers and failure behavior
@@ -54,10 +55,10 @@ Rule: **a missing or malformed value falls back to today's code default.** Setti
 
 | Reader | How | Caching | On read failure |
 |---|---|---|---|
-| `plan_audit_limit()` / `letter_quota()` guest branch | `coalesce((app_setting('guest_allowance')->>'audits_per_week')::int, 1)` | none (same transaction) | default 1 |
+| `audit_limit_for()` no-profile branch (audits) and `letter_quota()` anonymous branch (letters). `plan_audit_limit()` is untouched (returns -1 for every plan) | `guest_allowance_for('audits')` / `guest_allowance_for('letters')`, each validated before use | none (same transaction) | default 1; malformed or out-of-range values also fall back to 1 |
 | `analyze-document` | service-role select of `analysis_models` at request start | module-level, 60 s TTL | `GEMINI_MODELS` constant; value not in allow-list is ignored and reported to Sentry |
 | Before User Created hook (Postgres function `auth_hook_before_user_created`) | `app_setting('signups_open')` | none | allow (fail open, logged) so an outage never locks out sign-ups silently |
-| Client (`useAppSettings` hook) | `rpc('public_app_settings')` once per page load, cached in a context | session | banner hidden, Sign Up shown, guest copy from `GUEST_ALLOWANCE` |
+| Client (`useAppSettings` hook) | `rpc('public_app_settings')` on load, held in a context; revalidated on window focus and every 5 min; a successful admin save writes the returned row into the context (write-through) | context, revalidated | banner hidden, Sign Up shown, guest copy from `GUEST_ALLOWANCE` |
 
 Client copy that states guest allowances (`GUEST_ALLOWANCE`, pricing table, quota messages in `_shared/plan-limits.ts`) reads the live numbers, so the page never promises a different limit than the server enforces. `platformConfig.ts` and `GUEST_ALLOWANCE` stay as the fallback defaults.
 
@@ -93,7 +94,7 @@ WCAG 2.2 AA. Each group is a `<fieldset>` with `<legend>`; every input has a vis
 - SQL (run in a branch DB or migration test): non-admin and anon get `insufficient_privilege` on admin functions; each key rejects out-of-bounds values; history row written per change; `public_app_settings()` never returns `analysis_models`; guest quota follows the setting and falls back when the row is deleted.
 - Edge: `analysis-policy.test.ts` covers allow-list rejection and fallback; cache TTL.
 - Unit (Vitest): `PlatformSettingsCard` save/disabled/confirm/error states; `MaintenanceBanner` dismissal keyed by `updated_at`; Sign Up closed state.
-- E2E smoke: add mock handlers for `public_app_settings`, `admin_app_settings`, `admin_set_app_setting` (strict mock fails on unknown calls); one test toggles the banner on and sees it on Home.
+- E2E smoke: add mock handlers for `public_app_settings`, `admin_app_settings`, `admin_set_app_setting` (strict mock fails on unknown calls); one test saves the banner as enabled and sees it on Home without a reload (write-through), plus one asserting guest copy matches the mocked `guest_allowance`.
 
 ## 9. Open decisions (Eric)
 
