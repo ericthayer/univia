@@ -124,6 +124,7 @@ export const ROUTE_PATHS = {
   VERIFY_RECORD: '/verify/record/:id',
   RESOURCES: '/resources',
   HELP: '/help',
+  HELP_ARTICLE: '/help/:articleId',
   ANALYZE_REPORT: '/analyze-report',
   SHARED_LETTER: '/shared/letter',
   UNSUBSCRIBE: '/unsubscribe',

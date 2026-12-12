@@ -1,3 +1,4 @@
+import { Link as RouterLink } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
@@ -7,16 +8,18 @@ import Icon from '../ui/Icon';
 
 interface HelpCategoryCardProps {
   category: HelpCategory;
-  onClick?: () => void;
+  /** Where the card leads: the category's article list. */
+  to: string;
   /** Stagger index for the mount reveal. */
   reveal?: number;
 }
 
-export default function HelpCategoryCard({ category, onClick, reveal }: HelpCategoryCardProps) {
+export default function HelpCategoryCard({ category, to, reveal }: HelpCategoryCardProps) {
   return (
     <BezelCard interactive padding="none" reveal={reveal} sx={{ height: '100%' }}>
       <ButtonBase
-        onClick={onClick}
+        component={RouterLink}
+        to={to}
         aria-label={`View ${category.title} help articles`}
         sx={(theme) => ({
           display: 'flex',

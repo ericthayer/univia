@@ -7,15 +7,17 @@ import { controlRadius } from '../../theme/tokens';
 
 interface HelpSearchBarProps {
   onSearch?: (query: string) => void;
+  /** Starting text, e.g. the query from the URL. Remount (key) to reset it. */
+  defaultQuery?: string;
 }
 
-export default function HelpSearchBar({ onSearch }: HelpSearchBarProps) {
-  const [query, setQuery] = useState('');
+export default function HelpSearchBar({ onSearch, defaultQuery = '' }: HelpSearchBarProps) {
+  const [query, setQuery] = useState(defaultQuery);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (onSearch && query.trim()) {
-      onSearch(query);
+      onSearch(query.trim());
     }
   };
 
