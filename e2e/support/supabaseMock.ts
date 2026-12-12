@@ -171,6 +171,7 @@ export class SupabaseMock {
     this.onRpc('my_monitor_site_limit', () => 1);
     this.onRpc('my_audit_usage', () => ({ used: 0, limit: null }));
     this.onRpc('my_program_status', () => ({}));
+    this.onRpc('admin_guest_traffic', () => [{ segment: 'browser', guests: 4, active: 1 }, { segment: 'lighthouse', guests: 12, active: 0 }]);
 
     this.onFunction('run-lighthouse-audit', () => {
       this.seed(auditResultRows());
