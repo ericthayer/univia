@@ -2,7 +2,7 @@
  * Writes preview.html: one self-contained page with template / scheme / width toggles, Copy HTML, Copy subject,
  * and paste steps. Previews substitute sample values and resolve {{ if }} branches; copied HTML keeps the tags.
  */
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { BRAND } from './source/config.ts';
 import { ADAPTER as A, type Slot } from './source/adapter.ts';
@@ -15,15 +15,20 @@ const fill = (html: string, s: Samples): string =>
     (h, slot) => h.replaceAll(A.tag(slot), s[slot]),
     html.replace(IF_EMAIL, (_m, set: string, empty: string) => (s.email ? set : empty)),
   );
+// Inline the logos so the preview shows them before deploy (and inside sandboxed viewers).
+const dataUri = (f: string): string =>
+  `data:image/png;base64,${readFileSync(new URL(`../public/email/${f}`, import.meta.url)).toString('base64')}`;
+const inlineLogos = (h: string): string =>
+  h.replaceAll(BRAND.logoUrl, dataUri('mark.png')).replaceAll(BRAND.logoDarkUrl, dataUri('mark-dark.png'));
 const GUEST: Samples = { ...A.samples, email: '' };
 
 const items = TEMPLATES.flatMap((t) => {
   const raw = render(t);
   const base = { slot: t.slot, subject: t.subject, note: t.note, raw };
-  if (!raw.includes('{{ if .Email }}')) return [{ ...base, label: t.slot, sample: fill(raw, A.samples) }];
+  if (!raw.includes('{{ if .Email }}')) return [{ ...base, label: t.slot, sample: inlineLogos(fill(raw, A.samples)) }];
   return [
-    { ...base, label: `${t.slot}: guest sign-up`, note: 'Guest finishing sign-up. Supabase sends this slot with no current email.', sample: fill(raw, GUEST) },
-    { ...base, label: `${t.slot}: member`, note: 'Signed-in member changing their sign-in email.', sample: fill(raw, A.samples) },
+    { ...base, label: `${t.slot}: guest sign-up`, note: 'Guest finishing sign-up. Supabase sends this slot with no current email.', sample: inlineLogos(fill(raw, GUEST)) },
+    { ...base, label: `${t.slot}: member`, note: 'Signed-in member changing their sign-in email.', sample: inlineLogos(fill(raw, A.samples)) },
   ];
 });
 const esc = (s: string): string => s.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
@@ -36,6 +41,7 @@ const rows = TEMPLATES.map((t) => `<tr><td>${esc(t.slot)}</td><td>${esc(t.subjec
 
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(BRAND.productName)} Auth Emails</title>
+<meta name="claude:search" content="Preview of branded Supabase Auth email templates with template, light/dark and desktop/phone toggles. Copy each template's HTML and subject to paste into the Supabase dashboard. Transactional email template gallery.">
 <style>
 :root{${tokens(L)};--sans:${BRAND.font};--mono:${BRAND.monoFont};color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){${tokens(D)};color-scheme:dark}}
