@@ -7,15 +7,23 @@ import { controlRadius } from '../../theme/tokens';
 
 interface HelpSearchBarProps {
   onSearch?: (query: string) => void;
+  /** Text to show, e.g. the query from the URL. The field follows it when it changes, without remounting. */
+  defaultQuery?: string;
 }
 
-export default function HelpSearchBar({ onSearch }: HelpSearchBarProps) {
-  const [query, setQuery] = useState('');
+export default function HelpSearchBar({ onSearch, defaultQuery = '' }: HelpSearchBarProps) {
+  const [query, setQuery] = useState(defaultQuery);
+  // Follow URL changes (Back, topic pills) during render so the input keeps focus.
+  const [syncedQuery, setSyncedQuery] = useState(defaultQuery);
+  if (defaultQuery !== syncedQuery) {
+    setSyncedQuery(defaultQuery);
+    setQuery(defaultQuery);
+  }
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (onSearch && query.trim()) {
-      onSearch(query);
+      onSearch(query.trim());
     }
   };
 

@@ -1,3 +1,4 @@
+import { Link as RouterLink } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
@@ -6,14 +7,15 @@ import Icon from '../ui/Icon';
 
 interface FeaturedArticleProps {
   article: FeaturedArticleType;
-  onClick?: () => void;
+  /** The article's page. */
+  to: string;
 }
 
 /**
  * One row of the featured-articles list. Renders an `<li>`; the parent supplies
  * the `<ul>` and the hairline-bordered surface.
  */
-export default function FeaturedArticle({ article, onClick }: FeaturedArticleProps) {
+export default function FeaturedArticle({ article, to }: FeaturedArticleProps) {
   return (
     <Box
       component="li"
@@ -23,7 +25,8 @@ export default function FeaturedArticle({ article, onClick }: FeaturedArticlePro
       }}
     >
       <ButtonBase
-        onClick={onClick}
+        component={RouterLink}
+        to={to}
         aria-label={`Read article: ${article.title}`}
         sx={{
           display: 'flex',

@@ -62,7 +62,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
 export const FEATURED_ARTICLES: FeaturedArticle[] = [
   {
     id: 'wcag-guidelines',
-    title: 'Understanding WCAG 2.1 guidelines',
+    title: 'Understanding the WCAG guidelines',
   },
   {
     id: 'common-violations',

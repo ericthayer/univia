@@ -1,15 +1,21 @@
+import { useMemo } from 'react';
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
+import Button from '@mui/material/Button';
 import ButtonBase from '@mui/material/ButtonBase';
 import Typography from '@mui/material/Typography';
+import { srOnly } from '../components/ui/srOnly';
 import HelpSearchBar from '../components/help/HelpSearchBar';
 import HelpCategoryCard from '../components/help/HelpCategoryCard';
-import FeaturedArticle from '../components/help/FeaturedArticle';
+import { HelpArticleListCard } from '../components/help/HelpArticleListCard/HelpArticleListCard';
 import HelpTipCard from '../components/help/HelpTipCard';
 import { HELP_CATEGORIES, FEATURED_ARTICLES, HELP_TIPS, COMMON_TOPICS } from '../config/helpContent';
+import { HELP_ARTICLES, getCategoryArticles } from '../config/helpArticles';
+import { ROUTE_PATHS } from '../config/navigation';
+import { searchHelpArticles } from '../utils/helpSearch';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../components/ui/PageHeader/PageHeader';
 import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
-import { BezelCard } from '../components/ui/BezelCard/BezelCard';
 import { TonePill } from '../components/ui/TonePill/TonePill';
 import { controlRadius } from '../theme/tokens';
 
@@ -23,21 +29,32 @@ const AUTO_GRID_SX = (min: string) =>
     p: 0,
   }) as const;
 
+const topicHref = (topic: string): string => `${ROUTE_PATHS.HELP}?${new URLSearchParams({ q: topic })}`;
+
+/** Search results or one category's articles, driven by `?q=` / `?category=`. */
+function useHelpFilter() {
+  const [params] = useSearchParams();
+  const query = params.get('q')?.trim() ?? '';
+  const category = HELP_CATEGORIES.find((c) => c.id === params.get('category'));
+  const articles = useMemo(
+    () => (query ? searchHelpArticles(HELP_ARTICLES, query) : category ? getCategoryArticles(category.id) : []),
+    [query, category],
+  );
+  const title = query ? `Results for “${query}”` : (category?.title ?? '');
+  return { query, active: Boolean(query || category), title, articles };
+}
+
 export default function HelpCenter() {
-  // Search, categories and articles are not wired to content yet; these
-  // handlers are placeholders so the controls keep their current behaviour.
-  const handleSearch = () => {};
-
-  const handleCategoryClick = () => {};
-
-  const handleArticleClick = () => {};
+  const navigate = useNavigate();
+  const filter = useHelpFilter();
+  const handleSearch = (query: string) => navigate(topicHref(query));
 
   return (
     <PageCanvas maxWidth="lg">
       <PageHeader eyebrow="Support" title="How can we help?" description="Search the guides or pick a topic below." />
 
       <Box sx={{ mb: { xs: 5, md: 8 } }}>
-        <HelpSearchBar onSearch={handleSearch} />
+        <HelpSearchBar defaultQuery={filter.query} onSearch={handleSearch} />
         <Box sx={{ mt: 2.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5 }}>
           <Typography variant="body2" color="text.secondary" id="common-topics-label">
             Common topics
@@ -50,7 +67,8 @@ export default function HelpCenter() {
             {COMMON_TOPICS.map((topic) => (
               <li key={topic}>
                 <ButtonBase
-                  onClick={() => handleSearch()}
+                  component={RouterLink}
+                  to={topicHref(topic)}
                   aria-label={`Search for ${topic}`}
                   sx={{
                     minHeight: 44,
@@ -72,38 +90,48 @@ export default function HelpCenter() {
         </Box>
       </Box>
 
+      <Box role="status" aria-live="polite" sx={srOnly}>
+        {/* Name the filter so switching between equal-sized lists is still announced. */}
+        {filter.active
+          ? `${filter.title}: ${filter.articles.length} ${filter.articles.length === 1 ? 'article' : 'articles'} found`
+          : ''}
+      </Box>
+      {filter.active && (
+        <Box sx={{ mb: { xs: 5, md: 8 } }}>
+          <HelpArticleListCard
+            titleId="help-results-title"
+            title={filter.title}
+            articles={filter.articles}
+            action={
+              <Button component={RouterLink} to={ROUTE_PATHS.HELP} size="small" sx={{ borderRadius: controlRadius }}>
+                Clear
+              </Button>
+            }
+            empty={
+              <Typography variant="body2" color="text.secondary">
+                No articles match. Try a shorter search, or pick a topic below.
+              </Typography>
+            }
+          />
+        </Box>
+      )}
+
       <Box component="section" aria-label="Help categories" sx={{ mb: { xs: 5, md: 8 } }}>
         <Box component="ul" sx={AUTO_GRID_SX('17rem')}>
           {HELP_CATEGORIES.map((category, index) => (
             <Box component="li" key={category.id} sx={{ minWidth: 0 }}>
-              <HelpCategoryCard
-                category={category}
-                reveal={index}
-                onClick={() => handleCategoryClick()}
-              />
+              <HelpCategoryCard category={category} reveal={index} to={`${ROUTE_PATHS.HELP}?category=${category.id}`} />
             </Box>
           ))}
         </Box>
       </Box>
 
-      <BezelCard
-        component="section"
-        aria-labelledby="featured-articles-title"
-        padding="none"
-        sx={{ overflow: 'hidden', mb: { xs: 5, md: 8 } }}
-      >
-        <Box sx={{ px: 3, pt: 3, pb: 2 }}>
-          <SectionHeader id="featured-articles-title" title="Featured articles" meta={FEATURED_ARTICLES.length} dense />
-        </Box>
-        <Box
-          component="ul"
-          sx={{ listStyle: 'none', m: 0, p: 0, borderTop: '1px solid', borderColor: 'divider' }}
-        >
-          {FEATURED_ARTICLES.map((article) => (
-            <FeaturedArticle key={article.id} article={article} onClick={() => handleArticleClick()} />
-          ))}
-        </Box>
-      </BezelCard>
+      <HelpArticleListCard
+        titleId="featured-articles-title"
+        title="Featured articles"
+        articles={FEATURED_ARTICLES}
+        sx={{ mb: { xs: 5, md: 8 } }}
+      />
 
       <Box component="section" aria-labelledby="quick-tips-title">
         <SectionHeader id="quick-tips-title" title="Quick Tips" />
