@@ -6,7 +6,6 @@ import TextField from '@mui/material/TextField';
 import InputAdornment from '@mui/material/InputAdornment';
 import ToggleButton from '@mui/material/ToggleButton';
 import Avatar from '@mui/material/Avatar';
-import IconButton from '@mui/material/IconButton';
 import Skeleton from '@mui/material/Skeleton';
 import { DataGrid, GridColDef, GridRowSelectionModel } from '@mui/x-data-grid';
 import type { Theme } from '@mui/material/styles';
@@ -27,6 +26,7 @@ import { StatusPill, TierPill } from '../../components/admin/UserBadges/UserBadg
 import { controlRadius } from '../../theme/tokens';
 import { USER_TIERS } from '../../config/tierConfig';
 import { normalizeTier, PLAN_ORDER } from '../../utils/billing';
+import { downloadCsv, toCsv } from '../../utils/csv';
 
 function tierRank(name: string): number {
   return PLAN_ORDER.findIndex((tier) => USER_TIERS[tier].name === name);
@@ -59,6 +59,8 @@ const TIER_OPTIONS = [
   { value: 'pro', label: 'Monitor' },
   { value: 'enterprise', label: 'Agency' },
 ] as const;
+
+const CSV_HEADER = ['Name', 'Email', 'Plan', 'Status', 'Audits', 'Last active', 'Joined'] as const;
 
 const eyebrowHeaderSx = {
   fontSize: '0.6875rem',
@@ -196,6 +198,23 @@ export default function UserManagement() {
     });
   }, [users, searchQuery, statusFilter, tierFilter]);
 
+  /** Saves the selected rows as a CSV file; built in the browser from rows already loaded. */
+  const exportSelected = () => {
+    const selected = new Set(selectedRows);
+    const rows = users
+      .filter((user) => selected.has(user.id))
+      .map((user) => [
+        user.full_name,
+        user.email,
+        USER_TIERS[normalizeTier(user.tier)].name,
+        user.status,
+        user.audit_count,
+        user.last_login,
+        user.created_at,
+      ]);
+    downloadCsv(`univia-users-${new Date().toISOString().slice(0, 10)}.csv`, toCsv(CSV_HEADER, rows));
+  };
+
   const hasActiveFilters = statusFilter !== DEFAULT_FILTER || tierFilter !== DEFAULT_FILTER || searchQuery !== '';
 
   const columns: GridColDef<UserData>[] = [
@@ -266,27 +285,6 @@ export default function UserManagement() {
           </Box>
         );
       },
-    },
-    {
-      field: 'actions',
-      headerName: '',
-      width: 110,
-      sortable: false,
-      filterable: false,
-      renderCell: () => (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, height: '100%' }}>
-          <IconButton size="small" aria-label="Edit user" sx={{ width: 40, height: 40, color: 'text.secondary' }}>
-            <Icon name="edit" style={{ fontSize: 18 }} />
-          </IconButton>
-          <IconButton
-            size="small"
-            aria-label="Delete user"
-            sx={{ width: 40, height: 40, color: 'text.secondary', '&:hover': { color: 'error.main' } }}
-          >
-            <Icon name="delete" style={{ fontSize: 18 }} />
-          </IconButton>
-        </Box>
-      ),
     },
   ];
 
@@ -542,14 +540,14 @@ export default function UserManagement() {
                   {selectedRows.length} selected
                 </Typography>
                 <Box sx={{ display: 'flex', gap: 1 }}>
-                  <Button size="small" variant="outlined" sx={{ borderRadius: controlRadius }}>
-                    Engage
-                  </Button>
-                  <Button size="small" variant="outlined" sx={{ borderRadius: controlRadius }}>
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    onClick={exportSelected}
+                    aria-label="Export selected users as CSV"
+                    sx={{ borderRadius: controlRadius }}
+                  >
                     Export
-                  </Button>
-                  <Button size="small" variant="contained" color="error" sx={{ borderRadius: controlRadius }}>
-                    Delete
                   </Button>
                 </Box>
               </Box>
