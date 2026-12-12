@@ -37,6 +37,13 @@ describe('searchHelpArticles', () => {
     expect(searchHelpArticles(articles, 'COLOUR-Contrâst').map((a) => a.id)).toEqual(['a']);
   });
 
+  it('ignores sentence punctuation but keeps ratios', () => {
+    const articles = [article('a', 'Contrast basics', { sections: [{ paragraphs: ['Use 4.5:1 for body text.'] }] })];
+    expect(searchHelpArticles(articles, 'contrast.').map((a) => a.id)).toEqual(['a']);
+    expect(searchHelpArticles(articles, 'contrast:').map((a) => a.id)).toEqual(['a']);
+    expect(searchHelpArticles(articles, '4.5:1').map((a) => a.id)).toEqual(['a']);
+  });
+
   it('matches keywords that are not in the text', () => {
     expect(searchHelpArticles(HELP_ARTICLES, 'voiceover').map((a) => a.id)).toEqual(['screen-readers']);
   });

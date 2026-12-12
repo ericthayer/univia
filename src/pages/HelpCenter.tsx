@@ -54,7 +54,7 @@ export default function HelpCenter() {
       <PageHeader eyebrow="Support" title="How can we help?" description="Search the guides or pick a topic below." />
 
       <Box sx={{ mb: { xs: 5, md: 8 } }}>
-        <HelpSearchBar key={filter.query} defaultQuery={filter.query} onSearch={handleSearch} />
+        <HelpSearchBar defaultQuery={filter.query} onSearch={handleSearch} />
         <Box sx={{ mt: 2.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5 }}>
           <Typography variant="body2" color="text.secondary" id="common-topics-label">
             Common topics
@@ -91,8 +91,9 @@ export default function HelpCenter() {
       </Box>
 
       <Box role="status" aria-live="polite" sx={srOnly}>
+        {/* Name the filter so switching between equal-sized lists is still announced. */}
         {filter.active
-          ? `${filter.articles.length} ${filter.articles.length === 1 ? 'article' : 'articles'} found`
+          ? `${filter.title}: ${filter.articles.length} ${filter.articles.length === 1 ? 'article' : 'articles'} found`
           : ''}
       </Box>
       {filter.active && (

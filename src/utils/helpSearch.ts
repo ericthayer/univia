@@ -30,7 +30,11 @@ const WEIGHTS = { title: 8, keywords: 5, summary: 3, body: 1 } as const;
  * A blank query returns no results.
  */
 export function searchHelpArticles(articles: readonly HelpArticle[], query: string): HelpArticle[] {
-  const terms = normalize(query).split(' ').filter(Boolean);
+  // Keep '.' and ':' inside tokens (4.5:1, 2.2) but drop them as sentence punctuation.
+  const terms = normalize(query)
+    .split(' ')
+    .map((term) => term.replace(/^[.:]+|[.:]+$/g, ''))
+    .filter(Boolean);
   if (terms.length === 0) return [];
 
   const scored = articles.map((article, index) => {
