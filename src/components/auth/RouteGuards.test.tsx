@@ -19,13 +19,7 @@ function renderGuard(element: React.ReactNode, auth: Record<string, unknown>) {
   mockUseAuth.mockReturnValue(auth);
 
   return render(
-    <MemoryRouter
-      initialEntries={["/protected"]}
-      future={{
-        v7_startTransition: true,
-        v7_relativeSplatPath: true,
-      }}
-    >
+    <MemoryRouter initialEntries={["/protected"]}>
       <Routes>
         <Route path="/protected" element={element} />
         <Route path="/" element={<LocationProbe />} />

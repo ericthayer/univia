@@ -6,6 +6,8 @@ import {
   USER_EMAIL,
   USER_ID,
   USER_PASSWORD,
+  STRIPE_CHECKOUT_URL,
+  STRIPE_PORTAL_URL,
   auditResultRows,
   letterAnalysisResponse,
   letterRow,
@@ -25,6 +27,20 @@ import {
 type Json = Row | Row[] | string | number | boolean | null;
 type RpcHandler = (args: Row, mock: SupabaseMock) => Json;
 type FunctionHandler = (body: Row, mock: SupabaseMock) => { status: number; body: Json };
+
+/** A file held by the mocked Storage API, keyed by `<bucket>/<path>`. */
+export interface StoredObject {
+  contentType: string;
+  body: Buffer;
+}
+
+interface MockResponse {
+  status: number;
+  /** JSON body; omitted for empty responses. */
+  body?: Json;
+  /** Raw bytes, for Storage downloads. Takes precedence over `body`. */
+  file?: StoredObject;
+}
 
 const CORS_HEADERS = {
   'access-control-allow-origin': '*',
@@ -94,6 +110,31 @@ function session(isAnonymous: boolean): Row {
   };
 }
 
+/**
+ * Pulls the file out of the multipart body storage-js sends for a Blob upload
+ * (fields `cacheControl` and an unnamed file part). Returns null if there is none.
+ */
+function parseUploadedFile(request: Request): StoredObject | null {
+  const raw = request.postDataBuffer();
+  const boundary = /boundary=(?:"([^"]+)"|([^;]+))/.exec(request.headers()['content-type'] ?? '');
+  if (!raw || !boundary) return null;
+  const delimiter = Buffer.from(`--${boundary[1] ?? boundary[2]}`);
+  let start = raw.indexOf(delimiter);
+  while (start !== -1) {
+    const next = raw.indexOf(delimiter, start + delimiter.length);
+    if (next === -1) break;
+    const part = raw.subarray(start + delimiter.length + 2, next - 2); // drop the CRLFs around the part
+    const headerEnd = part.indexOf('\r\n\r\n');
+    const headers = part.subarray(0, headerEnd).toString('utf8');
+    if (headerEnd !== -1 && /filename=/i.test(headers)) {
+      const contentType = /content-type:\s*([^\r\n]+)/i.exec(headers)?.[1] ?? 'application/octet-stream';
+      return { contentType, body: Buffer.from(part.subarray(headerEnd + 4)) };
+    }
+    start = next;
+  }
+  return null;
+}
+
 /** Applies the PostgREST filters the app uses (eq, neq, in, is). Others pass through. */
 function matchesFilters(row: Row, params: URLSearchParams): boolean {
   for (const [column, raw] of params) {
@@ -120,6 +161,8 @@ export class SupabaseMock {
   readonly tables: Tables = { user_profiles: [profileRow()] };
   readonly calls: MockCall[] = [];
   readonly unhandled: string[] = [];
+  /** Storage objects uploaded during the test, keyed by `<bucket>/<path>`. */
+  readonly storage = new Map<string, StoredObject>();
   private readonly rpcs = new Map<string, RpcHandler>();
   private readonly functions = new Map<string, FunctionHandler>();
 
@@ -146,6 +189,21 @@ export class SupabaseMock {
       this.seed({ demand_letters: [letterRow()] });
       return { status: 200, body: letterAnalysisResponse() };
     });
+
+    // Real Stripe URLs; specs intercept the browser's navigation to them (see billing.e2e.ts).
+    this.onFunction('billing-session', (body) => {
+      if (body.action === 'checkout' && (body.interval === 'month' || body.interval === 'year')) {
+        return { status: 200, body: { url: STRIPE_CHECKOUT_URL } };
+      }
+      if (body.action === 'portal') return { status: 200, body: { url: STRIPE_PORTAL_URL } };
+      return { status: 400, body: { error: 'invalid_request' } };
+    });
+
+    this.onFunction('delete-account', (body) =>
+      body.confirm === 'DELETE'
+        ? { status: 200, body: { deleted: true } }
+        : { status: 400, body: { error: 'confirmation_required' } },
+    );
   }
 
   /** Appends rows to tables, creating them as needed. */
@@ -153,6 +211,12 @@ export class SupabaseMock {
     for (const [name, rows] of Object.entries(tables)) {
       this.tables[name] = [...(this.tables[name] ?? []), ...rows];
     }
+    return this;
+  }
+
+  /** Replaces the signed-in user's profile row, e.g. `{ tier: 'basic', is_admin: true }`. */
+  withProfile(overrides: Row): this {
+    this.tables.user_profiles = [profileRow(overrides)];
     return this;
   }
 
@@ -193,6 +257,10 @@ export class SupabaseMock {
       await route.fulfill({ status: 404, headers: CORS_HEADERS, json: { message: 'Not mocked in e2e/support/supabaseMock.ts' } });
       return;
     }
+    if (result.file) {
+      await route.fulfill({ status: result.status, headers: CORS_HEADERS, contentType: result.file.contentType, body: result.file.body });
+      return;
+    }
     if (result.body === undefined) {
       await route.fulfill({ status: result.status, headers: CORS_HEADERS });
       return;
@@ -200,7 +268,7 @@ export class SupabaseMock {
     await route.fulfill({ status: result.status, headers: CORS_HEADERS, json: result.body });
   }
 
-  private dispatch(method: string, url: URL, request: Request, body: Row | null): { status: number; body?: Json } | null {
+  private dispatch(method: string, url: URL, request: Request, body: Row | null): MockResponse | null {
     const path = url.pathname;
 
     if (path.startsWith('/auth/v1/')) return this.auth(method, path.slice('/auth/v1/'.length), url, body);
@@ -210,19 +278,44 @@ export class SupabaseMock {
       return handler ? { status: 200, body: handler(body ?? {}, this) } : null;
     }
 
-    if (path.startsWith('/rest/v1/')) return this.rest(method, path.slice('/rest/v1/'.length), url, request);
+    if (path.startsWith('/rest/v1/')) return this.rest(method, path.slice('/rest/v1/'.length), url, request, body);
 
     if (path.startsWith('/functions/v1/')) {
       const handler = this.functions.get(path.slice('/functions/v1/'.length));
       return handler ? handler(body ?? {}, this) : null;
     }
 
-    if (path.startsWith('/storage/v1/object/')) return { status: 200, body: { Key: path, Id: 'e2e' } };
+    if (path.startsWith('/storage/v1/object/')) return this.storageObject(method, decodeURIComponent(path.slice('/storage/v1/object/'.length)), request);
 
     return null;
   }
 
-  private auth(method: string, endpoint: string, url: URL, body: Row | null): { status: number; body?: Json } | null {
+  /**
+   * Upload (POST/PUT `<bucket>/<path>`), sign (POST `sign/<bucket>/<path>`) and
+   * signed download (GET `sign/<bucket>/<path>?token=`). Signing or downloading
+   * an object that was never uploaded answers 400 like Storage does.
+   */
+  private storageObject(method: string, objectPath: string, request: Request): MockResponse | null {
+    const notFound: MockResponse = { status: 400, body: { statusCode: '404', error: 'not_found', message: 'Object not found' } };
+
+    if (objectPath.startsWith('sign/')) {
+      const key = objectPath.slice('sign/'.length);
+      const stored = this.storage.get(key);
+      if (method === 'POST') return stored ? { status: 200, body: { signedURL: `/object/sign/${key}?token=e2e` } } : notFound;
+      if (method === 'GET') return stored ? { status: 200, file: stored } : notFound;
+      return null;
+    }
+
+    if (method === 'POST' || method === 'PUT') {
+      const file = parseUploadedFile(request);
+      if (!file) return null;
+      this.storage.set(objectPath, file);
+      return { status: 200, body: { Key: objectPath, Id: 'e2e' } };
+    }
+    return null;
+  }
+
+  private auth(method: string, endpoint: string, url: URL, body: Row | null): MockResponse | null {
     if (endpoint === 'signup' && method === 'POST') return { status: 200, body: session(true) };
 
     if (endpoint === 'token' && url.searchParams.get('grant_type') === 'password') {
@@ -239,13 +332,17 @@ export class SupabaseMock {
     return null;
   }
 
-  private rest(method: string, table: string, url: URL, request: Request): { status: number; body?: Json } | null {
+  private rest(method: string, table: string, url: URL, request: Request, body: Row | null): MockResponse | null {
     // Only tables the app is known to use; a typo or new table is reported as unhandled.
     if (!KNOWN_TABLES.has(table)) return null;
     const rows = (this.tables[table] ?? []).filter((row) => matchesFilters(row, url.searchParams));
 
     if (method !== 'GET' && method !== 'HEAD') {
-      // Writes succeed; specs that care assert on `calls`.
+      // Updates change the matched rows so later reads see them. Other writes
+      // succeed without storing anything; specs that care assert on `calls`.
+      if (method === 'PATCH' && body) {
+        for (const row of rows) Object.assign(row, body);
+      }
       return request.headers()['prefer']?.includes('return=representation') ? { status: 201, body: rows } : { status: 204 };
     }
 

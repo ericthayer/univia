@@ -35,5 +35,14 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    // App code logs through console.warn/console.error (Sentry captures those);
+    // stray console.log debugging must not ship. Tests are exempt.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: ['src/**/*.test.{ts,tsx}', 'src/test/**'],
+    rules: {
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+    },
   }
 );

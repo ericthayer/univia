@@ -1,6 +1,6 @@
 # Univia agent instructions
 
-Univia is a React 18 + TypeScript + Vite application for WCAG compliance, accessibility audits, and demand-letter analysis. It uses MUI v7, React Router 6, Supabase, and Vitest.
+Univia is a React 18 + TypeScript + Vite application for WCAG compliance, accessibility audits, and demand-letter analysis. It uses MUI v7, React Router 7, Supabase, and Vitest.
 
 ## Start here
 

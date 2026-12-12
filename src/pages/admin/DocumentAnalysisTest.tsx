@@ -93,10 +93,6 @@ export default function DocumentAnalysisTest() {
 
       const apiUrl = getSupabaseFunctionUrl('analyze-document');
 
-      console.log('[TEST] Sending request to:', apiUrl);
-      console.log('[TEST] File type:', file.type);
-      console.log('[TEST] File size:', file.size);
-
       const response = await fetch(apiUrl, {
         method: 'POST',
         headers: getSupabaseFunctionHeaders(currentSession.access_token),
@@ -107,10 +103,7 @@ export default function DocumentAnalysisTest() {
         }),
       });
 
-      console.log('[TEST] Response status:', response.status);
-
       const resultData = await response.json();
-      console.log('[TEST] Response data:', resultData);
 
       if (!response.ok) {
         const errorMsg = resultData.error || 'Failed to analyze document';
