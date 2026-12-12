@@ -1,6 +1,9 @@
 import Box from '@mui/material/Box';
+import Link from '@mui/material/Link';
+import { Link as RouterLink } from 'react-router-dom';
 import Typography from '@mui/material/Typography';
 import { REFERENCE_GROUPS, SITUATION_PATHS } from '../config/resourceLinks';
+import { ROUTE_PATHS } from '../config/navigation';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../components/ui/PageHeader/PageHeader';
 import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
@@ -57,6 +60,13 @@ export default function Resources() {
 
       <Box sx={SECTION_GAP}>
         <ResourceDirectory />
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 3 }}>
+          Are you an ADA defense attorney, accessibility auditor, developer or consultant?{' '}
+          <Link component={RouterLink} to={ROUTE_PATHS.RESOURCES_APPLY}>
+            Apply to be listed
+          </Link>
+          . Listings are free.
+        </Typography>
       </Box>
 
       <Typography component="p" variant="caption" color="text.secondary" sx={{ maxWidth: '72ch', lineHeight: 1.6 }}>
