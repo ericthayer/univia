@@ -1,4 +1,4 @@
-import type { CredentialKind, ListingCategory } from '../types';
+import type { CredentialKind, ListingCategory, ListingCredential } from '../types';
 
 /**
  * Labels for the professional directory. Keys mirror the checks in
@@ -150,4 +150,42 @@ export function credentialLookupUrl(kind: CredentialKind, jurisdiction?: string)
     return 'https://www.accessibilityassociation.org/';
   }
   return null;
+}
+
+/**
+ * The public directory stays hidden until this many listings are approved, so
+ * a near-empty directory never reads as an endorsement of the few in it.
+ */
+export const MIN_PUBLIC_LISTINGS = 5;
+
+/** Where "Report this listing" goes. */
+export const DIRECTORY_REPORT_EMAIL = 'hello@univia.help';
+
+export function reportListingHref(name: string): string {
+  const subject = `Report a directory listing: ${name}`;
+  const body = 'What is wrong with this listing? (For example: plaintiff-side work, overlay sales, wrong credentials, or contact details that no longer work.)\n\n';
+  return `mailto:${DIRECTORY_REPORT_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+/** Short public label for a credential an admin checked, e.g. "Bar: CA" or "IAAP CPWA". */
+export function credentialBadge(credential: ListingCredential): string {
+  switch (credential.kind) {
+    case 'bar':
+      return credential.jurisdiction ? `Bar: ${credential.jurisdiction}` : 'Bar admission';
+    case 'portfolio':
+      return 'Portfolio checked';
+    case 'other':
+      return 'Credential checked';
+    default:
+      return CREDENTIAL_LABELS[credential.kind];
+  }
+}
+
+/** Accessible description of a credential badge. */
+export function credentialBadgeLabel(credential: ListingCredential): string {
+  if (credential.kind === 'bar') {
+    const state = credential.jurisdiction ? US_STATES[credential.jurisdiction] ?? credential.jurisdiction : null;
+    return state ? `Bar admission in ${state}, checked by Univia` : 'Bar admission, checked by Univia';
+  }
+  return `${CREDENTIAL_LABELS[credential.kind]}, checked by Univia`;
 }

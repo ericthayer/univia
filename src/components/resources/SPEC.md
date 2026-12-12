@@ -63,3 +63,10 @@ Plan approved by Eric on 2026-12-12 ([plan doc](https://claude.ai/artifact/1LM23
 
 - `/admin/directory` (`pages/admin/DirectoryReview.tsx`, Admin menu "Directory Listings"): Needs review / Live / Other filters (URL `?filter=`). `ListingReviewCard` shows what was submitted, each credential with a checkbox and a lookup link (state bar search, IAAP), and Approve or Reinstate (sends the ticked positions), Request changes (note required), Reject and Suspend (both ask first).
 - Emails (`20261212200000_directory_emails.sql`): a trigger on status changes queues `directory_admin_notice` (to admins, on entering review) and `directory_decision` (to the owner on approve, changes requested, reject, suspend) through `email_outbox`; `send-alerts/directory-email.ts` renders them. Withdrawals, cosmetic edits and reconfirmations send nothing.
+- Approvals send the credentials the admin saw (`p_reviewed_credentials`, `20261212210000_directory_decision_snapshot.sql`); the database refuses the approval if the owner changed them since.
+
+### Public directory (PR 4)
+
+- Hidden until `MIN_PUBLIC_LISTINGS` (5) approved listings exist (`useProfessionalResources`); below that the "Vetted listings are on the way" state shows.
+- `ResourceCard`: one success pill per checked credential (`credentialBadge`: "Bar: CA", "IAAP CPWA", "Portfolio checked"), with a fuller screen reader label (`credentialBadgeLabel`), and a "Report this listing" `mailto:` link (`reportListingHref`, to `DIRECTORY_REPORT_EMAIL`).
+- Filters: search, Type, and Area (All Areas, Remote, and only the states some listing serves). A state matches listings that name it; remote auditors, developers and consultants match every state, remote attorneys only their admitted states (`matchesArea`).

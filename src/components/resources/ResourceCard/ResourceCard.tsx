@@ -1,8 +1,9 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import Link from '@mui/material/Link';
 import Typography from '@mui/material/Typography';
 import type { ProfessionalResource } from '../../../types';
-import { LISTING_CATEGORIES, serviceLabel } from '../../../config/directoryConfig';
+import { LISTING_CATEGORIES, credentialBadge, credentialBadgeLabel, reportListingHref, serviceLabel } from '../../../config/directoryConfig';
 import Icon from '../../ui/Icon';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
 import { TonePill } from '../../ui/TonePill/TonePill';
@@ -21,7 +22,7 @@ export function ResourceCard({ resource, reveal }: ResourceCardProps) {
   const category = LISTING_CATEGORIES[resource.category];
   const services = resource.services.slice(0, 3);
   // The public directory returns only credentials an admin verified.
-  const verified = resource.credentials.length > 0;
+  const credentials = resource.credentials;
   const area = resource.location ?? (resource.remote ? 'Remote' : resource.service_states.join(', '));
 
   return (
@@ -50,11 +51,12 @@ export function ResourceCard({ resource, reveal }: ResourceCardProps) {
 
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
         <TonePill>{category?.label ?? resource.category}</TonePill>
-        {verified && (
-          <TonePill tone="success" dot>
-            Verified
+        {credentials.map((credential, index) => (
+          <TonePill key={`${credential.kind}-${index}`} tone="success" dot>
+            <Box component="span" aria-hidden="true">{credentialBadge(credential)}</Box>
+            <Box component="span" sx={srOnly}>{credentialBadgeLabel(credential)}</Box>
           </TonePill>
-        )}
+        ))}
         {resource.pro_bono && <TonePill tone="success">Pro bono</TonePill>}
         {resource.pricing_note && <TonePill variant="outline">{resource.pricing_note}</TonePill>}
       </Box>
@@ -112,6 +114,12 @@ export function ResourceCard({ resource, reveal }: ResourceCardProps) {
           )}
         </Box>
       )}
+
+      <Typography variant="caption" color="text.secondary" sx={{ mt: resource.contact_email || resource.website ? 0 : 'auto' }}>
+        <Link href={reportListingHref(resource.name)} color="inherit">
+          Report this listing<Box component="span" sx={srOnly}>{`: ${resource.name}`}</Box>
+        </Link>
+      </Typography>
     </BezelCard>
   );
 }

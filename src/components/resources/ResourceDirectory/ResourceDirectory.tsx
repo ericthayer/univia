@@ -6,8 +6,8 @@ import InputAdornment from '@mui/material/InputAdornment';
 import Skeleton from '@mui/material/Skeleton';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
-import { CATEGORY_ORDER, LISTING_CATEGORIES } from '../../../config/directoryConfig';
-import { useProfessionalResources, type ResourceTypeFilter } from '../../../hooks/useProfessionalResources';
+import { CATEGORY_ORDER, LISTING_CATEGORIES, US_STATES } from '../../../config/directoryConfig';
+import { useProfessionalResources, type ResourceAreaFilter, type ResourceTypeFilter } from '../../../hooks/useProfessionalResources';
 import Icon from '../../ui/Icon';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
 import { EmptyState } from '../../ui/EmptyState/EmptyState';
@@ -29,11 +29,20 @@ const GRID_SX = autoGridSx('22rem');
 export function ResourceDirectory() {
   const [searchTerm, setSearchTerm] = useState('');
   const [typeFilter, setTypeFilter] = useState<ResourceTypeFilter>('all');
-  const { loading, total, filtered, proBono, paid } = useProfessionalResources(searchTerm, typeFilter);
+  const [areaFilter, setAreaFilter] = useState<ResourceAreaFilter>('all');
+  const { loading, total, filtered, proBono, paid, states, hasRemote } = useProfessionalResources(searchTerm, typeFilter, areaFilter);
+  const areaOptions = [
+    { value: 'all', label: 'All Areas' },
+    ...(hasRemote ? [{ value: 'remote', label: 'Remote' }] : []),
+    ...states
+      .map((code) => ({ value: code, label: US_STATES[code] ?? code }))
+      .sort((a, b) => a.label.localeCompare(b.label)),
+  ];
 
   const clearFilters = () => {
     setSearchTerm('');
     setTypeFilter('all');
+    setAreaFilter('all');
   };
 
   return (
@@ -68,6 +77,13 @@ export function ResourceDirectory() {
             value={typeFilter}
             options={TYPE_OPTIONS}
             onChange={(value) => setTypeFilter(value as ResourceTypeFilter)}
+          />
+          <FilterSelect
+            id="resource-area-filter"
+            label="Area"
+            value={areaFilter}
+            options={areaOptions}
+            onChange={setAreaFilter}
           />
           <Box component="p" aria-live="polite" sx={srOnly}>
             {`${filtered.length} of ${total} professionals shown`}
@@ -144,7 +160,7 @@ export function ResourceDirectory() {
           <EmptyState
             icon="search"
             title="No professionals match your search"
-            description="Try a different name, location, or type."
+            description="Try a different name, area, or type."
             action={
               <Button
                 variant="outlined"
