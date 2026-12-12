@@ -58,3 +58,8 @@ Plan approved by Eric on 2026-12-12 ([plan doc](https://claude.ai/artifact/1LM23
 - `/resources/apply` (`pages/ResourcesApply.tsx`): signed-out visitors get a sign-in card; signed-in accounts see `ListingStatusCard` (status, reviewer note, reconfirm, withdraw/remove with confirmation) and `ListingApplicationForm` (new application, or edit prefilled from `my_professional_listing`). Suspended listings get no form.
 - `ListingApplicationForm`: category radios, contact and service-area fields, per-category services (`CheckboxGroupField`), repeatable credentials (`CredentialFields`: bar → state select, portfolio → link), and the listing terms from `config/directoryConfig.ts` (`ATTESTATIONS`, version `ATTESTATION_VERSION`; the plaintiff-work term shows for attorneys only). Validation in `listingForm.ts` mirrors the SQL rules; the first error gets focus.
 - Entry point: "Apply to be listed" link under the directory on `/resources`.
+
+### Admin review and emails (PR 3)
+
+- `/admin/directory` (`pages/admin/DirectoryReview.tsx`, Admin menu "Directory Listings"): Needs review / Live / Other filters (URL `?filter=`). `ListingReviewCard` shows what was submitted, each credential with a checkbox and a lookup link (state bar search, IAAP), and Approve or Reinstate (sends the ticked positions), Request changes (note required), Reject and Suspend (both ask first).
+- Emails (`20261212200000_directory_emails.sql`): a trigger on status changes queues `directory_admin_notice` (to admins, on entering review) and `directory_decision` (to the owner on approve, changes requested, reject, suspend) through `email_outbox`; `send-alerts/directory-email.ts` renders them. Withdrawals, cosmetic edits and reconfirmations send nothing.

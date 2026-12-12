@@ -30,6 +30,7 @@ const Programs = lazy(() => import('./pages/Programs'));
 const ProgramVerify = lazy(() => import('./pages/ProgramVerify'));
 const AdventClaim = lazy(() => import('./pages/AdventClaim'));
 const ProgramReview = lazy(() => import('./pages/admin/ProgramReview'));
+const DirectoryReview = lazy(() => import('./pages/admin/DirectoryReview'));
 const UserManagement = lazy(() => import('./pages/admin/UserManagement'));
 const BillingManagement = lazy(() => import('./pages/admin/BillingManagement'));
 const DocumentAnalysisTest = lazy(() => import('./pages/admin/DocumentAnalysisTest'));
@@ -196,6 +197,14 @@ function App() {
                           element={
                             <AdminRoute>
                               <ProgramReview />
+                            </AdminRoute>
+                          }
+                        />
+                        <Route
+                          path={ROUTE_PATHS.ADMIN_DIRECTORY}
+                          element={
+                            <AdminRoute>
+                              <DirectoryReview />
                             </AdminRoute>
                           }
                         />

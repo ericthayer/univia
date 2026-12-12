@@ -137,3 +137,17 @@ export const ATTESTATIONS: Attestation[] = [
 export function attestationsFor(category: ListingCategory): Attestation[] {
   return ATTESTATIONS.filter((item) => !item.categories || item.categories.includes(category));
 }
+
+/**
+ * Where an admin checks a credential. Bar lookups differ by state, so this
+ * opens a web search for that state's official attorney search.
+ */
+export function credentialLookupUrl(kind: CredentialKind, jurisdiction?: string): string | null {
+  if (kind === 'bar' && jurisdiction && US_STATES[jurisdiction]) {
+    return `https://www.google.com/search?q=${encodeURIComponent(`${US_STATES[jurisdiction]} state bar attorney search`)}`;
+  }
+  if (kind === 'iaap_cpacc' || kind === 'iaap_was' || kind === 'iaap_cpwa') {
+    return 'https://www.accessibilityassociation.org/';
+  }
+  return null;
+}

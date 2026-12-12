@@ -47,12 +47,12 @@ describe('listingForm', () => {
   it('requires a state for a bar admission and a link for a portfolio', () => {
     const draft = attorney();
     const noState = validateDraft({ ...draft, credentials: [{ ...draft.credentials[0], jurisdiction: '' }] }, ALL_TERMS);
-    expect(Object.values(noState.credentialRows ?? {})).toEqual(['Choose the state of admission.']);
+    expect(Object.values(noState.credentialRows ?? {})).toEqual([{ field: 'jurisdiction', message: 'Choose the state of admission.' }]);
 
     const auditor = changeCategory(draft, 'accessibility_auditor');
     const portfolio = { ...auditor.credentials[0], kind: 'portfolio' as const, identifier: 'Audits for retailers', url: '' };
     const rows = validateDraft({ ...auditor, services: ['manual_audit'], credentials: [portfolio] }, ['accurate']).credentialRows;
-    expect(Object.values(rows ?? {})).toEqual(['Add a link to the portfolio.']);
+    expect(Object.values(rows ?? {})).toEqual([{ field: 'url', message: 'Add a link to the portfolio.' }]);
   });
 
   it('needs a service area unless the professional works remotely', () => {
@@ -71,5 +71,12 @@ describe('listingForm', () => {
     expect(parseStates('ca nv, CA')).toEqual(['CA', 'NV']);
     expect(normalizeUrl('http://example.com')).toBe('https://example.com');
     expect(normalizeUrl('example.com/about')).toBe('https://example.com/about');
+    expect(normalizeUrl('HTTPS://Example.COM/Our-Work?x=Y')).toBe('https://example.com/Our-Work?x=Y');
+  });
+
+  it('limits languages to what the server accepts', () => {
+    const many = Array.from({ length: 11 }, (_, index) => `Language ${index}`).join(', ');
+    expect(validateDraft(attorney({ languages: many }), ALL_TERMS).languages).toBeDefined();
+    expect(validateDraft(attorney({ languages: 'Spanish, Mandarin' }), ALL_TERMS).languages).toBeUndefined();
   });
 });

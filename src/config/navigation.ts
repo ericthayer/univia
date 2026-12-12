@@ -133,6 +133,7 @@ export const ROUTE_PATHS = {
   PROGRAMS_VERIFY: '/programs/verify',
   ADVENT: '/advent',
   ADMIN_PROGRAMS: '/admin/programs',
+  ADMIN_DIRECTORY: '/admin/directory',
   STREAMING_DEMO: '/admin/streaming-demo',
   PRICING: '/pricing',
   SIGN_IN: '/signin',

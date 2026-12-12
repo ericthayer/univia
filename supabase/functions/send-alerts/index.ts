@@ -5,6 +5,7 @@ import { getSupabaseKey } from '../_shared/supabase-keys.ts';
 import { isAuthorizedWorkerCall } from '../scan-worker/worker-auth.ts';
 import { buildAccountDeletedEmail, isAccountPayload, parseAccountPayload } from './account-email.ts';
 import { buildAlertEmail, parseAlertPayload } from './alert-email.ts';
+import { buildDirectoryEmail, isDirectoryPayload, parseDirectoryPayload } from './directory-email.ts';
 import { buildProgramEmail, isProgramPayload, parseProgramPayload } from './program-email.ts';
 import { sendWithResend } from './resend.ts';
 import { withErrorReporting } from '../_shared/error-reporting.ts';
@@ -77,6 +78,28 @@ Deno.serve(withErrorReporting('send-alerts', async (req: Request) => {
       } else {
         failed += 1;
         console.warn({ event: 'send_account_email_failed', requestId, outboxId: row.outbox_id, code: result.code, retry: result.retry });
+        await supabase.rpc('fail_email_outbox', { p_outbox_id: row.outbox_id, p_error: result.code, p_retry: result.retry });
+      }
+      continue;
+    }
+
+    if (isDirectoryPayload(row.payload)) {
+      const directoryPayload = parseDirectoryPayload(row.payload);
+      if (!directoryPayload) {
+        failed += 1;
+        await supabase.rpc('fail_email_outbox', { p_outbox_id: row.outbox_id, p_error: 'bad_payload', p_retry: false });
+        continue;
+      }
+      const result = await sendWithResend(
+        { from, to: row.to_email, replyTo, ...buildDirectoryEmail(directoryPayload, appUrl), idempotencyKey: `directory-${row.outbox_id}` },
+        resendKey,
+      );
+      if (result.ok) {
+        sent += 1;
+        await supabase.rpc('complete_email_outbox', { p_outbox_id: row.outbox_id, p_provider_id: result.id });
+      } else {
+        failed += 1;
+        console.warn({ event: 'send_directory_email_failed', requestId, outboxId: row.outbox_id, code: result.code, retry: result.retry });
         await supabase.rpc('fail_email_outbox', { p_outbox_id: row.outbox_id, p_error: result.code, p_retry: result.retry });
       }
       continue;

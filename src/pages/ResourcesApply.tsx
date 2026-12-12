@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import CircularProgress from '@mui/material/CircularProgress';
@@ -35,23 +35,36 @@ const SUBMITTED: Record<ListingStatus, string> = {
  * Review rules live server-side (20261212190000_professional_directory).
  */
 export default function ResourcesApply() {
-  const { isRegistered, loading: authLoading } = useAuth();
+  const { isRegistered, loading: authLoading, user } = useAuth();
+  const userId = isRegistered ? user?.id ?? null : null;
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const [notice, setNotice] = useState('');
+  // Bumped after a successful submit so the form restarts from the saved listing;
+  // status-only refreshes (reconfirm) keep unsaved edits.
+  const [formVersion, setFormVersion] = useState(0);
+  const latestRequest = useRef(0);
 
   const refresh = useCallback(async () => {
+    const request = ++latestRequest.current;
     const result = await getMyListing();
+    // A response for an earlier request (or another signed-in account) must not land.
+    if (request !== latestRequest.current) return;
     setLoad(result.ok ? { status: 'ready', listing: result.value } : { status: 'error', message: result.message });
   }, []);
 
   useEffect(() => {
     if (authLoading) return;
-    if (!isRegistered) {
+    // Switching accounts drops everything loaded for the previous one.
+    latestRequest.current += 1;
+    setNotice('');
+    setFormVersion((version) => version + 1);
+    if (!userId) {
       setLoad({ status: 'ready', listing: null });
       return;
     }
+    setLoad({ status: 'loading' });
     void refresh();
-  }, [authLoading, isRegistered, refresh]);
+  }, [authLoading, userId, refresh]);
 
   const header = (
     <PageHeader
@@ -116,7 +129,7 @@ export default function ResourcesApply() {
   const { listing } = load;
   const editing = Boolean(listing && EDITABLE.includes(listing.status));
   const canSubmit = listing?.status !== 'suspended';
-  const formKey = listing ? `${listing.id}-${listing.updated_at}` : 'new';
+  const formKey = `${userId}-${listing?.id ?? 'new'}-${listing?.status ?? 'none'}-${formVersion}`;
 
   return (
     <PageCanvas>
@@ -126,7 +139,15 @@ export default function ResourcesApply() {
           {notice}
         </Typography>
 
-        {listing && <ListingStatusCard listing={listing} onChanged={() => { setNotice(''); void refresh(); }} />}
+        {listing && (
+          <ListingStatusCard
+            listing={listing}
+            onChanged={(announcement) => {
+              setNotice(announcement);
+              void refresh();
+            }}
+          />
+        )}
 
         {canSubmit && (
           <BezelCard component="section" aria-labelledby="listing-form-title">
@@ -137,6 +158,7 @@ export default function ResourcesApply() {
               submitLabel={editing ? 'Save changes' : 'Submit for review'}
               onSubmitted={(status) => {
                 setNotice(SUBMITTED[status]);
+                setFormVersion((version) => version + 1);
                 void refresh();
               }}
             />
