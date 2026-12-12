@@ -6,6 +6,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 import Skeleton from '@mui/material/Skeleton';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import { CATEGORY_ORDER, LISTING_CATEGORIES } from '../../../config/directoryConfig';
 import { useProfessionalResources, type ResourceTypeFilter } from '../../../hooks/useProfessionalResources';
 import Icon from '../../ui/Icon';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
@@ -19,11 +20,8 @@ import { autoGridSx } from '../resourceStyles';
 
 const TYPE_OPTIONS = [
   { value: 'all', label: 'All Types' },
-  { value: 'lawyer', label: 'Lawyers' },
-  { value: 'developer', label: 'Developers' },
-  { value: 'consultant', label: 'Consultants' },
-  { value: 'auditor', label: 'Auditors' },
-] as const;
+  ...CATEGORY_ORDER.map((category) => ({ value: category, label: LISTING_CATEGORIES[category].plural })),
+];
 
 const GRID_SX = autoGridSx('22rem');
 
@@ -46,11 +44,11 @@ export function ResourceDirectory() {
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5, mb: { xs: 3, md: 4 } }}>
           <TextField
             type="search"
-            placeholder="Search by name, location, or specialization…"
+            placeholder="Search by name, location, state, or service…"
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             slotProps={{
-              htmlInput: { 'aria-label': 'Search professionals by name, location, or specialization' },
+              htmlInput: { 'aria-label': 'Search professionals by name, location, state, or service' },
               input: {
                 startAdornment: (
                   <InputAdornment position="start">

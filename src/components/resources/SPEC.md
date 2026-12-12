@@ -6,7 +6,7 @@
 
 1. **Where to start**: three `SituationCard`s mapping a situation to the Univia tool that handles it and the professional to bring in next (demand letter → Analyze Letter + attorney; fix issues → Site Audit + developer; prove conformance → Checklist + independent auditor).
 2. **Trusted references**: curated public sources (`config/resourceLinks.ts`) grouped into Law & regulation, Standards & testing, Free & low-cost help. Rendered as `ReferenceLinkCard`s; every URL was checked live on 2026-11-01.
-3. **Professional directory**: the existing Supabase-backed list (`useProfessionalResources`). Search and filters render only when listings exist. Two empty states are distinct: no listings yet ("directory in review") vs. no matches ("clear filters").
+3. **Professional directory**: approved listings from `list_professional_listings` (`useProfessionalResources`, see Directory listings below). Search and filters render only when listings exist. Two empty states are distinct: no listings yet ("directory in review") vs. no matches ("clear filters").
 4. **Non-endorsement note**: listings and links are not endorsements; Univia is not a law firm.
 
 **Global access:** `Footer` shows a "Resources" link for registered (signed-in, non-anonymous) users, because the home-screen quick action disappears once signed in.
@@ -29,3 +29,26 @@
 
 **Changelog**
 - 2026-11-01: Created. Situation paths, trusted references (three per group), directory empty states, footer link.
+
+## Directory listings (2026-12-12)
+
+Plan approved by Eric on 2026-12-12 ([plan doc](https://claude.ai/artifact/1LM239B1Sb5awrk8tkhUph)). Built in four PRs.
+
+**Model** (`supabase/migrations/20261212190000_professional_directory.sql`): one `professional_resources` row per applicant account, replacing the unused 2025 table (0 rows in prod).
+
+- Categories: `ada_attorney`, `accessibility_auditor`, `remediation_developer`, `accessibility_consultant` (labels in `config/directoryConfig.ts`). Each category has its own allowed services.
+- Credentials: `bar` (state required, attorneys must have one, others may not), `iaap_cpacc`, `iaap_was`, `iaap_cpwa`, `portfolio` (URL required), `other`. Only an admin sets `verified_at`.
+- Status: `pending_review` → `approved` | `changes_requested` | `rejected`; `approved` → `suspended` (admin) or `withdrawn` (owner). Approval needs at least one verified credential (a verified bar admission for attorneys) and lasts 12 months; the owner reconfirms from 30 days before.
+- Editing a vetted fact (category, name, organization, website, credentials, services, service area, pro bono) sends the listing back to review and clears verification. Description, contact, location, languages and pricing note edit in place.
+- No rating, no hourly rates, no paid placement or lead fees.
+
+**Access:** browsers never read the table. `list_professional_listings` (anon + authenticated) returns approved, current listings with verified credentials only. Owner and admin functions are listed in `supabase/tests/tenant-isolation-matrix.md`.
+
+**Slices**
+
+1. Schema, access, review functions, public read (this PR).
+2. Apply form and "Your listing" status card.
+3. Admin Directory review queue and emails (applicant decisions, admin notices).
+4. Directory UI: credential pills, category/state/remote filters, report link, directory shown only once 5 listings are approved.
+
+**Excluded:** overlay/widget vendors and attorneys who file ADA Title III plaintiff suits (applicants attest).

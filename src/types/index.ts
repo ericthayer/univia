@@ -80,23 +80,44 @@ export interface ActionItem {
   created_at: string;
 }
 
+export type ListingCategory =
+  | 'ada_attorney'
+  | 'accessibility_auditor'
+  | 'remediation_developer'
+  | 'accessibility_consultant';
+
+export type CredentialKind = 'bar' | 'iaap_cpacc' | 'iaap_was' | 'iaap_cpwa' | 'portfolio' | 'other';
+
+/** A credential on a listing. The public directory returns only ones an admin verified. */
+export interface ListingCredential {
+  kind: CredentialKind;
+  /** Bar number, certificant name, or what the portfolio shows. */
+  identifier: string;
+  /** Two-letter state, required for a bar admission. */
+  jurisdiction?: string;
+  url?: string;
+  verified_at?: string;
+}
+
+/** An approved listing as `list_professional_listings` returns it. */
 export interface ProfessionalResource {
   id: string;
+  category: ListingCategory;
   name: string;
-  type: 'lawyer' | 'developer' | 'consultant' | 'auditor';
-  specializations?: string[];
-  location?: string;
-  state?: string;
-  hourly_rate_min?: number;
-  hourly_rate_max?: number;
-  contact_email?: string;
-  phone?: string;
-  website?: string;
-  rating?: number;
-  pro_bono?: boolean;
-  verified?: boolean;
-  description?: string;
-  created_at: string;
+  organization: string | null;
+  description: string;
+  website: string;
+  contact_email: string | null;
+  phone: string | null;
+  location: string | null;
+  service_states: string[];
+  remote: boolean;
+  services: string[];
+  languages: string[];
+  pricing_note: string | null;
+  pro_bono: boolean;
+  credentials: ListingCredential[];
+  approved_at: string;
 }
 
 export interface CustomChecklist {

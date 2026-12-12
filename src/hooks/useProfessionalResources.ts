@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { supabase } from '../services/supabaseClient';
+import { listPublicListings } from '../services/directory.service';
+import { LISTING_CATEGORIES, serviceLabel } from '../config/directoryConfig';
 import type { ProfessionalResource } from '../types';
 
-export type ResourceTypeFilter = ProfessionalResource['type'] | 'all';
+export type ResourceTypeFilter = ProfessionalResource['category'] | 'all';
 
 export interface ProfessionalResourcesState {
   loading: boolean;
@@ -16,12 +17,20 @@ export interface ProfessionalResourcesState {
 function matchesSearch(resource: ProfessionalResource, term: string): boolean {
   if (!term) return true;
   const needle = term.toLowerCase();
-  return [resource.name, resource.description, resource.location, ...(resource.specializations ?? [])].some(
+  return [
+    resource.name,
+    resource.organization,
+    resource.description,
+    resource.location,
+    LISTING_CATEGORIES[resource.category]?.label,
+    ...resource.service_states,
+    ...resource.services.map(serviceLabel),
+  ].some(
     (field) => field?.toLowerCase().includes(needle)
   );
 }
 
-/** Loads the vetted directory once and derives the filtered views. */
+/** Loads the approved listings once and derives the filtered views. */
 export function useProfessionalResources(searchTerm: string, typeFilter: ResourceTypeFilter): ProfessionalResourcesState {
   const [resources, setResources] = useState<ProfessionalResource[]>([]);
   const [loading, setLoading] = useState(true);
@@ -29,14 +38,9 @@ export function useProfessionalResources(searchTerm: string, typeFilter: Resourc
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data, error } = await supabase
-        .from('professional_resources')
-        .select('*')
-        .order('verified', { ascending: false })
-        .order('rating', { ascending: false });
+      const data = await listPublicListings();
       if (cancelled) return;
-      if (error) console.error('Error loading resources:', error);
-      setResources(data ?? []);
+      setResources(data);
       setLoading(false);
     })();
     return () => {
@@ -47,7 +51,7 @@ export function useProfessionalResources(searchTerm: string, typeFilter: Resourc
   return useMemo(() => {
     const term = searchTerm.trim();
     const filtered = resources.filter(
-      (r) => (typeFilter === 'all' || r.type === typeFilter) && matchesSearch(r, term)
+      (r) => (typeFilter === 'all' || r.category === typeFilter) && matchesSearch(r, term)
     );
     return {
       loading,

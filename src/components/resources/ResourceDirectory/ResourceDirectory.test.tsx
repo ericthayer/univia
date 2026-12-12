@@ -6,15 +6,11 @@ import type { ProfessionalResource } from '../../../types';
 
 let mockRows: ProfessionalResource[] = [];
 
-vi.mock('../../../services/supabaseClient', () => {
-  const query = {
-    select: () => query,
-    order: () => query,
-    then: (resolve: (value: { data: ProfessionalResource[]; error: null }) => void) =>
-      resolve({ data: mockRows, error: null }),
-  };
-  return { supabase: { from: () => query } };
-});
+const rpc = vi.fn((name: string) => Promise.resolve({ data: name === 'list_professional_listings' ? mockRows : null, error: null }));
+
+vi.mock('../../../services/supabaseClient', () => ({
+  supabase: { rpc: (name: string) => rpc(name) },
+}));
 
 import { ResourceDirectory } from './ResourceDirectory';
 
@@ -37,15 +33,31 @@ describe('ResourceDirectory', () => {
     mockRows = [
       {
         id: 'r1',
+        category: 'ada_attorney',
         name: 'Example Counsel',
-        type: 'lawyer',
-        contact_email: 'intake@example.com',
+        organization: null,
+        description: 'Defends small businesses against ADA Title III demand letters.',
         website: 'https://example.com',
-        created_at: '2026-11-01',
+        contact_email: 'intake@example.com',
+        phone: null,
+        location: null,
+        service_states: ['CA', 'NV'],
+        remote: false,
+        services: ['demand_letter_defense'],
+        languages: [],
+        pricing_note: null,
+        pro_bono: false,
+        credentials: [{ kind: 'bar', identifier: '123456', jurisdiction: 'CA', verified_at: '2026-12-12' }],
+        approved_at: '2026-12-12',
       },
     ];
     renderDirectory();
     expect(await screen.findByRole('heading', { name: 'Example Counsel' })).toBeInTheDocument();
+    expect(rpc).toHaveBeenCalledWith('list_professional_listings');
+    expect(screen.getByText('ADA defense attorney')).toBeInTheDocument();
+    expect(screen.getByText('CA, NV')).toBeInTheDocument();
+    expect(screen.getByText('Verified')).toBeInTheDocument();
+    expect(screen.getByText('Demand letter defense')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Contact Example Counsel/ })).toHaveAttribute(
       'href',
       'mailto:intake@example.com'

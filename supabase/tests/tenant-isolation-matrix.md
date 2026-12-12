@@ -16,7 +16,7 @@ Who may do what once `20261107214000_tenant_isolation.sql` is applied. Guests ho
 | `monitor_allowlist` | none | own access through `my_monitor_access` only | none | none | all |
 | `subscriptions` | none | read own, except the Stripe customer id and remembered tier | none | none | all (written only by `stripe-webhook` through `stripe_apply_event`) |
 | `billing_customers`, `stripe_events` | none | none | none | none | all |
-| `professional_resources` | none | read | read | read | all |
+| `professional_resources` | approved, current listings with verified credentials through `list_professional_listings` only | apply, edit, reconfirm and withdraw own listing through `submit_professional_listing`, `reconfirm_professional_listing`, `withdraw_professional_listing`; read own through `my_professional_listing` | public listings only | review queue and decisions through `admin_list_professional_listings`, `admin_decide_professional_listing`, `admin_suspend_professional_listing` | all |
 | `demand-letters` storage | none | objects under own user ID folder | none | none | all |
 | Retired prototype tables | none | none | none | none | all |
 
@@ -26,4 +26,4 @@ Plan limits (`claim_audit_run`, `release_audit_run`, `letter_quota`, `insert_dem
 
 Monitor access means an active admin, or a non-guest account on `monitor_allowlist`, with an active free plan, or with an active, trialing or past-due Monitor subscription. `issue_events` cannot be updated by anyone; rows go only by cascade.
 
-Deleting an account deletes its letters, audits, violations, audit claims, sites and all scan history, subscriptions and Stripe customer link. Storage files are removed separately by account deletion (SPEC Phase 7).
+Deleting an account deletes its letters, audits, violations, audit claims, sites and all scan history, subscriptions and Stripe customer link, and its directory listing. Storage files are removed separately by account deletion (SPEC Phase 7).

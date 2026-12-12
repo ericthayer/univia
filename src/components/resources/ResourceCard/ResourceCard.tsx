@@ -1,21 +1,13 @@
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import Rating from '@mui/material/Rating';
 import Typography from '@mui/material/Typography';
 import type { ProfessionalResource } from '../../../types';
+import { LISTING_CATEGORIES, serviceLabel } from '../../../config/directoryConfig';
 import Icon from '../../ui/Icon';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
 import { TonePill } from '../../ui/TonePill/TonePill';
 import { srOnly } from '../../ui/srOnly';
 import { iconCircleSx } from '../resourceStyles';
-
-// Icon names must exist in `components/ui/Icon` (it renders nothing for unknown names).
-const TYPE_ICON: Record<ProfessionalResource['type'], string> = {
-  lawyer: 'gavel',
-  developer: 'tools',
-  consultant: 'people',
-  auditor: 'fact_check',
-};
 
 export interface ResourceCardProps {
   resource: ProfessionalResource;
@@ -26,8 +18,11 @@ export interface ResourceCardProps {
 /** One vetted directory listing. Contact and Website render only when the listing has them. */
 export function ResourceCard({ resource, reveal }: ResourceCardProps) {
   const titleId = `resource-${resource.id}-name`;
-  const specializations = resource.specializations?.slice(0, 3) ?? [];
-  const hasRate = !resource.pro_bono && resource.hourly_rate_min && resource.hourly_rate_max;
+  const category = LISTING_CATEGORIES[resource.category];
+  const services = resource.services.slice(0, 3);
+  // The public directory returns only credentials an admin verified.
+  const verified = resource.credentials.length > 0;
+  const area = resource.location ?? (resource.remote ? 'Remote' : resource.service_states.join(', '));
 
   return (
     <BezelCard
@@ -39,39 +34,29 @@ export function ResourceCard({ resource, reveal }: ResourceCardProps) {
     >
       <Box sx={{ display: 'flex', alignItems: 'flex-start', gap: 2, minWidth: 0 }}>
         <Box aria-hidden="true" sx={iconCircleSx(48)}>
-          <Icon name={TYPE_ICON[resource.type] ?? 'person'} />
+          <Icon name={category?.icon ?? 'person'} />
         </Box>
         <Box sx={{ minWidth: 0, flex: 1 }}>
           <Typography id={titleId} variant="h6" component="h3" sx={{ fontWeight: 600, lineHeight: 1.3 }}>
             {resource.name}
           </Typography>
-          {resource.location && (
+          {area && (
             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.25 }}>
-              {resource.location}
+              {area}
             </Typography>
           )}
-          {resource.rating ? (
-            <Rating
-              value={resource.rating}
-              readOnly
-              size="small"
-              sx={{ mt: 0.75, '& .MuiRating-iconFilled': { color: 'text.primary' } }}
-            />
-          ) : null}
         </Box>
       </Box>
 
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-        <TonePill>{resource.type}</TonePill>
-        {resource.verified && (
+        <TonePill>{category?.label ?? resource.category}</TonePill>
+        {verified && (
           <TonePill tone="success" dot>
             Verified
           </TonePill>
         )}
         {resource.pro_bono && <TonePill tone="success">Pro bono</TonePill>}
-        {hasRate && (
-          <TonePill variant="outline">{`$${resource.hourly_rate_min}-${resource.hourly_rate_max}/hr`}</TonePill>
-        )}
+        {resource.pricing_note && <TonePill variant="outline">{resource.pricing_note}</TonePill>}
       </Box>
 
       {resource.description && (
@@ -84,15 +69,15 @@ export function ResourceCard({ resource, reveal }: ResourceCardProps) {
         </Typography>
       )}
 
-      {specializations.length > 0 && (
+      {services.length > 0 && (
         <Box>
           <Typography variant="eyebrow" component="p" sx={{ mb: 1 }}>
-            Specializations
+            Services
           </Typography>
           <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
-            {specializations.map((spec) => (
-              <TonePill key={spec} variant="outline">
-                {spec}
+            {services.map((service) => (
+              <TonePill key={service} variant="outline">
+                {serviceLabel(service)}
               </TonePill>
             ))}
           </Box>
