@@ -8,7 +8,7 @@ import { BezelCard } from '../../ui/BezelCard/BezelCard';
 import { TonePill } from '../../ui/TonePill/TonePill';
 import Icon from '../../ui/Icon';
 import { ShareLetterDialog } from '../ShareLetterDialog/ShareLetterDialog';
-import { getDaysUntilDeadline, getRiskColor, getStatusPill } from './letterStatus';
+import { getDaysUntilDeadline, getDeadlineTone, getRiskTone, getStatusPill } from './letterStatus';
 
 export interface LetterCardProps {
   letter: DemandLetter;
@@ -26,7 +26,7 @@ interface MetaItem {
 const SUMMARY_CLAMP_LINES = 3;
 
 /**
- * One uploaded demand letter: file name, status / risk chips, extracted meta,
+ * One uploaded demand letter: file name, status / urgency / deadline pills, extracted meta,
  * and the AI summary clamped to three lines with an expand toggle.
  */
 export function LetterCard({ letter, reveal, onView }: LetterCardProps) {
@@ -102,19 +102,14 @@ export function LetterCard({ letter, reveal, onView }: LetterCardProps) {
         <TonePill tone={status.tone} dot>
           {status.label}
         </TonePill>
-        <Chip
-          label={`${letter.risk_level?.toUpperCase() || 'MEDIUM'} URGENCY`}
-          color={getRiskColor(letter.risk_level)}
-          size="small"
-        />
+        <TonePill tone={getRiskTone(letter.risk_level)}>
+          {`${letter.risk_level || 'medium'} urgency`}
+        </TonePill>
         {daysLeft !== null && daysLeft <= 30 && (
-          <Chip
-            label={`${daysLeft} days until deadline`}
-            color={daysLeft <= 7 ? 'error' : 'warning'}
-            size="small"
-            icon={<Icon name="schedule" />}
-            sx={{ fontVariantNumeric: 'tabular-nums' }}
-          />
+          <TonePill tone={getDeadlineTone(daysLeft)}>
+            <Icon name="schedule" style={{ fontSize: 14 }} aria-hidden />
+            {`${daysLeft} days until deadline`}
+          </TonePill>
         )}
         {letter.ai_model_version && (
           <Chip

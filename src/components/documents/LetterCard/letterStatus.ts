@@ -1,23 +1,27 @@
 import type { DemandLetter } from '../../../types';
 import type { Tone } from '../../ui/tone';
 
-/** Chip color, status pill and deadline helpers for demand letters (shared by LetterCard). */
+/** Status, urgency and deadline pill helpers for demand letters (shared by LetterCard). */
 type LetterStatus = NonNullable<DemandLetter['status']>;
-type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning';
 
-export function getRiskColor(risk?: string): ChipColor {
-  switch (risk) {
-    case 'critical':
-      return 'error';
-    case 'high':
-      return 'warning';
-    case 'medium':
-      return 'info';
-    case 'low':
-      return 'success';
-    default:
-      return 'default';
-  }
+/**
+ * Urgency tone by risk level. Same mapping the MUI chip colors used; an
+ * unknown or missing level stays neutral.
+ */
+const RISK_TONE: Record<string, Tone> = {
+  critical: 'error',
+  high: 'warning',
+  medium: 'info',
+  low: 'success',
+};
+
+export function getRiskTone(risk?: string): Tone {
+  return risk !== undefined && Object.prototype.hasOwnProperty.call(RISK_TONE, risk) ? RISK_TONE[risk] : 'neutral';
+}
+
+/** Deadline pill tone: a week or less is an error, otherwise a warning. */
+export function getDeadlineTone(daysLeft: number): Tone {
+  return daysLeft <= 7 ? 'error' : 'warning';
 }
 
 export interface LetterStatusPill {
