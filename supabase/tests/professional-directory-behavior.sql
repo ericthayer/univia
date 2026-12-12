@@ -90,13 +90,15 @@ BEGIN
   -- Admin review.
   ASSERT pg_temp.call_as(d1, 'SELECT count(*) FROM public.admin_list_professional_listings()') = 'NOT_ALLOWED', 'only admins list applications';
   ASSERT pg_temp.call_as(adm, 'SELECT count(*) FROM public.admin_list_professional_listings()') = '1', 'admin sees the queue';
-  ASSERT pg_temp.call_as(d1, format('SELECT public.admin_decide_professional_listing(%L, ''approve'', ''{0}'')', v_id)) = 'NOT_ALLOWED', 'owners cannot approve themselves';
-  ASSERT pg_temp.call_as(adm, format('SELECT public.admin_decide_professional_listing(%L, ''approve'', ''{}'')', v_id)) = 'NOTHING_VERIFIED', 'approval needs a verified credential';
+  ASSERT pg_temp.call_as(d1, format('SELECT public.admin_decide_professional_listing(%L, ''approve'', ''{0}'', NULL, %L)', v_id, (SELECT credentials FROM public.professional_resources WHERE id = v_id))) = 'NOT_ALLOWED', 'owners cannot approve themselves';
+  ASSERT pg_temp.call_as(adm, format('SELECT public.admin_decide_professional_listing(%L, ''approve'', ''{0}'')', v_id)) = 'INVALID_STATE', 'approval needs the reviewed credentials';
+  ASSERT pg_temp.call_as(adm, format('SELECT public.admin_decide_professional_listing(%L, ''approve'', ''{0}'', NULL, %L)', v_id, '[{"kind": "bar", "identifier": "999", "jurisdiction": "CA"}]')) = 'INVALID_STATE', 'approval rejects credentials that changed since review';
+  ASSERT pg_temp.call_as(adm, format('SELECT public.admin_decide_professional_listing(%L, ''approve'', ''{}'', NULL, %L)', v_id, (SELECT credentials FROM public.professional_resources WHERE id = v_id))) = 'NOTHING_VERIFIED', 'approval needs a verified credential';
   ASSERT pg_temp.call_as(adm, format('SELECT public.admin_decide_professional_listing(%L, ''reject'')', v_id)) = 'INVALID_INPUT', 'rejection needs a note';
   ASSERT pg_temp.call_as(adm, format('SELECT public.admin_decide_professional_listing(%L, ''request_changes'', ''{}'', ''Add your bar profile link.'')', v_id)) = 'changes_requested', 'changes requested';
   ASSERT pg_temp.public_count() = 0, 'still hidden';
   ASSERT pg_temp.call_as(d1, pg_temp.attorney()) = 'pending_review', 'resubmitting returns to review';
-  ASSERT pg_temp.call_as(adm, format('SELECT public.admin_decide_professional_listing(%L, ''approve'', ''{0}'')', v_id)) = 'approved', 'approved';
+  ASSERT pg_temp.call_as(adm, format('SELECT public.admin_decide_professional_listing(%L, ''approve'', ''{0}'', NULL, %L)', v_id, (SELECT credentials FROM public.professional_resources WHERE id = v_id))) = 'approved', 'approved';
   ASSERT pg_temp.public_count() = 1, 'approved listing is public';
   ASSERT pg_temp.call_as(NULL, 'SELECT credentials->0->>''identifier'' FROM public.list_professional_listings()') = '123456', 'verified credential shown';
   ASSERT (SELECT reconfirm_by::date FROM public.professional_resources WHERE id = v_id) = (now() + interval '12 months')::date, 'reconfirm in a year';
@@ -107,7 +109,7 @@ BEGIN
   ASSERT pg_temp.call_as(d1, pg_temp.attorney('{"pricing_note": "Free 30-minute consult", "website": "https://new.example.org"}')) = 'pending_review', 'material edit goes back to review';
   ASSERT pg_temp.public_count() = 0, 'material edit hides the listing';
   ASSERT NOT (SELECT credentials->0 ? 'verified_at' FROM public.professional_resources WHERE id = v_id), 'material edit clears verification';
-  ASSERT pg_temp.call_as(adm, format('SELECT public.admin_decide_professional_listing(%L, ''approve'', ''{0}'')', v_id)) = 'approved', 're-approved';
+  ASSERT pg_temp.call_as(adm, format('SELECT public.admin_decide_professional_listing(%L, ''approve'', ''{0}'', NULL, %L)', v_id, (SELECT credentials FROM public.professional_resources WHERE id = v_id))) = 'approved', 're-approved';
 
   -- Reconfirmation and lapsing.
   ASSERT pg_temp.call_as(d1, 'SELECT public.reconfirm_professional_listing()') = 'NOT_DUE', 'too early to reconfirm';
@@ -123,7 +125,7 @@ BEGIN
   ASSERT pg_temp.public_count() = 0, 'suspended listing hidden';
   ASSERT pg_temp.call_as(d1, pg_temp.attorney()) = 'SUSPENDED', 'suspended owners cannot edit';
   ASSERT pg_temp.call_as(d1, 'SELECT public.withdraw_professional_listing()') = 'false', 'suspended listing cannot be withdrawn to dodge review';
-  ASSERT pg_temp.call_as(adm, format('SELECT public.admin_decide_professional_listing(%L, ''approve'', ''{0}'')', v_id)) = 'approved', 'reinstated';
+  ASSERT pg_temp.call_as(adm, format('SELECT public.admin_decide_professional_listing(%L, ''approve'', ''{0}'', NULL, %L)', v_id, (SELECT credentials FROM public.professional_resources WHERE id = v_id))) = 'approved', 'reinstated';
 
   -- Withdrawal, other categories, one open listing per account.
   ASSERT pg_temp.call_as(d1, 'SELECT public.withdraw_professional_listing()') = 'true', 'withdrawn';

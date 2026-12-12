@@ -147,14 +147,25 @@ export function listListingsForReview(filter: AdminListingFilter): Promise<Direc
   return adminCall(supabase.rpc('admin_list_professional_listings', { p_filter: filter }), (data) => (data ?? []) as AdminListing[]);
 }
 
-/** `verified`: 0-based positions of the credentials the admin checked (approve only). */
-export function decideListing(id: string, decision: ReviewDecision, verified: number[], note: string): Promise<DirectoryResult<string>> {
+/**
+ * `verified`: 0-based positions of the credentials the admin checked (approve only).
+ * `reviewed`: the credentials exactly as the queue showed them. The database
+ * refuses the approval when the owner has changed them since.
+ */
+export function decideListing(
+  id: string,
+  decision: ReviewDecision,
+  verified: number[],
+  note: string,
+  reviewed: ListingCredential[] | null = null,
+): Promise<DirectoryResult<string>> {
   return adminCall(
     supabase.rpc('admin_decide_professional_listing', {
       p_id: id,
       p_decision: decision,
       p_verified: verified,
       p_note: note.trim() || null,
+      p_reviewed_credentials: reviewed,
     }),
     (data) => String(data),
   );

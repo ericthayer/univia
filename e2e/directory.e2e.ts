@@ -108,6 +108,7 @@ test.describe('directory review', () => {
       p_decision: 'approve',
       p_verified: [0],
       p_note: null,
+      p_reviewed_credentials: [{ kind: 'bar', identifier: '24000000', jurisdiction: 'TX' }],
     });
   });
 });

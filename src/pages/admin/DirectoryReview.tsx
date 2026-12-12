@@ -33,18 +33,24 @@ export default function DirectoryReview() {
   const [load, setLoad] = useState<Load>({ status: 'loading' });
   const latestRequest = useRef(0);
 
+  // Cards from an earlier filter can still finish an action after the admin
+  // switches tabs, so refresh always reloads the filter on screen now.
+  const currentFilter = useRef(filter);
+  currentFilter.current = filter;
+
   const refresh = useCallback(async () => {
     const request = ++latestRequest.current;
+    const requested = currentFilter.current;
     setLoad({ status: 'loading' });
-    const result = await listListingsForReview(filter);
+    const result = await listListingsForReview(requested);
     // A slower response for a previous filter must not replace the current list.
-    if (request !== latestRequest.current) return;
+    if (request !== latestRequest.current || requested !== currentFilter.current) return;
     setLoad(result.ok ? { status: 'ready', items: result.value } : { status: 'error', message: result.message });
-  }, [filter]);
+  }, []);
 
   useEffect(() => {
     void refresh();
-  }, [refresh]);
+  }, [filter, refresh]);
 
   const current = FILTERS.find((entry) => entry.value === filter) ?? FILTERS[0];
 

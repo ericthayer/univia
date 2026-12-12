@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Checkbox from '@mui/material/Checkbox';
@@ -43,8 +43,18 @@ export function ListingReviewCard({ listing, onChanged }: ListingReviewCardProps
   const [working, setWorking] = useState(false);
   const [message, setMessage] = useState('');
   const [confirm, setConfirm] = useState<Confirm>(null);
+  const [noteError, setNoteError] = useState('');
+  const noteRef = useRef<HTMLTextAreaElement>(null);
   const status = STATUS[listing.status];
   const deciding = listing.status === 'pending_review' || listing.status === 'suspended';
+
+  // Asking for changes, rejecting and suspending all need a note the owner can act on.
+  const requireNote = (): boolean => {
+    if (note.trim()) return true;
+    setNoteError(listing.status === 'approved' ? 'Add the reason for suspending.' : 'Add a note for the applicant.');
+    noteRef.current?.focus();
+    return false;
+  };
 
   const run = async (action: () => Promise<DirectoryResult<unknown>>) => {
     setWorking(true);
@@ -173,7 +183,13 @@ export function ListingReviewCard({ listing, onChanged }: ListingReviewCardProps
             id={`${id}-note`}
             label={deciding ? 'Note to the applicant (required to ask for changes or reject)' : 'Reason for suspending (shown to the owner)'}
             value={note}
-            onChange={(event) => setNote(event.target.value)}
+            onChange={(event) => {
+              setNote(event.target.value);
+              if (noteError) setNoteError('');
+            }}
+            inputRef={noteRef}
+            error={Boolean(noteError)}
+            helperText={noteError || undefined}
             size="small"
             multiline
             minRows={2}
@@ -184,22 +200,28 @@ export function ListingReviewCard({ listing, onChanged }: ListingReviewCardProps
           <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
             {deciding ? (
               <>
-                <Button variant="contained" disabled={working} onClick={() => void run(() => decideListing(listing.id, 'approve', verified, note))} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
+                <Button variant="contained" disabled={working} onClick={() => void run(() => decideListing(listing.id, 'approve', verified, note, listing.credentials))} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
                   {listing.status === 'suspended' ? 'Reinstate' : 'Approve'}
                 </Button>
                 {listing.status === 'pending_review' && (
                   <>
-                    <Button variant="outlined" disabled={working} onClick={() => void run(() => decideListing(listing.id, 'request_changes', [], note))} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
+                    <Button variant="outlined" disabled={working} onClick={() => {
+                        if (requireNote()) void run(() => decideListing(listing.id, 'request_changes', [], note));
+                      }} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
                       Request changes
                     </Button>
-                    <Button variant="outlined" color="error" disabled={working} onClick={() => setConfirm('reject')} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
+                    <Button variant="outlined" color="error" disabled={working} onClick={() => {
+                        if (requireNote()) setConfirm('reject');
+                      }} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
                       Reject
                     </Button>
                   </>
                 )}
               </>
             ) : (
-              <Button variant="outlined" color="error" disabled={working} onClick={() => setConfirm('suspend')} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
+              <Button variant="outlined" color="error" disabled={working} onClick={() => {
+                  if (requireNote()) setConfirm('suspend');
+                }} sx={{ borderRadius: controlRadius, minHeight: 44 }}>
                 Suspend listing
               </Button>
             )}

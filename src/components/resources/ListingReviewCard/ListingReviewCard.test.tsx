@@ -33,18 +33,29 @@ describe('ListingReviewCard', () => {
     renderWithTheme(<ListingReviewCard listing={base} onChanged={vi.fn()} />);
     await user.click(screen.getByRole('checkbox', { name: /Portfolio · Retail audits/ }));
     await user.click(screen.getByRole('button', { name: 'Approve' }));
-    expect(decide).toHaveBeenCalledWith('l1', 'approve', [1], '');
+    expect(decide).toHaveBeenCalledWith('l1', 'approve', [1], '', base.credentials);
     expect(screen.getByRole('link', { name: /IAAP website/ })).toHaveAttribute('target', '_blank');
   });
 
-  it('asks before rejecting', async () => {
+  it('needs a note before asking for changes or rejecting, then asks before rejecting', async () => {
     decide.mockClear();
     const user = userEvent.setup();
     renderWithTheme(<ListingReviewCard listing={base} onChanged={vi.fn()} />);
-    await user.click(screen.getByRole('button', { name: 'Reject' }));
+    const note = screen.getByRole('textbox', { name: /Note to the applicant/ });
+    await user.click(screen.getByRole('button', { name: 'Request changes' }));
     expect(decide).not.toHaveBeenCalled();
+    expect(note).toHaveFocus();
+    expect(note).toHaveAttribute('aria-invalid', 'true');
+    expect(note).toHaveAccessibleDescription('Add a note for the applicant.');
+
+    await user.click(screen.getByRole('button', { name: 'Reject' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(note);
+    await user.paste('Not a defense practice.');
+    expect(note).toHaveAttribute('aria-invalid', 'false');
+    await user.click(screen.getByRole('button', { name: 'Reject' }));
     await user.click(within(screen.getByRole('dialog', { name: 'Reject Example Audits?' })).getByRole('button', { name: 'Reject' }));
-    expect(decide).toHaveBeenCalledWith('l1', 'reject', [], '');
+    expect(decide).toHaveBeenCalledWith('l1', 'reject', [], 'Not a defense practice.');
   });
 
   it('offers only suspension for a live listing, after confirmation', async () => {
@@ -58,7 +69,11 @@ describe('ListingReviewCard', () => {
     expect(screen.queryByRole('button', { name: 'Approve' })).not.toBeInTheDocument();
     expect(screen.getByText(/IAAP CPWA · Jane Example \(checked/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Suspend listing' }));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('textbox', { name: /Reason for suspending/ }));
+    await user.paste('Reported as a plaintiff firm.');
+    await user.click(screen.getByRole('button', { name: 'Suspend listing' }));
     await user.click(within(screen.getByRole('dialog', { name: 'Suspend Example Audits?' })).getByRole('button', { name: 'Suspend' }));
-    expect(suspend).toHaveBeenCalledWith('l1', '');
+    expect(suspend).toHaveBeenCalledWith('l1', 'Reported as a plaintiff firm.');
   });
 });
