@@ -5,9 +5,10 @@ import Chip from '@mui/material/Chip';
 import Typography from '@mui/material/Typography';
 import { DemandLetter } from '../../../types';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
+import { TonePill } from '../../ui/TonePill/TonePill';
 import Icon from '../../ui/Icon';
 import { ShareLetterDialog } from '../ShareLetterDialog/ShareLetterDialog';
-import { getDaysUntilDeadline, getRiskColor, getStatusColor } from './letterStatus';
+import { getDaysUntilDeadline, getDeadlineTone, getRiskTone, getStatusPill } from './letterStatus';
 
 export interface LetterCardProps {
   letter: DemandLetter;
@@ -25,13 +26,14 @@ interface MetaItem {
 const SUMMARY_CLAMP_LINES = 3;
 
 /**
- * One uploaded demand letter: file name, status / risk chips, extracted meta,
+ * One uploaded demand letter: file name, status / urgency / deadline pills, extracted meta,
  * and the AI summary clamped to three lines with an expand toggle.
  */
 export function LetterCard({ letter, reveal, onView }: LetterCardProps) {
   const [expanded, setExpanded] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const summaryId = useId();
+  const status = getStatusPill(letter.status);
   const daysLeft = getDaysUntilDeadline(letter.response_deadline);
 
   const meta: MetaItem[] = [];
@@ -97,20 +99,17 @@ export function LetterCard({ letter, reveal, onView }: LetterCardProps) {
       </Box>
 
       <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', mb: meta.length || letter.analysis_summary ? 2.5 : 0 }}>
-        <Chip label={letter.status?.toUpperCase() || 'PENDING'} color={getStatusColor(letter.status)} size="small" />
-        <Chip
-          label={`${letter.risk_level?.toUpperCase() || 'MEDIUM'} URGENCY`}
-          color={getRiskColor(letter.risk_level)}
-          size="small"
-        />
+        <TonePill tone={status.tone} dot>
+          {status.label}
+        </TonePill>
+        <TonePill tone={getRiskTone(letter.risk_level)}>
+          {`${letter.risk_level || 'medium'} urgency`}
+        </TonePill>
         {daysLeft !== null && daysLeft <= 30 && (
-          <Chip
-            label={`${daysLeft} days until deadline`}
-            color={daysLeft <= 7 ? 'error' : 'warning'}
-            size="small"
-            icon={<Icon name="schedule" />}
-            sx={{ fontVariantNumeric: 'tabular-nums' }}
-          />
+          <TonePill tone={getDeadlineTone(daysLeft)}>
+            <Icon name="schedule" style={{ fontSize: 14 }} aria-hidden />
+            {`${daysLeft} days until deadline`}
+          </TonePill>
         )}
         {letter.ai_model_version && (
           <Chip

@@ -58,12 +58,7 @@ const PageLoader = () => (
 function App() {
   return (
     <AuthProvider>
-      <Router
-        future={{
-          v7_startTransition: true,
-          v7_relativeSplatPath: true
-        }}
-      >
+      <Router>
         {/* Last-resort boundary for the standalone auth routes and the shell itself. */}
         <RouteErrorBoundary>
           <Suspense fallback={<PageLoader />}>

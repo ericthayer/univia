@@ -1,9 +1,9 @@
 import { test, expect, signIn } from './support/test';
-import { LETTER_ID } from './support/fixtures';
+import { LETTER_ID, USER_ID } from './support/fixtures';
 
 const PDF = Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
 
-test('Analyze Letter uploads a PDF and shows the analysis', async ({ page, supabase }) => {
+test('Analyze Letter uploads a PDF, shows the analysis, and reopens it from the list', async ({ page, supabase }) => {
   await signIn(page);
   await page.goto('/letters');
   await expect(page.getByRole('heading', { level: 1, name: 'Analyze Demand Letters' })).toBeVisible();
@@ -23,4 +23,17 @@ test('Analyze Letter uploads a PDF and shows the analysis', async ({ page, supab
   expect(supabase.callsTo('/storage/v1/object/')[0].path).toContain(LETTER_ID);
   // The saved letter appears in the list once it reloads.
   await expect(page.getByRole('region', { name: 'Your Demand Letters' })).toContainText('Jordan Example');
+
+  // Coming back later: the saved letter reopens the original upload from storage.
+  await page.reload();
+  await page.getByRole('button', { name: 'View demand-letter.pdf' }).click();
+  const viewer = page.getByRole('dialog', { name: 'demand-letter.pdf' });
+  await expect(viewer.locator('iframe[title="demand-letter.pdf (PDF)"]')).toBeVisible();
+  const signedPath = `/storage/v1/object/sign/demand-letters/${USER_ID}/${LETTER_ID}/demand-letter.pdf`;
+  // The viewer loads the same bytes that were uploaded.
+  await expect.poll(() => supabase.callsTo(signedPath).some((call) => call.method === 'GET')).toBe(true);
+  expect(supabase.storage.get(`demand-letters/${USER_ID}/${LETTER_ID}/demand-letter.pdf`)?.body.equals(PDF)).toBe(true);
+
+  await viewer.getByRole('button', { name: 'Close', exact: true }).click();
+  await expect(viewer).toBeHidden();
 });
