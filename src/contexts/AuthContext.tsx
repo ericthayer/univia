@@ -157,7 +157,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     { linkAnonymous = false }: { linkAnonymous?: boolean } = {},
   ) => {
     const callbackUrl = `${window.location.origin}/auth/callback`;
-    console.log('AuthContext: Initiating OAuth sign-in', { provider, callbackUrl });
 
     const oauthOptions = {
       redirectTo: callbackUrl,

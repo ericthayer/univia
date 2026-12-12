@@ -11,8 +11,6 @@ export default function AuthCallback() {
 
   useEffect(() => {
     const handleAuthCallback = async () => {
-      console.log('AuthCallback: Processing callback...', { hash: window.location.hash ? 'present' : 'absent' });
-
       try {
         // Give the listener in AuthContext a moment to potentially pick it up first, 
         // or just try to get it here. 
@@ -27,16 +25,13 @@ export default function AuthCallback() {
         }
 
         if (session) {
-          console.log('AuthCallback: Session found, redirecting...');
           navigate(consumeReturnTo());
         } else {
           // If no session yet but we have a hash, wait a tiny bit and retry once
           if (window.location.hash.includes('access_token')) {
-            console.log('AuthCallback: Access token found in hash but session not ready, retrying in 500ms...');
             await new Promise(resolve => setTimeout(resolve, 500));
             const { data: { session: retrySession } } = await supabase.auth.getSession();
             if (retrySession) {
-              console.log('AuthCallback: Session found on retry');
               navigate(consumeReturnTo());
               return;
             }
