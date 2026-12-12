@@ -51,7 +51,7 @@ export function GuestTrafficCard({ summary, days, loading = false, error = null,
               {plural(summary.likelyPeople, 'likely person', 'likely people')}
             </Box>
             {' · '}
-            {plural(summary.totalActive, 'guest ran a tool', 'guests ran a tool')}
+            {plural(summary.totalActive, 'guest saved an audit or letter', 'guests saved an audit or letter')}
           </Typography>
 
           <Box
@@ -95,7 +95,7 @@ export function GuestTrafficCard({ summary, days, loading = false, error = null,
                   color="text.secondary"
                   sx={{ display: 'block', mt: 0.75, fontVariantNumeric: 'tabular-nums' }}
                 >
-                  {segment.share}% · {segment.active} ran a tool
+                  {segment.share}% · {segment.active} saved work
                 </Typography>
               </Box>
             ))}

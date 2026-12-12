@@ -43,12 +43,14 @@ export default function DemandLetters() {
   useEffect(() => {
     loadLetters();
     // Reload when a guest session starts or the account changes.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
   const loadLetters = async () => {
+    // Read the live session, not the render-time user: the first guest upload
+    // creates the session after this callback was captured.
+    const { data: sessionData } = await supabase.auth.getSession();
     // Visitors without a session have no saved letters, so skip the query.
-    if (!userId) {
+    if (!sessionData.session) {
       setLetters([]);
       setLoading(false);
       return;

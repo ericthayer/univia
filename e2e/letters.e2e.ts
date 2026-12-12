@@ -37,3 +37,16 @@ test('Analyze Letter uploads a PDF, shows the analysis, and reopens it from the 
   await viewer.getByRole('button', { name: 'Close', exact: true }).click();
   await expect(viewer).toBeHidden();
 });
+
+test('a signed-out visitor’s first letter appears in the list once saved', async ({ page, supabase }) => {
+  await page.goto('/letters');
+  await expect(page.getByRole('heading', { level: 1, name: 'Analyze Demand Letters' })).toBeVisible();
+  expect(supabase.callsTo('/auth/v1/signup')).toHaveLength(0);
+
+  await page.locator('#file-upload-inline').setInputFiles({ name: 'demand-letter.pdf', mimeType: 'application/pdf', buffer: PDF });
+  await page.getByRole('button', { name: 'Analyze Document' }).click();
+
+  await expect(page.getByRole('region', { name: 'Upload a demand letter' }).getByRole('heading', { name: 'Analysis Results' })).toBeVisible();
+  expect(supabase.callsTo('/auth/v1/signup')).toHaveLength(1);
+  await expect(page.getByRole('region', { name: 'Your Demand Letters' })).toContainText('Jordan Example');
+});

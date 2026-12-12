@@ -9,7 +9,8 @@
     crawler    search, SEO and link-preview bots, scripts and CLIs
     browser    everything else: likely real people
     unknown    no session left to classify
-  "active" means the guest ran an audit or saved a demand letter.
+  "active" means the guest has a saved audit or demand letter (Analyze
+  Report saves nothing, so it is not counted).
 
   Admin only (univia_is_admin). Returns counts, never IPs or user agents.
 */

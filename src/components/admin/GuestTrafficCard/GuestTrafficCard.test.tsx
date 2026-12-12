@@ -15,7 +15,7 @@ describe('GuestTrafficCard', () => {
     expect(screen.getByRole('region', { name: 'Guest traffic' })).toHaveTextContent('Last 30 days · 40 guests');
     expect(screen.getByText('10 likely people')).toBeInTheDocument();
     expect(screen.getByRole('progressbar', { name: 'Lighthouse runs: 75% of guests' })).toBeInTheDocument();
-    expect(screen.getByText('25% · 3 ran a tool')).toBeInTheDocument();
+    expect(screen.getByText('25% · 3 saved work')).toBeInTheDocument();
   });
 
   it('shows the error instead of the breakdown', () => {

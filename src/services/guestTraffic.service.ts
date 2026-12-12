@@ -13,7 +13,7 @@ export type GuestSegment = (typeof GUEST_SEGMENTS)[number];
 export interface GuestSegmentCount {
   segment: GuestSegment;
   guests: number;
-  /** Guests who ran an audit or saved a demand letter. */
+  /** Guests with a saved audit or demand letter (Analyze Report saves nothing). */
   active: number;
 }
 

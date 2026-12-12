@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react';
+import React from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 
@@ -63,6 +64,36 @@ describe('GuestToolRoute', () => {
     );
 
     expect(screen.getByText('Protected content')).toBeInTheDocument();
+  });
+});
+
+describe('GuestToolRoute session changes', () => {
+  function Counter() {
+    const [count, setCount] = React.useState(0);
+    return <button type="button" onClick={() => setCount((c) => c + 1)}>Clicked {count}</button>;
+  }
+
+  function renderTool(user: { id: string } | null) {
+    mockUseAuth.mockReturnValue({ loading: false, user });
+    return (
+      <MemoryRouter>
+        <GuestToolRoute>
+          <Counter />
+        </GuestToolRoute>
+      </MemoryRouter>
+    );
+  }
+
+  it('keeps tool state when a guest session starts and drops it when the session ends', () => {
+    const view = render(renderTool(null));
+    fireEvent.click(screen.getByRole('button'));
+    expect(screen.getByRole('button')).toHaveTextContent('Clicked 1');
+
+    view.rerender(renderTool({ id: 'guest-1' }));
+    expect(screen.getByRole('button')).toHaveTextContent('Clicked 1');
+
+    view.rerender(renderTool(null));
+    expect(screen.getByRole('button')).toHaveTextContent('Clicked 0');
   });
 });
 

@@ -1,4 +1,4 @@
-import { ReactNode } from 'react';
+import { Fragment, ReactNode, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Box, CircularProgress, Typography } from '@mui/material';
 import { ROUTE_PATHS } from '../../config/navigation';
@@ -31,13 +31,24 @@ function RouteLoadingFallback() {
  * Waiting for auth keeps a returning user's history from flashing empty.
  */
 export function GuestToolRoute({ children }: RouteGuardProps) {
-  const { loading } = useAuth();
+  const { loading, user } = useAuth();
+  const currentUserId = user?.id ?? null;
+  const [previousUserId, setPreviousUserId] = useState(currentUserId);
+  const [sessionEpoch, setSessionEpoch] = useState(0);
+
+  // When a session ends or changes (sign-out here or in another tab), remount
+  // the tool so results that belonged to it are dropped. Starting a guest
+  // session does not remount, so the form a visitor just submitted keeps its state.
+  if (previousUserId !== currentUserId) {
+    setPreviousUserId(currentUserId);
+    if (previousUserId) setSessionEpoch((epoch) => epoch + 1);
+  }
 
   if (loading) {
     return <RouteLoadingFallback />;
   }
 
-  return <>{children}</>;
+  return <Fragment key={sessionEpoch}>{children}</Fragment>;
 }
 
 export function RegisteredRoute({ children }: RouteGuardProps) {

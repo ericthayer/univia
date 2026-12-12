@@ -172,7 +172,8 @@ export default function InlineDocumentUpload({ onUploadComplete, showNextSteps =
       setShowInfo(true);
       return;
     }
-    const currentSession = await ensureSession();
+    // A failed guest sign-in (rate limit, network) shows the session error below.
+    const currentSession = await ensureSession().catch(() => null);
     if (!currentSession?.access_token) {
       setError('Unable to establish a secure session. Please try again.');
       return;
