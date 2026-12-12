@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import InputAdornment from '@mui/material/InputAdornment';
 import Skeleton from '@mui/material/Skeleton';
 import TextField from '@mui/material/TextField';
 import Typography from '@mui/material/Typography';
+import type { ListingCategory } from '../../../types';
 import { CATEGORY_ORDER, LISTING_CATEGORIES, US_STATES } from '../../../config/directoryConfig';
 import { useProfessionalResources, type ResourceAreaFilter, type ResourceTypeFilter } from '../../../hooks/useProfessionalResources';
 import Icon from '../../ui/Icon';
@@ -28,8 +29,21 @@ const GRID_SX = autoGridSx('22rem');
 /** Supabase-backed list of vetted professionals, with search, type filter, and two distinct empty states. */
 export function ResourceDirectory() {
   const [searchTerm, setSearchTerm] = useState('');
-  const [typeFilter, setTypeFilter] = useState<ResourceTypeFilter>('all');
-  const [areaFilter, setAreaFilter] = useState<ResourceAreaFilter>('all');
+  // Type and Area live in the URL (?type=, ?area=) so a filtered view can be reloaded or shared.
+  const [params, setParams] = useSearchParams();
+  const typeParam = params.get('type');
+  const typeFilter: ResourceTypeFilter = CATEGORY_ORDER.includes(typeParam as ListingCategory) ? (typeParam as ListingCategory) : 'all';
+  const areaParam = params.get('area')?.toUpperCase() ?? '';
+  const areaFilter: ResourceAreaFilter = areaParam === 'REMOTE' ? 'remote' : areaParam in US_STATES ? areaParam : 'all';
+  const setParam = (key: 'type' | 'area', value: string) =>
+    setParams((existing) => {
+      const next = new URLSearchParams(existing);
+      if (value === 'all') next.delete(key);
+      else next.set(key, value);
+      return next;
+    }, { replace: true });
+  const setTypeFilter = (value: ResourceTypeFilter) => setParam('type', value);
+  const setAreaFilter = (value: ResourceAreaFilter) => setParam('area', value);
   const { loading, total, filtered, proBono, paid, states, hasRemote } = useProfessionalResources(searchTerm, typeFilter, areaFilter);
   const areaOptions = [
     { value: 'all', label: 'All Areas' },
@@ -41,8 +55,12 @@ export function ResourceDirectory() {
 
   const clearFilters = () => {
     setSearchTerm('');
-    setTypeFilter('all');
-    setAreaFilter('all');
+    setParams((existing) => {
+      const next = new URLSearchParams(existing);
+      next.delete('type');
+      next.delete('area');
+      return next;
+    }, { replace: true });
   };
 
   return (

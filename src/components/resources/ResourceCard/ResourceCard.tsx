@@ -116,7 +116,12 @@ export function ResourceCard({ resource, reveal }: ResourceCardProps) {
       )}
 
       <Typography variant="caption" color="text.secondary" sx={{ mt: resource.contact_email || resource.website ? 0 : 'auto' }}>
-        <Link href={reportListingHref(resource.name)} color="inherit">
+        {/* Inline-flex with a 44px minimum keeps the caption look and gives touch a full-size target. */}
+        <Link
+          href={reportListingHref(resource.name)}
+          color="inherit"
+          sx={{ display: 'inline-flex', alignItems: 'center', minHeight: 44 }}
+        >
           Report this listing<Box component="span" sx={srOnly}>{`: ${resource.name}`}</Box>
         </Link>
       </Typography>

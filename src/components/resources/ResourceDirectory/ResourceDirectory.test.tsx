@@ -15,9 +15,9 @@ vi.mock('../../../services/supabaseClient', () => ({
 
 import { ResourceDirectory } from './ResourceDirectory';
 
-const renderDirectory = () =>
+const renderDirectory = (url = '/resources') =>
   renderWithTheme(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[url]}>
       <ResourceDirectory />
     </MemoryRouter>
   );
@@ -59,7 +59,7 @@ const attorney = listing({
 const others = [
   listing({ id: 'r2', name: 'Remote Audits' }),
   listing({ id: 'r3', name: 'Texas Remediation', category: 'remediation_developer', remote: false, service_states: ['TX'], services: ['code_remediation'] }),
-  listing({ id: 'r4', name: 'Remote Counsel', category: 'ada_attorney', remote: true, service_states: ['NY'], services: ['demand_letter_defense'], credentials: [{ kind: 'bar', identifier: '9', jurisdiction: 'NY', verified_at: '2026-12-12' }] }),
+  listing({ id: 'r4', name: 'Remote Counsel', category: 'ada_attorney', remote: true, service_states: [], services: ['demand_letter_defense'], credentials: [{ kind: 'bar', identifier: '9', jurisdiction: 'NY', verified_at: '2026-12-12' }] }),
   listing({ id: 'r5', name: 'Policy Consulting', category: 'accessibility_consultant', services: ['policy_program'] }),
 ];
 
@@ -106,5 +106,14 @@ describe('ResourceDirectory', () => {
     const names = screen.getAllByRole('article').map((article) => within(article).getByRole('heading').textContent);
     expect(names).toEqual(['Example Counsel', 'Remote Audits', 'Policy Consulting']);
     expect(screen.getByText('3 of 5 professionals shown')).toBeInTheDocument();
+  });
+
+  it('reads the area from the URL and matches attorneys by checked bar admission', async () => {
+    mockRows = [attorney, ...others];
+    renderDirectory('/resources?area=ny');
+    await screen.findByRole('article', { name: 'Remote Counsel' });
+    const names = screen.getAllByRole('article').map((article) => within(article).getByRole('heading').textContent);
+    expect(names).toEqual(['Remote Audits', 'Remote Counsel', 'Policy Consulting']);
+    expect(screen.getByRole('combobox', { name: 'Area' })).toHaveTextContent('New York');
   });
 });

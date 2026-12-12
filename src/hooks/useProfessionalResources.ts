@@ -36,14 +36,27 @@ function matchesSearch(resource: ProfessionalResource, term: string): boolean {
 }
 
 /**
- * A state filter keeps listings that name the state. Remote auditors,
+ * States a listing serves. Attorneys serve only states where Univia checked
+ * their bar admission (narrowed to the states they list, when they list any).
+ */
+export function servedStates(resource: ProfessionalResource): string[] {
+  if (resource.category !== 'ada_attorney') return resource.service_states;
+  const admitted = resource.credentials.flatMap((credential) =>
+    credential.kind === 'bar' && credential.jurisdiction ? [credential.jurisdiction] : [],
+  );
+  const listed = resource.service_states.filter((state) => admitted.includes(state));
+  return resource.service_states.length ? listed : admitted;
+}
+
+/**
+ * A state filter keeps listings that serve the state. Remote auditors,
  * developers and consultants serve every state; attorneys only the states
  * they are admitted in, so remote does not widen their area.
  */
 export function matchesArea(resource: ProfessionalResource, area: ResourceAreaFilter): boolean {
   if (area === 'all') return true;
   if (area === 'remote') return resource.remote;
-  return resource.service_states.includes(area) || (resource.remote && resource.category !== 'ada_attorney');
+  return servedStates(resource).includes(area) || (resource.remote && resource.category !== 'ada_attorney');
 }
 
 /** Loads the approved listings once and derives the filtered views. */
@@ -80,7 +93,7 @@ export function useProfessionalResources(
       filtered,
       proBono: filtered.filter((r) => r.pro_bono),
       paid: filtered.filter((r) => !r.pro_bono),
-      states: [...new Set(published.flatMap((r) => r.service_states))].sort(),
+      states: [...new Set(published.flatMap(servedStates))].sort(),
       hasRemote: published.some((r) => r.remote),
     };
   }, [resources, loading, searchTerm, typeFilter, areaFilter]);

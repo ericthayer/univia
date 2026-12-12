@@ -68,5 +68,5 @@ Plan approved by Eric on 2026-12-12 ([plan doc](https://claude.ai/artifact/1LM23
 ### Public directory (PR 4)
 
 - Hidden until `MIN_PUBLIC_LISTINGS` (5) approved listings exist (`useProfessionalResources`); below that the "Vetted listings are on the way" state shows.
-- `ResourceCard`: one success pill per checked credential (`credentialBadge`: "Bar: CA", "IAAP CPWA", "Portfolio checked"), with a fuller screen reader label (`credentialBadgeLabel`), and a "Report this listing" `mailto:` link (`reportListingHref`, to `DIRECTORY_REPORT_EMAIL`).
-- Filters: search, Type, and Area (All Areas, Remote, and only the states some listing serves). A state matches listings that name it; remote auditors, developers and consultants match every state, remote attorneys only their admitted states (`matchesArea`).
+- `ResourceCard`: one success pill per checked credential (`credentialBadge`: "Bar: CA", "IAAP CPWA", "Portfolio checked"), with a fuller screen reader label (`credentialBadgeLabel`), and a "Report this listing" `mailto:` link (44px touch target) (`reportListingHref`, to `DIRECTORY_REPORT_EMAIL`).
+- Filters: search, Type, and Area (All Areas, Remote, and only the states some listing serves). Type and Area are in the URL (`?type=`, `?area=`). A state matches listings that serve it (`servedStates`, `matchesArea`): remote auditors, developers and consultants match every state; attorneys match only states with a checked bar admission, narrowed to the states they list when they list any.
