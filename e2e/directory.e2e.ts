@@ -69,3 +69,45 @@ test.describe('professional directory', () => {
     });
   });
 });
+
+test.describe('directory review', () => {
+  test('an admin approves a listing with the credential they checked', async ({ page, supabase }) => {
+    supabase.withProfile({ is_admin: true });
+    let status = 'pending_review';
+    supabase.onRpc('admin_list_professional_listings', (args) =>
+      (args.p_filter === 'live') === (status === 'approved')
+        ? [{
+            id: '71000000-0000-4000-8000-000000000002', owner_user_id: '00000000-0000-4000-8000-0000000000bb',
+            account_email: 'counsel@example.org', account_name: 'Sam Counsel', category: 'ada_attorney',
+            name: 'Example Counsel', organization: null,
+            description: 'Defends small businesses against ADA Title III demand letters and website suits.',
+            website: 'https://counsel.example.org', contact_email: null, phone: null, location: 'Austin, TX',
+            service_states: ['TX'], remote: false, services: ['demand_letter_defense'], languages: [],
+            pricing_note: null, pro_bono: false,
+            credentials: [{ kind: 'bar', identifier: '24000000', jurisdiction: 'TX' }],
+            attestation_version: '2026-12-12', attested_at: '2026-12-12T18:00:00Z', status,
+            submitted_at: '2026-12-12T18:00:00Z', reviewed_at: null, review_note: null, approved_at: null, reconfirm_by: null,
+          }]
+        : [],
+    );
+    supabase.onRpc('admin_decide_professional_listing', (args) => {
+      status = 'approved';
+      return args.p_decision === 'approve' ? 'approved' : String(args.p_decision);
+    });
+
+    await signIn(page);
+    await page.goto('/admin/directory');
+    const card = page.getByRole('article', { name: 'Example Counsel' });
+    await expect(card).toBeVisible();
+    await card.getByRole('checkbox', { name: /Bar admission · Texas · 24000000/ }).check();
+    await card.getByRole('button', { name: 'Approve' }).click();
+
+    await expect(page.getByText('No listings are waiting.')).toBeVisible();
+    expect(supabase.callsTo('/rest/v1/rpc/admin_decide_professional_listing').at(-1)?.body).toEqual({
+      p_id: '71000000-0000-4000-8000-000000000002',
+      p_decision: 'approve',
+      p_verified: [0],
+      p_note: null,
+    });
+  });
+});

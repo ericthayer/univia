@@ -146,6 +146,15 @@ BEGIN
   ))) = 'pending_review', 'remote auditor accepted';
   ASSERT (SELECT count(*) FROM public.professional_resources WHERE owner_user_id = d2) = 1, 'one listing';
 
+  -- Emails (20261212200000_directory_emails).
+  ASSERT (SELECT count(*) FROM public.email_outbox WHERE kind = 'directory_admin_notice' AND to_email = 'admin@example.org') = 4,
+    'admins told about the application, the resubmission, the material edit and the second application';
+  ASSERT (SELECT array_agg(payload->>'decision' ORDER BY created_at, id) FROM public.email_outbox WHERE kind = 'directory_decision' AND user_id = d1)
+    @> ARRAY['changes_requested', 'approved', 'suspended'], 'owner told about each decision';
+  ASSERT (SELECT count(*) FROM public.email_outbox WHERE kind = 'directory_decision' AND user_id = d1 AND payload->>'decision' = 'approved') = 3,
+    'approve, re-approve and reinstate each send one email; cosmetic edits and reconfirming send none';
+  ASSERT NOT EXISTS (SELECT 1 FROM public.email_outbox WHERE kind = 'directory_decision' AND payload->>'decision' = 'withdrawn'), 'withdrawing sends nothing';
+
   -- Account deletion removes the listing.
   DELETE FROM auth.users WHERE id = d2;
   ASSERT NOT EXISTS (SELECT 1 FROM public.professional_resources WHERE owner_user_id = d2), 'deleted with the account';

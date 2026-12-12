@@ -107,3 +107,59 @@ export function withdrawListing(): Promise<DirectoryResult<boolean>> {
 export function reconfirmListing(): Promise<DirectoryResult<string>> {
   return call(supabase.rpc('reconfirm_professional_listing'), (data) => String(data));
 }
+
+// Admin review -------------------------------------------------------------------
+
+export type AdminListingFilter = 'pending' | 'live' | 'other';
+
+/** A listing in the admin queue, as `admin_list_professional_listings` returns it. */
+export interface AdminListing extends Omit<MyListing, 'reconfirm_open' | 'lapsed' | 'created_at' | 'updated_at'> {
+  owner_user_id: string;
+  account_email: string;
+  account_name: string | null;
+}
+
+export type ReviewDecision = 'approve' | 'request_changes' | 'reject';
+
+const ADMIN_MESSAGES: Record<string, string> = {
+  NOT_ALLOWED: 'Only admins can do this.',
+  NOTHING_VERIFIED: 'Tick at least one credential you checked. Attorneys need a checked bar admission.',
+  INVALID_STATE: 'This listing changed since the page loaded. Refresh and try again.',
+  INVALID_INPUT: 'Add a note for the applicant.',
+};
+
+function adminMessage(error: { message?: string } | null | undefined): string {
+  const message = error?.message ?? '';
+  const code = Object.keys(ADMIN_MESSAGES).find((key) => message.includes(key));
+  return code ? ADMIN_MESSAGES[code] : directoryErrorMessage(error);
+}
+
+async function adminCall<T>(
+  promise: PromiseLike<{ data: unknown; error: { message?: string } | null }>,
+  map: (data: unknown) => T,
+): Promise<DirectoryResult<T>> {
+  const { data, error } = await promise;
+  if (error) return { ok: false, message: adminMessage(error) };
+  return { ok: true, value: map(data) };
+}
+
+export function listListingsForReview(filter: AdminListingFilter): Promise<DirectoryResult<AdminListing[]>> {
+  return adminCall(supabase.rpc('admin_list_professional_listings', { p_filter: filter }), (data) => (data ?? []) as AdminListing[]);
+}
+
+/** `verified`: 0-based positions of the credentials the admin checked (approve only). */
+export function decideListing(id: string, decision: ReviewDecision, verified: number[], note: string): Promise<DirectoryResult<string>> {
+  return adminCall(
+    supabase.rpc('admin_decide_professional_listing', {
+      p_id: id,
+      p_decision: decision,
+      p_verified: verified,
+      p_note: note.trim() || null,
+    }),
+    (data) => String(data),
+  );
+}
+
+export function suspendListing(id: string, note: string): Promise<DirectoryResult<null>> {
+  return adminCall(supabase.rpc('admin_suspend_professional_listing', { p_id: id, p_note: note.trim() }), () => null);
+}
