@@ -9,7 +9,6 @@ import { ensureSession } from '../../services/session';
 import { hasFailedDevice, LighthouseAuditError, requestLighthouseAudit } from '../../services/lighthouseAudit.service';
 import { useFormValidation } from '../../hooks/useFormValidation';
 import ValidationFeedback from '../validation/ValidationFeedback';
-import { ArrowButton } from '../ui/ArrowButton/ArrowButton';
 import { srOnly } from '../ui/srOnly';
 import { controlRadius } from '../../theme/tokens';
 
@@ -136,9 +135,14 @@ export default function QuickAuditForm() {
             </Button>
           ) : (
             <>
-              <ArrowButton type="submit" disabled={!!urlField.error} sx={{ flexGrow: { xs: 1, sm: 0 } }}>
+              <Button
+                type="submit"
+                variant="contained"
+                disabled={!!urlField.error}
+                sx={{ borderRadius: controlRadius, minHeight: 48, px: 3, flexGrow: { xs: 1, sm: 0 } }}
+              >
                 Run Audit
-              </ArrowButton>
+              </Button>
               <Button
                 type="button"
                 variant="outlined"

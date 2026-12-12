@@ -8,7 +8,6 @@ import { useNavigate } from 'react-router-dom';
 import Icon from '../components/ui/Icon';
 import InteractiveAbbr from '../components/ui/InteractiveAbbr';
 import UserAuditMetrics from '../components/audit/UserAuditMetrics';
-import { ArrowButton } from '../components/ui/ArrowButton/ArrowButton';
 import { BezelCard } from '../components/ui/BezelCard/BezelCard';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
@@ -122,14 +121,15 @@ export default function Dashboard() {
         </Typography>
         <Stack direction="row" gap={2} flexWrap="wrap" sx={{ width: { xs: '100%', sm: 'auto' } }}>
           <Tooltip title="Run a Web Accessibility Audit">
-            <ArrowButton
+            <Button
+              variant="contained"
               size="large"
               onClick={() => navigate('/audit')}
               startIcon={<Icon name="search" />}
-              sx={{ flexGrow: { xs: 1, sm: 0 } }}
+              sx={{ borderRadius: controlRadius, minHeight: 48, px: 3, flexGrow: { xs: 1, sm: 0 } }}
             >
               Site Audit
-            </ArrowButton>
+            </Button>
           </Tooltip>
           <Tooltip title="Analyze ADA Violation Demand Letters">
             <Button
