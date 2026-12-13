@@ -137,6 +137,21 @@ describe('IssueTracker', () => {
     expect(screen.getByRole('button', { name: 'Undo fixed mark: Buttons need names on /cart' })).toBeEnabled();
   });
 
+  it('shows issues and history without actions once Monitor access has ended', async () => {
+    const user = userEvent.setup();
+    renderWithTheme(<IssueTracker detail={DETAIL} filter="marked_fixed" readOnly onFilterChange={vi.fn()} onChanged={vi.fn()} />);
+    expect(screen.queryByRole('button', { name: /^Re-check/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Undo fixed mark/ })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'History: Buttons need names on /cart' }));
+    expect(screen.getByText('Note: Added aria-label')).toBeInTheDocument();
+  });
+
+  it('offers no Mark fixed for open issues once Monitor access has ended', () => {
+    renderWithTheme(<IssueTracker detail={DETAIL} filter="open" readOnly onFilterChange={vi.fn()} onChanged={vi.fn()} />);
+    expect(screen.getAllByRole('rowheader').length).toBeGreaterThan(0);
+    expect(screen.queryByRole('button', { name: /^Mark fixed/ })).not.toBeInTheDocument();
+  });
+
   it('pauses marking and re-checks while a scan is running', () => {
     setup('marked_fixed', { ...DETAIL, runs: [{ ...RUN, status: 'running' }] });
     expect(screen.getByRole('button', { name: 'Re-check /cart now' })).toBeDisabled();

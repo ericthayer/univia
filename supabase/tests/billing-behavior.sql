@@ -5,7 +5,7 @@ BEGIN;
 
 CREATE EXTENSION IF NOT EXISTS pgtap;
 
-SELECT plan(54);
+SELECT plan(82);
 
 CREATE SCHEMA test_helpers;
 
@@ -50,13 +50,16 @@ $$;
 GRANT USAGE ON SCHEMA test_helpers TO authenticated, anon, service_role;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA test_helpers TO authenticated, anon, service_role;
 
--- Customers c1..c5, an agency account on enterprise, a guest and an admin.
+-- Customers c1..c8, an agency account on enterprise, a guest and an admin.
 INSERT INTO auth.users (id, email, is_anonymous) VALUES
   ('00000000-0000-0000-0000-0000000000c1', 'one@example.com', false),
   ('00000000-0000-0000-0000-0000000000c2', 'two@example.com', false),
   ('00000000-0000-0000-0000-0000000000c3', 'agency@example.com', false),
   ('00000000-0000-0000-0000-0000000000c4', 'four@example.com', false),
   ('00000000-0000-0000-0000-0000000000c5', 'five@example.com', false),
+  ('00000000-0000-0000-0000-0000000000c6', 'six@example.com', false),
+  ('00000000-0000-0000-0000-0000000000c7', 'seven@example.com', false),
+  ('00000000-0000-0000-0000-0000000000c8', 'eight@example.com', false),
   ('00000000-0000-0000-0000-0000000000a1', NULL, true),
   ('00000000-0000-0000-0000-0000000000e1', 'admin@univia.example', false);
 UPDATE public.user_profiles SET is_admin = true WHERE id = '00000000-0000-0000-0000-0000000000e1';
@@ -210,6 +213,106 @@ SET CONSTRAINTS public.program_applications_refresh_access IMMEDIATE;
 SET CONSTRAINTS public.program_applications_refresh_access DEFERRED;
 SELECT is(test_helpers.tier('00000000-0000-0000-0000-0000000000c5'), 'pro', 'and the check at commit puts the paying account back on Monitor');
 SELECT is((SELECT previous_tier FROM public.subscriptions WHERE id = 'sub_c5'), 'basic', 'now remembering the tier to give back');
+
+-- Unpaid after Stripe's retries: access ends, and paying the open invoice brings it back
+SELECT test_helpers.act_as('service_role', NULL);
+SELECT public.stripe_apply_event('evt_20', 'checkout.session.completed',
+  test_helpers.sub('sub_c8', 'cus_c8', '00000000-0000-0000-0000-0000000000c8', 'active'));
+SELECT test_helpers.act_as('authenticated', '00000000-0000-0000-0000-0000000000c8');
+SELECT ok(public.create_site('Eight', 'https://eight.example.com', ARRAY['https://eight.example.com/']) IS NOT NULL,
+  'a subscriber adds a site');
+SELECT test_helpers.act_as_system();
+-- The first scan has finished and a week has passed.
+UPDATE public.scan_runs SET status = 'completed', completed_at = now() - interval '8 days', created_at = now() - interval '8 days'
+WHERE site_id IN (SELECT id FROM public.sites WHERE owner_id = '00000000-0000-0000-0000-0000000000c8');
+INSERT INTO public.issues (site_id, page_id, rule_id, title, severity, element_count)
+SELECT pages.site_id, pages.id, 'image-alt', 'Images need alt text', 'serious', 1
+FROM public.site_pages AS pages JOIN public.sites ON sites.id = pages.site_id
+WHERE sites.owner_id = '00000000-0000-0000-0000-0000000000c8';
+
+SELECT test_helpers.act_as('service_role', NULL);
+SELECT public.stripe_apply_event('evt_21', 'invoice.payment_failed',
+  test_helpers.sub('sub_c8', 'cus_c8', NULL, 'past_due'));
+SELECT test_helpers.act_as_system();
+SELECT is(public.enqueue_due_scans(), 1, 'weekly scans keep running while Stripe retries a failed card');
+UPDATE public.scan_runs SET status = 'completed', completed_at = now() - interval '8 days', created_at = now() - interval '8 days'
+WHERE site_id IN (SELECT id FROM public.sites WHERE owner_id = '00000000-0000-0000-0000-0000000000c8');
+
+SELECT test_helpers.act_as('service_role', NULL);
+SELECT is(public.stripe_apply_event('evt_22', 'customer.subscription.updated',
+  test_helpers.sub('sub_c8', 'cus_c8', NULL, 'unpaid')), 'applied', 'retries running out (unpaid) is applied');
+SELECT test_helpers.act_as_system();
+SELECT ok(NOT public.monitor_enabled_for('00000000-0000-0000-0000-0000000000c8'), 'unpaid ends Monitor access');
+SELECT is(test_helpers.tier('00000000-0000-0000-0000-0000000000c8'), 'basic', 'and gives back the tier');
+SELECT is(public.enqueue_due_scans(), 0, 'weekly scans stop');
+SELECT is((SELECT count(*)::integer FROM public.sites WHERE owner_id = '00000000-0000-0000-0000-0000000000c8'), 1,
+  'the site is kept');
+
+SELECT test_helpers.act_as('authenticated', '00000000-0000-0000-0000-0000000000c8');
+SELECT is((SELECT count(*)::integer FROM public.sites), 1, 'the owner can still read their site');
+SELECT is((SELECT count(*)::integer FROM public.scan_runs), 2, 'and its scan history');
+SELECT is((SELECT count(*)::integer FROM public.issues), 1, 'and its issues');
+SELECT throws_ok(
+  $$ SELECT public.add_site_pages((SELECT id FROM public.sites LIMIT 1), ARRAY['https://eight.example.com/about']) $$,
+  'P0001', 'MONITOR_NOT_ENABLED', 'but cannot add pages without Monitor');
+
+SELECT test_helpers.act_as('service_role', NULL);
+SELECT public.stripe_apply_event('evt_23', 'invoice.paid', test_helpers.sub('sub_c8', 'cus_c8', NULL, 'active'));
+SELECT test_helpers.act_as_system();
+SELECT ok(public.monitor_enabled_for('00000000-0000-0000-0000-0000000000c8'), 'paying the open invoice turns Monitor back on');
+SELECT is(test_helpers.tier('00000000-0000-0000-0000-0000000000c8'), 'pro', 'with the tier');
+SELECT is(public.enqueue_due_scans(), 1, 'and weekly scans restart');
+
+-- Resubscribing after a cancellation: a new subscription for the same customer
+UPDATE public.scan_runs SET status = 'completed', completed_at = now() - interval '8 days', created_at = now() - interval '8 days'
+WHERE site_id IN (SELECT id FROM public.sites WHERE owner_id = '00000000-0000-0000-0000-0000000000c8');
+SELECT test_helpers.act_as('service_role', NULL);
+SELECT public.stripe_apply_event('evt_24', 'customer.subscription.deleted', test_helpers.sub('sub_c8', 'cus_c8', NULL, 'canceled'));
+SELECT test_helpers.act_as_system();
+SELECT is(public.enqueue_due_scans(), 0, 'a cancelled plan stops weekly scans');
+SELECT test_helpers.act_as('service_role', NULL);
+SELECT is(public.stripe_apply_event('evt_25', 'checkout.session.completed',
+  test_helpers.sub('sub_c8n', 'cus_c8', '00000000-0000-0000-0000-0000000000c8', 'active')), 'applied',
+  'a new subscription for the same customer is applied');
+SELECT test_helpers.act_as_system();
+SELECT ok(public.monitor_enabled_for('00000000-0000-0000-0000-0000000000c8'), 'resubscribing turns Monitor back on');
+SELECT is(test_helpers.tier('00000000-0000-0000-0000-0000000000c8'), 'pro', 'raises the tier again');
+SELECT is((SELECT previous_tier FROM public.subscriptions WHERE id = 'sub_c8n'), 'basic', 'remembering the tier to give back');
+SELECT is(public.enqueue_due_scans(), 1, 'and restarts weekly scans for the kept site');
+SELECT test_helpers.act_as('service_role', NULL);
+SELECT is(public.stripe_apply_event('evt_24', 'customer.subscription.deleted',
+  test_helpers.sub('sub_c8', 'cus_c8', NULL, 'canceled')), 'duplicate', 'a replayed cancellation is a duplicate');
+SELECT test_helpers.act_as_system();
+SELECT ok(public.monitor_enabled_for('00000000-0000-0000-0000-0000000000c8'), 'and leaves the new plan on');
+
+-- A subscription ending never removes a free plan or the allow-list
+INSERT INTO public.program_applications (id, user_id, track, org_type, org_name, website, applicant_role, status)
+VALUES ('00000000-0000-0000-0000-00000000f006', '00000000-0000-0000-0000-0000000000c6', 'organization', 'school',
+  'Grant School', 'grant.example', 'Teacher', 'pending_review');
+SELECT public.grant_program_membership('00000000-0000-0000-0000-00000000f006', '00000000-0000-0000-0000-0000000000e1');
+SELECT test_helpers.act_as('service_role', NULL);
+SELECT public.stripe_apply_event('evt_26', 'customer.subscription.created',
+  test_helpers.sub('sub_c6', 'cus_c6', '00000000-0000-0000-0000-0000000000c6', 'active'));
+SELECT public.stripe_apply_event('evt_27', 'customer.subscription.updated',
+  test_helpers.sub('sub_c6', 'cus_c6', NULL, 'unpaid'));
+SELECT public.stripe_apply_event('evt_28', 'customer.subscription.deleted',
+  test_helpers.sub('sub_c6', 'cus_c6', NULL, 'canceled'));
+SELECT test_helpers.act_as_system();
+SELECT ok(public.active_program_for('00000000-0000-0000-0000-0000000000c6') IS NOT NULL, 'a free plan survives a subscription ending');
+SELECT ok(public.monitor_enabled_for('00000000-0000-0000-0000-0000000000c6'), 'and keeps Monitor access');
+SELECT is(test_helpers.tier('00000000-0000-0000-0000-0000000000c6'), 'pro', 'and the tier');
+SELECT is(public.monitor_site_limit_for('00000000-0000-0000-0000-0000000000c6'), 3, 'and the free plan''s site cap');
+
+INSERT INTO public.monitor_allowlist (user_id) VALUES ('00000000-0000-0000-0000-0000000000c7');
+SELECT test_helpers.act_as('service_role', NULL);
+SELECT public.stripe_apply_event('evt_29', 'customer.subscription.created',
+  test_helpers.sub('sub_c7', 'cus_c7', '00000000-0000-0000-0000-0000000000c7', 'active'));
+SELECT public.stripe_apply_event('evt_30', 'customer.subscription.deleted',
+  test_helpers.sub('sub_c7', 'cus_c7', NULL, 'canceled'));
+SELECT test_helpers.act_as_system();
+SELECT ok(EXISTS (SELECT 1 FROM public.monitor_allowlist WHERE user_id = '00000000-0000-0000-0000-0000000000c7'),
+  'the allow-list entry survives a subscription ending');
+SELECT ok(public.monitor_enabled_for('00000000-0000-0000-0000-0000000000c7'), 'and keeps Monitor access');
 
 -- Owners read their own plan, without Stripe ids
 SELECT test_helpers.act_as('authenticated', '00000000-0000-0000-0000-0000000000c5');

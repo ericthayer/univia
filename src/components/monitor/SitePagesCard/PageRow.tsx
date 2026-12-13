@@ -13,6 +13,8 @@ export interface PageRowProps {
   openIssues: number;
   /** Removing the last page is refused; the site needs one page to scan. */
   canRemove: boolean;
+  /** Monitor access ended: no Remove button. */
+  readOnly?: boolean;
   disabled: boolean;
   onRemove: (pageId: string) => void;
 }
@@ -28,7 +30,7 @@ const RESULT: Record<PageResultStatus, { label: string; tone: Tone }> = {
  * One monitored page. Removal is two-step and moves focus to the confirm
  * button, then back to Remove on cancel, like share-link revoke.
  */
-export function PageRow({ page, result, openIssues, canRemove, disabled, onRemove }: PageRowProps) {
+export function PageRow({ page, result, openIssues, canRemove, readOnly = false, disabled, onRemove }: PageRowProps) {
   const [confirming, setConfirming] = useState(false);
   const confirmRef = useRef<HTMLButtonElement>(null);
   const removeRef = useRef<HTMLButtonElement>(null);
@@ -72,7 +74,7 @@ export function PageRow({ page, result, openIssues, canRemove, disabled, onRemov
         </Typography>
       </td>
       <Box component="td" sx={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-        {confirming ? (
+        {readOnly ? null : confirming ? (
           <>
             <Button onClick={() => setConfirming(false)} disabled={disabled} sx={{ minHeight: 44 }}>
               Keep

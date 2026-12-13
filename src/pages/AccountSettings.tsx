@@ -18,7 +18,7 @@ import { DeleteAccountDialog } from '../components/account/DeleteAccountDialog/D
 import { ProgramPlanPanel } from '../components/programs/ProgramPlanPanel/ProgramPlanPanel';
 import { getProgramStatus, type ProgramStatus } from '../services/programs.service';
 import { useMySubscription } from '../hooks/useMySubscription';
-import { subscriptionGrantsAccess } from '../services/billing.service';
+import { subscriptionGrantsAccess, subscriptionIsOpen } from '../services/billing.service';
 import { clearDeletedSession } from '../services/account.service';
 import { BezelCard } from '../components/ui/BezelCard/BezelCard';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
@@ -376,7 +376,8 @@ export default function AccountSettings() {
 
             <SubscriptionPanel subscription={subscription} confirmation={confirmation} loadError={loadError} onRetry={reload} />
 
-            {profile.tier === 'basic' && confirmation === 'idle' && (
+            {/* An unpaid or incomplete plan is fixed in billing; a new Checkout would be refused. */}
+            {profile.tier === 'basic' && confirmation === 'idle' && !subscriptionIsOpen(subscription) && (
               <Box sx={{ mt: 3 }}>
                 <ArrowButton onClick={() => navigate('/pricing')} startIcon={<Icon name="workspace_premium" />}>
                   Upgrade to {USER_TIERS.pro.name}

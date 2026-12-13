@@ -3,10 +3,17 @@ import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import { useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
+import { ROUTE_PATHS } from '../../../config/navigation';
 import Icon from '../../ui/Icon';
 import { ArrowButton } from '../../ui/ArrowButton/ArrowButton';
 import type { CheckoutConfirmation } from '../../../hooks/useMySubscription';
-import { BillingError, requestBillingSession, type SubscriptionSummary } from '../../../services/billing.service';
+import {
+  BillingError,
+  requestBillingSession,
+  subscriptionLapsed,
+  type SubscriptionSummary,
+} from '../../../services/billing.service';
 import { describeSubscription } from './describeSubscription';
 
 const CONFIRMATION_COPY: Record<Exclude<CheckoutConfirmation, 'idle'>, { severity: 'info' | 'success' | 'warning'; text: string }> = {
@@ -76,7 +83,7 @@ export function SubscriptionPanel({ subscription, confirmation, loadError = fals
           >
             {describeSubscription(subscription)}
           </Typography>
-          <Box>
+          <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center' }}>
             <ArrowButton
               variant="outlined"
               onClick={openPortal}
@@ -85,6 +92,11 @@ export function SubscriptionPanel({ subscription, confirmation, loadError = fals
             >
               {opening ? 'Opening billing…' : 'Manage billing'}
             </ArrowButton>
+            {subscriptionLapsed(subscription) && (
+              <Button component={RouterLink} to={ROUTE_PATHS.MONITOR} variant="text">
+                View Monitor history
+              </Button>
+            )}
           </Box>
           <Typography role="status" variant="body2" color={error ? 'error' : 'text.secondary'} sx={{ '&:empty': { display: 'none' } }}>
             {error ?? (opening ? 'Opening Stripe billing…' : '')}

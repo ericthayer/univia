@@ -19,6 +19,8 @@ export interface IssueRowProps {
   busy: boolean;
   /** False while any scan of the site is queued or running; marking and re-checks wait. */
   scanIdle: boolean;
+  /** Monitor access ended: history only, no marking, undo or re-checks. */
+  readOnly?: boolean;
   onMarkFixed: (issueId: string, note: string) => void;
   onUndo: (issueId: string) => void;
   onRecheck: (pageId: string) => void;
@@ -36,7 +38,7 @@ const buttonSx = { minHeight: 44, whiteSpace: 'nowrap' } as const;
 type Panel = 'none' | 'history' | 'mark';
 
 /** One issue, its state actions, and a details row for history or marking fixed. */
-export function IssueRow({ issue, pageUrl, status, history, busy, scanIdle, onMarkFixed, onUndo, onRecheck }: IssueRowProps) {
+export function IssueRow({ issue, pageUrl, status, history, busy, scanIdle, readOnly = false, onMarkFixed, onUndo, onRecheck }: IssueRowProps) {
   const [panel, setPanel] = useState<Panel>('none');
   const markRef = useRef<HTMLButtonElement>(null);
   const previous = useRef<Panel>('none');
@@ -83,7 +85,7 @@ export function IssueRow({ issue, pageUrl, status, history, busy, scanIdle, onMa
         </td>
         <Box component="td" sx={{ textAlign: 'right' }}>
           <Box sx={{ display: 'flex', gap: 0.5, justifyContent: 'flex-end', flexWrap: 'nowrap' }}>
-            {issue.state === 'open' && (
+            {!readOnly && issue.state === 'open' && (
               <Button
                 ref={markRef}
                 onClick={() => setPanel(panel === 'mark' ? 'none' : 'mark')}
@@ -96,7 +98,7 @@ export function IssueRow({ issue, pageUrl, status, history, busy, scanIdle, onMa
                 Mark fixed
               </Button>
             )}
-            {issue.state === 'marked_fixed' && (
+            {!readOnly && issue.state === 'marked_fixed' && (
               <>
                 <Button
                   onClick={() => onRecheck(issue.page_id)}

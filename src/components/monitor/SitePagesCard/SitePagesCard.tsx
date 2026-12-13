@@ -16,6 +16,8 @@ import { controlRadius } from '../../../theme/tokens';
 export interface SitePagesCardProps {
   site: MonitorSite;
   detail: SiteDetail;
+  /** Monitor access ended: pages and results stay readable, without adding or removing. */
+  readOnly?: boolean;
   onChanged: () => void;
 }
 
@@ -28,7 +30,7 @@ function countOpenByPage(issues: readonly MonitorIssue[]): Map<string, number> {
 }
 
 /** Monitored pages with their latest result, plus adding and removing pages. */
-export function SitePagesCard({ site, detail, onChanged }: SitePagesCardProps) {
+export function SitePagesCard({ site, detail, readOnly = false, onChanged }: SitePagesCardProps) {
   const [text, setText] = useState('');
   const [fieldError, setFieldError] = useState('');
   const [status, setStatus] = useState<{ tone: 'error' | 'success'; text: string } | null>(null);
@@ -100,6 +102,7 @@ export function SitePagesCard({ site, detail, onChanged }: SitePagesCardProps) {
               result={results.get(page.id)}
               openIssues={openByPage.get(page.id) ?? 0}
               canRemove={detail.pages.length > 1}
+              readOnly={readOnly}
               disabled={busy}
               onRemove={handleRemove}
             />
@@ -113,7 +116,7 @@ export function SitePagesCard({ site, detail, onChanged }: SitePagesCardProps) {
           </Alert>
         )}
       </Box>
-      {remaining > 0 && (
+      {!readOnly && remaining > 0 && (
         <Box component="form" noValidate onSubmit={handleAdd} sx={{ display: 'grid', gap: 1.5, mt: 3 }}>
           <TextField
             label="Add pages"
