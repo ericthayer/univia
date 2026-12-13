@@ -5,7 +5,6 @@ import Button from '@mui/material/Button';
 import InputAdornment from '@mui/material/InputAdornment';
 import Skeleton from '@mui/material/Skeleton';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
 import type { ListingCategory } from '../../../types';
 import { CATEGORY_ORDER, LISTING_CATEGORIES, US_STATES } from '../../../config/directoryConfig';
 import { useProfessionalResources, type ResourceAreaFilter, type ResourceTypeFilter } from '../../../hooks/useProfessionalResources';
@@ -120,29 +119,13 @@ export function ResourceDirectory() {
         </CardGrid>
       )}
 
-      {proBono.length > 0 && (
-        <Box sx={{ mb: { xs: 4, md: 6 } }}>
-          <SectionHeader title="Pro bono" component="h3" meta={proBono.length} dense />
-          <Typography variant="body2" color="text.secondary" sx={{ mt: -1, mb: 3 }}>
-            Free or reduced-cost services for qualifying businesses
-          </Typography>
-          <CardGrid track="lg">
-            {proBono.map((resource, index) => (
-              <ResourceCard key={resource.id} resource={resource} reveal={index} />
-            ))}
-          </CardGrid>
-        </Box>
-      )}
-
-      {paid.length > 0 && (
-        <Box>
-          {proBono.length > 0 && <SectionHeader title="All professionals" component="h3" meta={paid.length} dense />}
-          <CardGrid track="lg">
-            {paid.map((resource, index) => (
-              <ResourceCard key={resource.id} resource={resource} reveal={index} />
-            ))}
-          </CardGrid>
-        </Box>
+      {/* One grid, pro bono first: the card's Pro bono pill marks them, so a lone listing never sits in its own row. */}
+      {filtered.length > 0 && (
+        <CardGrid track="lg">
+          {[...proBono, ...paid].map((resource, index) => (
+            <ResourceCard key={resource.id} resource={resource} reveal={index} />
+          ))}
+        </CardGrid>
       )}
 
       {!loading && total === 0 && (
