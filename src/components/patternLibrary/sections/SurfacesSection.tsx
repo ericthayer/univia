@@ -5,6 +5,7 @@ import Typography from '@mui/material/Typography';
 import Icon from '../../ui/Icon';
 import { ArrowButton } from '../../ui/ArrowButton/ArrowButton';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
+import { CardGrid } from '../../ui/CardGrid/CardGrid';
 import { EmptyState } from '../../ui/EmptyState/EmptyState';
 import { MetricTile } from '../../ui/MetricTile/MetricTile';
 import { SectionHeader } from '../../ui/SectionHeader/SectionHeader';
@@ -43,6 +44,20 @@ export function SurfacesSection() {
             </BezelCard>
           </Grid>
         </Grid>
+      </PatternEntry>
+
+      <PatternEntry
+        id="card-grid"
+        guidance="Use CardGrid for every grid of cards. Columns follow the grid's own width, cards in a row share its height, and a short last row stretches to fill. Pick the track for the narrowest a card can get; cap with maxColumns."
+      >
+        <CardGrid track="sm">
+          {['Analyze Letter', 'Run Site Audit', 'Open Checklist', 'Monitor a site', 'Find Resources'].map((title, index) => (
+            <BezelCard key={title} reveal={index}>
+              <Typography variant="subtitle1" component="p" sx={{ fontWeight: 600 }}>{title}</Typography>
+              <Typography variant="body2" color="text.secondary">Card {index + 1} of 5.</Typography>
+            </BezelCard>
+          ))}
+        </CardGrid>
       </PatternEntry>
 
       <PatternEntry id="metric-tile" guidance="Tone follows meaning: success for good, error only when the count is non-zero. The tinted icon and status pill carry state.">

@@ -15,6 +15,7 @@ import { dialogPaperSx } from './dialogPaperSx';
 import Icon from '../ui/Icon';
 import { ArrowButton } from '../ui/ArrowButton/ArrowButton';
 import { BezelCard } from '../ui/BezelCard/BezelCard';
+import { CardGrid } from '../ui/CardGrid/CardGrid';
 import { EmptyState } from '../ui/EmptyState/EmptyState';
 import { ScoreBar } from '../ui/ScoreBar/ScoreBar';
 import { SectionHeader } from '../ui/SectionHeader/SectionHeader';
@@ -131,112 +132,101 @@ export default function CustomChecklistManager() {
             />
           </BezelCard>
         ) : (
-          <Box
-            component="ul"
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(18rem, 1fr))',
-              gap: 3,
-              listStyle: 'none',
-              m: 0,
-              p: 0,
-            }}
-          >
+          <CardGrid track="md">
             {checklists.map((checklist, index) => {
               const stats = getChecklistStats(checklist.id);
               return (
-                <Box component="li" key={checklist.id} sx={{ minWidth: 0 }}>
-                  <BezelCard
-                    component="article"
-                    aria-label={checklist.title}
-                    interactive
-                    reveal={index}
-                    sx={{ height: '100%' }}
-                  >
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 2 }}>
-                      <Typography variant="h6" component="h3" sx={{ fontWeight: 600, flex: 1, minWidth: 0 }}>
-                        {checklist.title}
-                      </Typography>
-                      <TonePill tone={stats.completionPercentage === 100 ? 'success' : 'neutral'}>
-                        {stats.completionPercentage}%
-                      </TonePill>
-                    </Box>
-
-                    {checklist.description && (
-                      <Typography
-                        variant="body2"
-                        color="text.secondary"
-                        sx={{
-                          mb: 2,
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis',
-                          display: '-webkit-box',
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: 'vertical',
-                        }}
-                      >
-                        {checklist.description}
-                      </Typography>
-                    )}
-
-                    <Box sx={{ mb: 2 }}>
-                      <ScoreBar
-                        size="sm"
-                        label={`Progress · ${stats.completedCount} / ${stats.totalCount}`}
-                        value={stats.completionPercentage}
-                        tone="neutral"
-                      />
-                    </Box>
-
-                    <Typography
-                      variant="caption"
-                      color="text.secondary"
-                      sx={{ fontVariantNumeric: 'tabular-nums', mb: 1 }}
-                    >
-                      Updated {new Date(checklist.updated_at).toLocaleDateString()}
+                <BezelCard
+                  key={checklist.id}
+                  component="article"
+                  aria-label={checklist.title}
+                  interactive
+                  reveal={index}
+                  sx={{ height: '100%' }}
+                >
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 1.5, mb: 2 }}>
+                    <Typography variant="h6" component="h3" sx={{ fontWeight: 600, flex: 1, minWidth: 0 }}>
+                      {checklist.title}
                     </Typography>
+                    <TonePill tone={stats.completionPercentage === 100 ? 'success' : 'neutral'}>
+                      {stats.completionPercentage}%
+                    </TonePill>
+                  </Box>
 
-                    <Box
+                  {checklist.description && (
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
                       sx={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        mt: 'auto',
-                        pt: 1.5,
-                        borderTop: '1px solid',
-                        borderColor: 'divider',
+                        mb: 2,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        display: '-webkit-box',
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: 'vertical',
                       }}
                     >
-                      <Button
-                        size="small"
-                        startIcon={<Icon name="open_in_new" />}
-                        onClick={() => setSelectedChecklistId(checklist.id)}
-                        sx={{ minHeight: 44 }}
+                      {checklist.description}
+                    </Typography>
+                  )}
+
+                  <Box sx={{ mb: 2 }}>
+                    <ScoreBar
+                      size="sm"
+                      label={`Progress · ${stats.completedCount} / ${stats.totalCount}`}
+                      value={stats.completionPercentage}
+                      tone="neutral"
+                    />
+                  </Box>
+
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ fontVariantNumeric: 'tabular-nums', mb: 1 }}
+                  >
+                    Updated {new Date(checklist.updated_at).toLocaleDateString()}
+                  </Typography>
+
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      mt: 'auto',
+                      pt: 1.5,
+                      borderTop: '1px solid',
+                      borderColor: 'divider',
+                    }}
+                  >
+                    <Button
+                      size="small"
+                      startIcon={<Icon name="open_in_new" />}
+                      onClick={() => setSelectedChecklistId(checklist.id)}
+                      sx={{ minHeight: 44 }}
+                    >
+                      Open
+                    </Button>
+                    <Box sx={{ display: 'flex' }}>
+                      <IconButton
+                        onClick={() => handleEdit(checklist.id)}
+                        aria-label={`Edit ${checklist.title}`}
+                        sx={{ width: 44, height: 44, color: 'text.secondary' }}
                       >
-                        Open
-                      </Button>
-                      <Box sx={{ display: 'flex' }}>
-                        <IconButton
-                          onClick={() => handleEdit(checklist.id)}
-                          aria-label={`Edit ${checklist.title}`}
-                          sx={{ width: 44, height: 44, color: 'text.secondary' }}
-                        >
-                          <Icon name="edit" />
-                        </IconButton>
-                        <IconButton
-                          onClick={() => handleDelete(checklist.id)}
-                          aria-label={`Delete ${checklist.title}`}
-                          sx={{ width: 44, height: 44, color: 'text.secondary', '&:hover': { color: 'error.main' } }}
-                        >
-                          <Icon name="delete" />
-                        </IconButton>
-                      </Box>
+                        <Icon name="edit" />
+                      </IconButton>
+                      <IconButton
+                        onClick={() => handleDelete(checklist.id)}
+                        aria-label={`Delete ${checklist.title}`}
+                        sx={{ width: 44, height: 44, color: 'text.secondary', '&:hover': { color: 'error.main' } }}
+                      >
+                        <Icon name="delete" />
+                      </IconButton>
                     </Box>
-                  </BezelCard>
-                </Box>
+                  </Box>
+                </BezelCard>
               );
             })}
-          </Box>
+          </CardGrid>
         )}
 
         <Box

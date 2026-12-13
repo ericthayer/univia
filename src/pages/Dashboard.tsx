@@ -9,6 +9,7 @@ import Icon from '../components/ui/Icon';
 import InteractiveAbbr from '../components/ui/InteractiveAbbr';
 import UserAuditMetrics from '../components/audit/UserAuditMetrics';
 import { BezelCard } from '../components/ui/BezelCard/BezelCard';
+import { CardGrid } from '../components/ui/CardGrid/CardGrid';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
 import { TonePill } from '../components/ui/TonePill/TonePill';
@@ -148,13 +149,7 @@ export default function Dashboard() {
       {/* Standards overview */}
       <Box component="section" aria-labelledby="standards-title" sx={{ mb: { xs: 6, md: 8 } }}>
         <SectionHeader id="standards-title" title="Standards Overview" />
-        <Box
-          sx={{
-            display: 'grid',
-            gap: 3,
-            gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' },
-          }}
-        >
+        <CardGrid component="div" track="lg" maxColumns={2}>
           {STANDARDS.map((standard, index) => (
             <BezelCard key={standard.title} component="article" reveal={index} sx={{ height: '100%' }}>
               <Box sx={{ ...iconCircleSx, mb: 3 }} aria-hidden="true">
@@ -177,22 +172,18 @@ export default function Dashboard() {
               </Stack>
             </BezelCard>
           ))}
-        </Box>
+        </CardGrid>
       </Box>
 
       {/* Quick actions */}
       <Box component="section" aria-labelledby="quick-actions-title">
         <SectionHeader id="quick-actions-title" title="Quick Actions" />
-        <Box
-          component="ul"
-          sx={{
-            display: 'grid',
-            gap: 3,
-            m: 0,
-            p: 0,
-            listStyle: 'none',
-            gridTemplateColumns: { xs: 'minmax(0, 1fr)', tiny: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
-          }}
+        <CardGrid
+          track="xs"
+          maxColumns={4}
+          // Keyboard focus gets the same brighter edge BezelCard uses on hover. Disabled tiles hold
+          // nothing focusable, so this only lights live ones. Doubled `&` outranks BezelCard's dark-scheme border rule.
+          itemSx={{ '&&:focus-within > *': { borderColor: 'text.secondary' } }}
         >
           {QUICK_ACTIONS.map((action, index) => {
             const disabled = !action.to;
@@ -216,52 +207,42 @@ export default function Dashboard() {
             );
 
             return (
-              <Box
-                component="li"
+              <BezelCard
                 key={action.title}
-                sx={{
-                  minWidth: 0,
-                  // Keyboard focus gets the same brighter edge BezelCard uses on hover.
-                  // Doubled `&` outranks BezelCard's dark-scheme border rule.
-                  ...(!disabled && { '&&:focus-within > *': { borderColor: 'text.secondary' } }),
-                }}
+                interactive={!disabled}
+                padding="none"
+                reveal={index}
+                style={{ height: '100%' }}
+                sx={{ height: '100%' }}
               >
-                <BezelCard
-                  interactive={!disabled}
-                  padding="none"
-                  reveal={index}
-                  style={{ height: '100%' }}
-                  sx={{ height: '100%' }}
-                >
-                  {disabled ? (
-                    <Box sx={{ p: 3, cursor: 'not-allowed', flex: 1 }} aria-disabled="true">
-                      {content}
-                    </Box>
-                  ) : (
-                    <CardActionArea
-                      onClick={() => navigate(action.to as string)}
-                      sx={{
-                        p: 3,
-                        flex: 1,
-                        borderRadius: 'inherit',
-                        display: 'block',
-                        // Link cue on intent only: the whole tile is the target, so the
-                        // title underlines on hover and keyboard focus, never at rest.
-                        '&:hover .QuickAction-title, &.Mui-focusVisible .QuickAction-title': {
-                          textDecoration: 'underline',
-                          textUnderlineOffset: '0.2em',
-                          textDecorationThickness: '2px',
-                        },
-                      }}
-                    >
-                      {content}
-                    </CardActionArea>
-                  )}
-                </BezelCard>
-              </Box>
+                {disabled ? (
+                  <Box sx={{ p: 3, cursor: 'not-allowed', flex: 1 }} aria-disabled="true">
+                    {content}
+                  </Box>
+                ) : (
+                  <CardActionArea
+                    onClick={() => navigate(action.to as string)}
+                    sx={{
+                      p: 3,
+                      flex: 1,
+                      borderRadius: 'inherit',
+                      display: 'block',
+                      // Link cue on intent only: the whole tile is the target, so the
+                      // title underlines on hover and keyboard focus, never at rest.
+                      '&:hover .QuickAction-title, &.Mui-focusVisible .QuickAction-title': {
+                        textDecoration: 'underline',
+                        textUnderlineOffset: '0.2em',
+                        textDecorationThickness: '2px',
+                      },
+                    }}
+                  >
+                    {content}
+                  </CardActionArea>
+                )}
+              </BezelCard>
             );
           })}
-        </Box>
+        </CardGrid>
       </Box>
     </PageCanvas>
   );

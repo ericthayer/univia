@@ -5,7 +5,6 @@ import Button from '@mui/material/Button';
 import InputAdornment from '@mui/material/InputAdornment';
 import Skeleton from '@mui/material/Skeleton';
 import TextField from '@mui/material/TextField';
-import Typography from '@mui/material/Typography';
 import type { ListingCategory } from '../../../types';
 import { CATEGORY_ORDER, LISTING_CATEGORIES, US_STATES } from '../../../config/directoryConfig';
 import { useProfessionalResources, type ResourceAreaFilter, type ResourceTypeFilter } from '../../../hooks/useProfessionalResources';
@@ -17,14 +16,12 @@ import { ArrowButton } from '../../ui/ArrowButton/ArrowButton';
 import { FilterSelect } from '../../admin/FilterSelect/FilterSelect';
 import { srOnly } from '../../ui/srOnly';
 import { ResourceCard } from '../ResourceCard/ResourceCard';
-import { autoGridSx } from '../resourceStyles';
+import { CardGrid } from '../../ui/CardGrid/CardGrid';
 
 const TYPE_OPTIONS = [
   { value: 'all', label: 'All Types' },
   ...CATEGORY_ORDER.map((category) => ({ value: category, label: LISTING_CATEGORIES[category].plural })),
 ];
-
-const GRID_SX = autoGridSx('22rem');
 
 /** Supabase-backed list of vetted professionals, with search, type filter, and two distinct empty states. */
 export function ResourceDirectory() {
@@ -110,7 +107,7 @@ export function ResourceDirectory() {
       )}
 
       {loading && (
-        <Box sx={GRID_SX}>
+        <CardGrid component="div" track="lg">
           {[0, 1, 2].map((index) => (
             <Skeleton
               key={index}
@@ -119,36 +116,16 @@ export function ResourceDirectory() {
               sx={{ borderRadius: (theme) => `${theme.surfaces.shellRadius}px` }}
             />
           ))}
-        </Box>
+        </CardGrid>
       )}
 
-      {proBono.length > 0 && (
-        <Box sx={{ mb: { xs: 4, md: 6 } }}>
-          <SectionHeader title="Pro bono" component="h3" meta={proBono.length} dense />
-          <Typography variant="body2" color="text.secondary" sx={{ mt: -1, mb: 3 }}>
-            Free or reduced-cost services for qualifying businesses
-          </Typography>
-          <Box component="ul" sx={GRID_SX}>
-            {proBono.map((resource, index) => (
-              <Box component="li" key={resource.id} sx={{ minWidth: 0 }}>
-                <ResourceCard resource={resource} reveal={index} />
-              </Box>
-            ))}
-          </Box>
-        </Box>
-      )}
-
-      {paid.length > 0 && (
-        <Box>
-          {proBono.length > 0 && <SectionHeader title="All professionals" component="h3" meta={paid.length} dense />}
-          <Box component="ul" sx={GRID_SX}>
-            {paid.map((resource, index) => (
-              <Box component="li" key={resource.id} sx={{ minWidth: 0 }}>
-                <ResourceCard resource={resource} reveal={index} />
-              </Box>
-            ))}
-          </Box>
-        </Box>
+      {/* One grid, pro bono first: the card's Pro bono pill marks them, so a lone listing never sits in its own row. */}
+      {filtered.length > 0 && (
+        <CardGrid track="lg">
+          {[...proBono, ...paid].map((resource, index) => (
+            <ResourceCard key={resource.id} resource={resource} reveal={index} />
+          ))}
+        </CardGrid>
       )}
 
       {!loading && total === 0 && (

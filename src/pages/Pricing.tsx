@@ -14,6 +14,7 @@ import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../components/ui/PageHeader/PageHeader';
 import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
 import { BezelCard } from '../components/ui/BezelCard/BezelCard';
+import { CardGrid } from '../components/ui/CardGrid/CardGrid';
 import { ArrowButton } from '../components/ui/ArrowButton/ArrowButton';
 import { TonePill } from '../components/ui/TonePill/TonePill';
 import { SignUpIncentive } from '../components/pricing/SignUpIncentive/SignUpIncentive';
@@ -101,18 +102,7 @@ export default function Pricing() {
         </SegmentedToggleGroup>
       </Box>
 
-      <Box
-        component="ul"
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 18rem), 1fr))',
-          gap: 3,
-          listStyle: 'none',
-          m: 0,
-          p: 0,
-          mb: { xs: 6, md: 10 },
-        }}
-      >
+      <CardGrid track="md" sx={{ mb: { xs: 6, md: 10 } }}>
         {tiers.map((tier, index) => {
           const config = USER_TIERS[tier];
           const isCurrentTier = profile?.tier === tier;
@@ -126,140 +116,138 @@ export default function Pricing() {
           const titleId = `plan-${tier}-name`;
 
           return (
-            <Box component="li" key={tier} sx={{ display: 'flex', minWidth: 0 }}>
-              <BezelCard
-                component="article"
-                aria-labelledby={titleId}
-                reveal={index}
-                sx={{ gap: 3 }}
-                style={{ width: '100%' }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
-                  <Typography id={titleId} variant="h5" component="h2" sx={{ fontWeight: 700 }}>
-                    {config.name}
+            <BezelCard
+              key={tier}
+              component="article"
+              aria-labelledby={titleId}
+              reveal={index}
+              sx={{ gap: 3 }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+                <Typography id={titleId} variant="h5" component="h2" sx={{ fontWeight: 700 }}>
+                  {config.name}
+                </Typography>
+                <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+                  {isPopular && <TonePill variant="solid">Most Popular</TonePill>}
+                  {isCurrentTier && (
+                    <TonePill tone="success" dot>
+                      Current Plan
+                    </TonePill>
+                  )}
+                </Box>
+              </Box>
+
+              <Box>
+                <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
+                  <Typography variant="metric" component="p">
+                    {price}
                   </Typography>
-                  <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
-                    {isPopular && <TonePill variant="solid">Most Popular</TonePill>}
-                    {isCurrentTier && (
-                      <TonePill tone="success" dot>
-                        Current Plan
-                      </TonePill>
-                    )}
-                  </Box>
-                </Box>
-
-                <Box>
-                  <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1 }}>
-                    <Typography variant="metric" component="p">
-                      {price}
-                    </Typography>
-                    {period && (
-                      <Typography variant="body1" color="text.secondary" component="span">
-                        {period}
-                      </Typography>
-                    )}
-                  </Box>
-                  {isFree && (
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                      Forever
-                    </Typography>
-                  )}
-                  {config.annualPrice && (
-                    <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                      {yearly ? `or ${config.price}/month` : `or ${config.annualPrice}/year`} for your first site
+                  {period && (
+                    <Typography variant="body1" color="text.secondary" component="span">
+                      {period}
                     </Typography>
                   )}
                 </Box>
+                {isFree && (
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                    Forever
+                  </Typography>
+                )}
+                {config.annualPrice && (
+                  <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                    {yearly ? `or ${config.price}/month` : `or ${config.annualPrice}/year`} for your first site
+                  </Typography>
+                )}
+              </Box>
 
-                <Box
-                  component="ul"
-                  sx={{
-                    listStyle: 'none',
-                    m: 0,
-                    p: 0,
-                    pt: 3,
-                    flexGrow: 1,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 1.5,
-                    borderTop: '1px solid',
-                    borderColor: 'divider',
-                  }}
-                >
-                  {[
-                    ...config.features.map((label) => ({ label, planned: false })),
-                    ...(config.plannedFeatures ?? []).map((label) => ({ label, planned: true })),
-                  ].map(({ label: feature, planned }) => (
-                    <Box component="li" key={feature} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
-                      <Box
-                        aria-hidden="true"
-                        sx={{
-                          width: 20,
-                          height: 20,
-                          mt: 0.25,
-                          borderRadius: '50%',
-                          display: 'grid',
-                          placeItems: 'center',
-                          flexShrink: 0,
-                          bgcolor: 'action.hover',
-                          color: 'success.main',
-                          fontSize: '0.875rem',
-                        }}
-                      >
-                        <Icon name="check_circle" />
-                      </Box>
-                      <Typography variant="body2">
-                        {feature}
-                        {planned && (
-                          <Typography component="span" variant="body2" color="text.secondary">
-                            {' '}(coming soon)
-                          </Typography>
-                        )}
-                      </Typography>
+              <Box
+                component="ul"
+                sx={{
+                  listStyle: 'none',
+                  m: 0,
+                  p: 0,
+                  pt: 3,
+                  flexGrow: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1.5,
+                  borderTop: '1px solid',
+                  borderColor: 'divider',
+                }}
+              >
+                {[
+                  ...config.features.map((label) => ({ label, planned: false })),
+                  ...(config.plannedFeatures ?? []).map((label) => ({ label, planned: true })),
+                ].map(({ label: feature, planned }) => (
+                  <Box component="li" key={feature} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                    <Box
+                      aria-hidden="true"
+                      sx={{
+                        width: 20,
+                        height: 20,
+                        mt: 0.25,
+                        borderRadius: '50%',
+                        display: 'grid',
+                        placeItems: 'center',
+                        flexShrink: 0,
+                        bgcolor: 'action.hover',
+                        color: 'success.main',
+                        fontSize: '0.875rem',
+                      }}
+                    >
+                      <Icon name="check_circle" />
                     </Box>
-                  ))}
-                </Box>
-
-                <Box>
-                  {tier === 'enterprise' && !isCurrentTier ? (
-                    <ArrowButton variant="outlined" size="large" fullWidth href={AGENCY_CONTACT_HREF}>
-                      Contact us
-                    </ArrowButton>
-                  ) : (
-                    <ArrowButton
-                      variant={isPopular ? 'contained' : 'outlined'}
-                      size="large"
-                      fullWidth
-                      onClick={() => handleSelectPlan(tier)}
-                      disabled={isCurrentTier || authLoading || (isPopular && checkout.pending)}
-                    >
-                      {isCurrentTier
-                        ? 'Current Plan'
-                        : isFree
-                          ? isRegistered
-                            ? 'Your Plan'
-                            : 'Get Started'
-                          : isPopular && checkout.pending
-                            ? 'Opening checkout…'
-                            : 'Upgrade'}
-                    </ArrowButton>
-                  )}
-                  {tier === 'pro' && (
-                    <Typography
-                      role="status"
-                      variant="body2"
-                      color="text.secondary"
-                      sx={{ mt: checkout.notice ? 1.5 : 0 }}
-                    >
-                      {checkout.notice}
+                    <Typography variant="body2">
+                      {feature}
+                      {planned && (
+                        <Typography component="span" variant="body2" color="text.secondary">
+                          {' '}(coming soon)
+                        </Typography>
+                      )}
                     </Typography>
-                  )}
-                </Box>
-              </BezelCard>
-            </Box>
+                  </Box>
+                ))}
+              </Box>
+
+              <Box>
+                {tier === 'enterprise' && !isCurrentTier ? (
+                  <ArrowButton variant="outlined" size="large" fullWidth href={AGENCY_CONTACT_HREF}>
+                    Contact us
+                  </ArrowButton>
+                ) : (
+                  <ArrowButton
+                    variant={isPopular ? 'contained' : 'outlined'}
+                    size="large"
+                    fullWidth
+                    onClick={() => handleSelectPlan(tier)}
+                    disabled={isCurrentTier || authLoading || (isPopular && checkout.pending)}
+                  >
+                    {isCurrentTier
+                      ? 'Current Plan'
+                      : isFree
+                        ? isRegistered
+                          ? 'Your Plan'
+                          : 'Get Started'
+                        : isPopular && checkout.pending
+                          ? 'Opening checkout…'
+                          : 'Upgrade'}
+                  </ArrowButton>
+                )}
+                {tier === 'pro' && (
+                  <Typography
+                    role="status"
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ mt: checkout.notice ? 1.5 : 0 }}
+                  >
+                    {checkout.notice}
+                  </Typography>
+                )}
+              </Box>
+            </BezelCard>
           );
         })}
-      </Box>
+      </CardGrid>
 
       {!authLoading && !isRegistered && <SignUpIncentive />}
 

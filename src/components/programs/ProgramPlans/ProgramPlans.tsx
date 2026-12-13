@@ -2,6 +2,7 @@ import Box from '@mui/material/Box';
 import Typography from '@mui/material/Typography';
 import { Link as RouterLink } from 'react-router-dom';
 import { BezelCard } from '../../ui/BezelCard/BezelCard';
+import { CardGrid } from '../../ui/CardGrid/CardGrid';
 import { ArrowButton } from '../../ui/ArrowButton/ArrowButton';
 import { TonePill } from '../../ui/TonePill/TonePill';
 import Icon from '../../ui/Icon';
@@ -39,80 +40,68 @@ export function ProgramPlans({ headingLevel = 'h2', showActions = true, title = 
         </Typography>
       </Box>
 
-      <Box
-        component="ul"
-        sx={{
-          listStyle: 'none',
-          m: 0,
-          p: 0,
-          display: 'grid',
-          gap: 3,
-          gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' },
-        }}
-      >
+      <CardGrid track="lg" maxColumns={2}>
         {TRACKS.map((track, index) => {
           const plan = PROGRAM_PLANS[track];
           const nameId = `program-${track}-name`;
           return (
-            <Box component="li" key={track} sx={{ display: 'flex', minWidth: 0 }}>
-              <BezelCard component="article" aria-labelledby={nameId} reveal={index} sx={{ gap: 2.5 }} style={{ width: '100%' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
-                  <Typography id={nameId} variant="h5" component={planHeading} sx={{ fontWeight: 700 }}>
-                    {plan.name}
-                  </Typography>
-                  <TonePill tone="success" dot>
-                    $0 for {PROGRAM_TERM_MONTHS} months
-                  </TonePill>
-                </Box>
-                <Typography variant="body2" color="text.secondary">
-                  {plan.audience}
+            <BezelCard key={track} component="article" aria-labelledby={nameId} reveal={index} sx={{ gap: 2.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>
+                <Typography id={nameId} variant="h5" component={planHeading} sx={{ fontWeight: 700 }}>
+                  {plan.name}
                 </Typography>
-                <Box
-                  component="ul"
-                  sx={{
-                    listStyle: 'none',
-                    m: 0,
-                    p: 0,
-                    pt: 2.5,
-                    flexGrow: 1,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 1.5,
-                    borderTop: '1px solid',
-                    borderColor: 'divider',
-                  }}
-                >
-                  {plan.features.map((feature) => (
-                    <Box component="li" key={feature} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
-                      <Box aria-hidden="true" sx={{ color: 'success.main', display: 'flex', mt: '1px', fontSize: '1.125rem' }}>
-                        <Icon name="check_circle" />
-                      </Box>
-                      <Typography variant="body2">{feature}</Typography>
+                <TonePill tone="success" dot>
+                  $0 for {PROGRAM_TERM_MONTHS} months
+                </TonePill>
+              </Box>
+              <Typography variant="body2" color="text.secondary">
+                {plan.audience}
+              </Typography>
+              <Box
+                component="ul"
+                sx={{
+                  listStyle: 'none',
+                  m: 0,
+                  p: 0,
+                  pt: 2.5,
+                  flexGrow: 1,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 1.5,
+                  borderTop: '1px solid',
+                  borderColor: 'divider',
+                }}
+              >
+                {plan.features.map((feature) => (
+                  <Box component="li" key={feature} sx={{ display: 'flex', alignItems: 'flex-start', gap: 1.5 }}>
+                    <Box aria-hidden="true" sx={{ color: 'success.main', display: 'flex', mt: '1px', fontSize: '1.125rem' }}>
+                      <Icon name="check_circle" />
                     </Box>
-                  ))}
-                </Box>
-                <Typography variant="body2" color="text.secondary">
-                  {plan.verification}
-                </Typography>
-                {showActions && (
-                  <Box>
-                    <ArrowButton
-                      component={RouterLink}
-                      to={`${ROUTE_PATHS.PROGRAMS}?track=${track}`}
-                      variant="outlined"
-                      size="large"
-                      fullWidth
-                      aria-label={`Apply for the ${plan.name} plan`}
-                    >
-                      Apply
-                    </ArrowButton>
+                    <Typography variant="body2">{feature}</Typography>
                   </Box>
-                )}
-              </BezelCard>
-            </Box>
+                ))}
+              </Box>
+              <Typography variant="body2" color="text.secondary">
+                {plan.verification}
+              </Typography>
+              {showActions && (
+                <Box>
+                  <ArrowButton
+                    component={RouterLink}
+                    to={`${ROUTE_PATHS.PROGRAMS}?track=${track}`}
+                    variant="outlined"
+                    size="large"
+                    fullWidth
+                    aria-label={`Apply for the ${plan.name} plan`}
+                  >
+                    Apply
+                  </ArrowButton>
+                </Box>
+              )}
+            </BezelCard>
           );
         })}
-      </Box>
+      </CardGrid>
     </Box>
   );
 }

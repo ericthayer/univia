@@ -15,13 +15,3 @@ export const iconCircleSx =
     color: 'text.primary',
     fontSize: '1.25rem',
   });
-
-export const autoGridSx = (min: string) =>
-  ({
-    display: 'grid',
-    gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}), 1fr))`,
-    gap: 3,
-    listStyle: 'none',
-    m: 0,
-    p: 0,
-  }) as const;

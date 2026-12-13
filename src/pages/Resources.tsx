@@ -10,7 +10,7 @@ import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
 import { SituationCard } from '../components/resources/SituationCard/SituationCard';
 import { ReferenceLinkCard } from '../components/resources/ReferenceLinkCard/ReferenceLinkCard';
 import { ResourceDirectory } from '../components/resources/ResourceDirectory/ResourceDirectory';
-import { autoGridSx } from '../components/resources/resourceStyles';
+import { CardGrid } from '../components/ui/CardGrid/CardGrid';
 
 const SECTION_GAP = { mb: { xs: 5, md: 8 } } as const;
 
@@ -31,13 +31,11 @@ export default function Resources() {
 
       <Box component="section" aria-labelledby="situations-title" sx={SECTION_GAP}>
         <SectionHeader id="situations-title" title="Where to start" />
-        <Box component="ul" sx={autoGridSx('17rem')}>
+        <CardGrid track="sm">
           {SITUATION_PATHS.map((path, index) => (
-            <Box component="li" key={path.id} sx={{ minWidth: 0 }}>
-              <SituationCard path={path} reveal={index} />
-            </Box>
+            <SituationCard key={path.id} path={path} reveal={index} />
           ))}
-        </Box>
+        </CardGrid>
       </Box>
 
       <Box component="section" aria-labelledby="references-title" sx={SECTION_GAP}>
@@ -47,13 +45,11 @@ export default function Resources() {
             <Typography id={`references-${group.id}`} variant="eyebrow" component="h3" sx={{ display: 'block', mb: 1.5 }}>
               {group.title}
             </Typography>
-            <Box component="ul" aria-labelledby={`references-${group.id}`} sx={autoGridSx('18rem')}>
+            <CardGrid track="md" aria-labelledby={`references-${group.id}`}>
               {group.links.map((link, index) => (
-                <Box component="li" key={link.id} sx={{ minWidth: 0 }}>
-                  <ReferenceLinkCard link={link} reveal={index} />
-                </Box>
+                <ReferenceLinkCard key={link.id} link={link} reveal={index} />
               ))}
-            </Box>
+            </CardGrid>
           </Box>
         ))}
       </Box>

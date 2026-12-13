@@ -13,6 +13,7 @@ import { useSearchParams } from 'react-router-dom';
 import { supabase } from '../../services/supabaseClient';
 import { useAuth } from '../../contexts/AuthContext';
 import Icon from '../../components/ui/Icon';
+import { CardGrid } from '../../components/ui/CardGrid/CardGrid';
 import { PageCanvas } from '../../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../../components/ui/PageHeader/PageHeader';
 import { BezelCard } from '../../components/ui/BezelCard/BezelCard';
@@ -315,14 +316,7 @@ export default function UserManagement() {
         titleComponent="h1"
       />
 
-      <Box
-        sx={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(14rem, 1fr))',
-          gap: 3,
-          mb: { xs: 4, md: 6 },
-        }}
-      >
+      <CardGrid component="div" track="sm" sx={{ mb: { xs: 4, md: 6 } }}>
         <MetricTile
           label="New Users"
           value={metrics.new_users}
@@ -350,7 +344,7 @@ export default function UserManagement() {
           loading={loading}
           reveal={2}
         />
-      </Box>
+      </CardGrid>
 
       <GuestTrafficCard
         summary={guestTraffic.summary}
@@ -440,15 +434,7 @@ export default function UserManagement() {
         </Box>
 
         {loading ? (
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(18rem, 1fr))',
-              gap: 2.5,
-            }}
-            aria-busy="true"
-            aria-label="Loading users"
-          >
+          <CardGrid component="div" track="md" maxColumns={4} gap={2.5} aria-busy aria-label="Loading users">
             {[0, 1, 2].map((index) => (
               <Skeleton
                 key={index}
@@ -457,7 +443,7 @@ export default function UserManagement() {
                 sx={{ borderRadius: (theme) => `${theme.surfaces.shellRadius}px` }}
               />
             ))}
-          </Box>
+          </CardGrid>
         ) : filteredUsers.length === 0 ? (
           <EmptyState
             icon="people"
@@ -566,23 +552,11 @@ export default function UserManagement() {
             )}
           </Box>
         ) : (
-          <Box
-            component="ul"
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(18rem, 1fr))',
-              gap: 2.5,
-              listStyle: 'none',
-              m: 0,
-              p: 0,
-            }}
-          >
+          <CardGrid track="md" maxColumns={4} gap={2.5}>
             {filteredUsers.map((user, index) => (
-              <Box component="li" key={user.id} sx={{ minWidth: 0 }}>
-                <UserCard user={user} reveal={index} />
-              </Box>
+              <UserCard key={user.id} user={user} reveal={index} />
             ))}
-          </Box>
+          </CardGrid>
         )}
       </BezelCard>
     </PageCanvas>
