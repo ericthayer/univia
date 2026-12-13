@@ -102,7 +102,7 @@ export default function Pricing() {
         </SegmentedToggleGroup>
       </Box>
 
-      <CardGrid track="sm" sx={{ mb: { xs: 6, md: 10 } }}>
+      <CardGrid track="md" sx={{ mb: { xs: 6, md: 10 } }}>
         {tiers.map((tier, index) => {
           const config = USER_TIERS[tier];
           const isCurrentTier = profile?.tier === tier;
