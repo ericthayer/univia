@@ -9,7 +9,7 @@ const VISIBLE_SHARE = 0.5;
 /**
  * Oversized, low-contrast Univia badge layered behind the footer content and
  * cropped at the bottom edge, so it adds texture without adding height.
- * Needs a positioned parent with `isolation: isolate` and `overflow: hidden`.
+ * Render it first in a grid cell it shares with the content (see Footer).
  * The SVG is a mask, so the fill follows the color scheme and the knocked-out
  * letters show the footer background. Decorative: the header logo names the site.
  */
@@ -18,11 +18,9 @@ export default function FooterWordmark() {
     <Box
       aria-hidden="true"
       sx={{
-        position: 'absolute',
-        zIndex: -1,
-        left: 'calc(20px + env(safe-area-inset-left))',
-        right: 'calc(20px + env(safe-area-inset-right))',
-        bottom: 0,
+        alignSelf: 'end',
+        // Never taller than the footer content on very wide screens.
+        maxHeight: '16rem',
         overflow: 'hidden',
         aspectRatio: `790 / ${Math.round(261 * VISIBLE_SHARE)}`,
         pointerEvents: 'none',

@@ -63,10 +63,10 @@ export default function Footer() {
       sx={{
         containerType: 'inline-size',
         containerName: 'site-footer',
-        // Own stacking context so the wordmark can sit behind the content.
-        position: 'relative',
-        isolation: 'isolate',
-        overflow: 'hidden',
+        // Wordmark and content share one grid cell; no positioning, so the
+        // footer never stacks above sticky bars from the page.
+        display: 'grid',
+        '& > *': { gridArea: '1 / 1', minWidth: 0 },
         borderTop: '1px solid var(--mui-palette-divider)',
         backgroundColor: 'background.default',
         // Full-bleed like the header; side gutters line up with the header logo.
@@ -76,87 +76,104 @@ export default function Footer() {
         pr: 'calc(20px + env(safe-area-inset-right))',
       }}
     >
-      <Box
-        sx={{
-          display: 'grid',
-          gap: 5,
-          gridTemplateColumns: '1fr',
-          '@container site-footer (min-width: 56rem)': {
-            gridTemplateColumns: 'minmax(0, 5fr) minmax(0, 7fr)',
-            gap: 8,
-          },
-        }}
-      >
-        <Typography
-          sx={{
-            maxWidth: '30ch',
-            fontSize: { xs: '1.25rem', md: '1.5rem' },
-            fontWeight: 550,
-            lineHeight: 1.3,
-            letterSpacing: '-0.015em',
-            textWrap: 'balance',
-          }}
-        >
-          {FOOTER_TAGLINE}
-        </Typography>
+      {/* First in the DOM so the content paints over it. */}
+      <FooterWordmark />
 
+      <Box>
         <Box
-          component="nav"
-          aria-label="Footer"
           sx={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
-            columnGap: 3,
-            rowGap: 4,
-            '@container site-footer (min-width: 30rem)': {
-              gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+            gap: 5,
+            gridTemplateColumns: '1fr',
+            '@container site-footer (min-width: 56rem)': {
+              gridTemplateColumns: 'minmax(0, 5fr) minmax(0, 7fr)',
+              gap: 8,
             },
           }}
         >
-          {FOOTER_LINK_GROUPS.map((group) => (
-            <Box key={group.id} component="section" aria-labelledby={`footer-${group.id}`}>
-              <Typography
-                id={`footer-${group.id}`}
-                component="h2"
-                sx={{ mb: 1.5, fontSize: '0.8125rem', fontWeight: 600, color: 'text.secondary' }}
-              >
-                {group.title}
-              </Typography>
-              <Box component="ul" sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 0.5 }}>
-                {group.links.map((link) => (
-                  <li key={link.label}>{renderLink(link)}</li>
-                ))}
+          <Typography
+            sx={{
+              maxWidth: '30ch',
+              fontSize: { xs: '1.25rem', md: '1.5rem' },
+              fontWeight: 550,
+              lineHeight: 1.3,
+              letterSpacing: '-0.015em',
+              textWrap: 'balance',
+            }}
+          >
+            {FOOTER_TAGLINE}
+          </Typography>
+
+          <Box
+            component="nav"
+            aria-label="Footer"
+            sx={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+              columnGap: 3,
+              rowGap: 4,
+              '@container site-footer (min-width: 30rem)': {
+                gridTemplateColumns: 'repeat(3, minmax(0, 1fr))',
+              },
+            }}
+          >
+            {FOOTER_LINK_GROUPS.map((group) => (
+              <Box key={group.id} component="section" aria-labelledby={`footer-${group.id}`}>
+                <Typography
+                  id={`footer-${group.id}`}
+                  component="h2"
+                  sx={{
+                    mb: 1.5,
+                    fontSize: '0.8125rem',
+                    fontWeight: 600,
+                    color: 'text.secondary',
+                  }}
+                >
+                  {group.title}
+                </Typography>
+                <Box
+                  component="ul"
+                  sx={{
+                    listStyle: 'none',
+                    m: 0,
+                    p: 0,
+                    display: 'grid',
+                    gap: 0.5,
+                  }}
+                >
+                  {group.links.map((link) => (
+                    <li key={link.label}>{renderLink(link)}</li>
+                  ))}
+                </Box>
               </Box>
-            </Box>
-          ))}
+            ))}
+          </Box>
+        </Box>
+
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'baseline',
+            gap: 2,
+            flexWrap: 'wrap',
+            mt: { xs: 6, md: 8 },
+            mb: { xs: 3, md: 4 },
+          }}
+        >
+          <Typography component="p" sx={metaSx}>
+            © {new Date().getFullYear()} Univia
+          </Typography>
+          <Link
+            component={RouterLink}
+            to="/pattern-library"
+            aria-label={`Version ${appVersion}, open the pattern library`}
+            sx={{ ...footerLinkSx, ...metaSx }}
+          >
+            v{appVersion}
+          </Link>
         </Box>
       </Box>
-
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'baseline',
-          gap: 2,
-          flexWrap: 'wrap',
-          mt: { xs: 6, md: 8 },
-          mb: { xs: 3, md: 4 },
-        }}
-      >
-        <Typography component="p" sx={metaSx}>
-          © {new Date().getFullYear()} Univia
-        </Typography>
-        <Link
-          component={RouterLink}
-          to="/pattern-library"
-          aria-label={`Version ${appVersion}, open the pattern library`}
-          sx={{ ...footerLinkSx, ...metaSx }}
-        >
-          v{appVersion}
-        </Link>
-      </Box>
-
-      <FooterWordmark />
 
       <LegalDialog open={legalOpen} title={legalDocument} onClose={() => setLegalOpen(false)} />
     </Box>
