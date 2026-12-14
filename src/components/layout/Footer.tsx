@@ -63,6 +63,10 @@ export default function Footer() {
       sx={{
         containerType: 'inline-size',
         containerName: 'site-footer',
+        // Own stacking context so the wordmark can sit behind the content.
+        position: 'relative',
+        isolation: 'isolate',
+        overflow: 'hidden',
         borderTop: '1px solid var(--mui-palette-divider)',
         backgroundColor: 'background.default',
         // Full-bleed like the header; side gutters line up with the header logo.
@@ -136,7 +140,7 @@ export default function Footer() {
           gap: 2,
           flexWrap: 'wrap',
           mt: { xs: 6, md: 8 },
-          mb: { xs: 2, md: 3 },
+          mb: { xs: 3, md: 4 },
         }}
       >
         <Typography component="p" sx={metaSx}>
