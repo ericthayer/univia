@@ -7,6 +7,7 @@ import Typography from '@mui/material/Typography';
 import { Link as RouterLink, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { BezelCard } from '../components/ui/BezelCard/BezelCard';
+import { publicSectionGap } from '../theme/tokens';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../components/ui/PageHeader/PageHeader';
 import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
@@ -88,9 +89,11 @@ export default function Programs() {
 
   if (!isRegistered) {
     return (
-      <PageCanvas>
+      <PageCanvas publicPage>
         {header}
-        <ProgramPlans showActions={false} title="Choose the plan that fits" />
+        <Box sx={{ mb: publicSectionGap }}>
+          <ProgramPlans showActions={false} title="Choose the plan that fits" />
+        </Box>
         <BezelCard component="section" aria-labelledby="programs-signin-title" sx={{ gap: 2, maxWidth: 720 }}>
           <Typography id="programs-signin-title" variant="h6" component="h2">
             Sign in to apply
@@ -145,7 +148,7 @@ export default function Programs() {
   return (
     <PageCanvas>
       {header}
-      <Box sx={{ display: 'grid', gap: 3, maxWidth: 880 }}>
+      <Box sx={{ display: 'grid', gap: 3, maxWidth: 880, mb: { xs: 6, md: 10 } }}>
         <Typography role="status" aria-live="polite" variant="body2" sx={{ minHeight: notice ? undefined : 0 }}>
           {notice}
         </Typography>

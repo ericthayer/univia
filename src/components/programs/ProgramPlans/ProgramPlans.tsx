@@ -29,7 +29,7 @@ export function ProgramPlans({ headingLevel = 'h2', showActions = true, title = 
   const planHeading = headingLevel === 'h2' ? 'h3' : 'h4';
 
   return (
-    <Box component="section" aria-labelledby={TITLE_ID} sx={{ mb: { xs: 6, md: 10 } }}>
+    <Box component="section" aria-labelledby={TITLE_ID}>
       <Box sx={{ mb: 3, maxWidth: '68ch' }}>
         <Typography id={TITLE_ID} variant="h4" component={headingLevel} sx={{ letterSpacing: '-0.01em', mb: 1 }}>
           {title}

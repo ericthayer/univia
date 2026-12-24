@@ -18,7 +18,7 @@ import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../components/ui/PageHeader/PageHeader';
 import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
 import { TonePill } from '../components/ui/TonePill/TonePill';
-import { controlRadius } from '../theme/tokens';
+import { controlRadius, publicSectionGap } from '../theme/tokens';
 
 const topicHref = (topic: string): string => `${ROUTE_PATHS.HELP}?${new URLSearchParams({ q: topic })}`;
 
@@ -41,10 +41,10 @@ export default function HelpCenter() {
   const handleSearch = (query: string) => navigate(topicHref(query));
 
   return (
-    <PageCanvas maxWidth="lg">
+    <PageCanvas publicPage>
       <PageHeader eyebrow="Support" title="How can we help?" description="Search the guides or pick a topic below." />
 
-      <Box sx={{ mb: { xs: 5, md: 8 } }}>
+      <Box sx={{ mb: publicSectionGap }}>
         <HelpSearchBar defaultQuery={filter.query} onSearch={handleSearch} />
         <Box sx={{ mt: 2.5, display: 'flex', flexWrap: 'wrap', alignItems: 'center', columnGap: 1.5, rowGap: 0.5 }}>
           <Typography variant="body2" color="text.secondary" id="common-topics-label">
@@ -88,7 +88,7 @@ export default function HelpCenter() {
           : ''}
       </Box>
       {filter.active && (
-        <Box sx={{ mb: { xs: 5, md: 8 } }}>
+        <Box sx={{ mb: publicSectionGap }}>
           <HelpArticleListCard
             titleId="help-results-title"
             title={filter.title}
@@ -107,7 +107,7 @@ export default function HelpCenter() {
         </Box>
       )}
 
-      <Box component="section" aria-label="Help categories" sx={{ mb: { xs: 5, md: 8 } }}>
+      <Box component="section" aria-label="Help categories" sx={{ mb: publicSectionGap }}>
         <CardGrid track="sm">
           {HELP_CATEGORIES.map((category, index) => (
             <HelpCategoryCard key={category.id} category={category} reveal={index} to={`${ROUTE_PATHS.HELP}?category=${category.id}`} />
@@ -119,10 +119,9 @@ export default function HelpCenter() {
         titleId="featured-articles-title"
         title="Featured articles"
         articles={FEATURED_ARTICLES}
-        sx={{ mb: { xs: 5, md: 8 } }}
       />
 
-      <Box component="section" aria-labelledby="quick-tips-title">
+      <Box component="section" aria-labelledby="quick-tips-title" sx={{ mt: publicSectionGap }}>
         <SectionHeader id="quick-tips-title" title="Quick Tips" />
         <CardGrid track="sm">
           {HELP_TIPS.map((tip, index) => (

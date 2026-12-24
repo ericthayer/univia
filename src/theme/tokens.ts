@@ -1,3 +1,7 @@
+// Public page rhythm in MUI spacing units. Apply once per section boundary.
+export const publicSectionGap = { xs: 6, sm: 8, lg: 12, xl: 16, xxl: 18 } as const;
+export const heroPadding = { xs: 6, sm: 9, lg: 14, xl: 18, xxl: 20 } as const;
+
 export const primitiveTokens = {
   light: {
     primary: {
