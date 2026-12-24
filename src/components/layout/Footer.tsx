@@ -4,7 +4,7 @@ import type { SystemStyleObject } from '@mui/system';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import LegalDialog from './LegalDialog';
-import FooterWordmark from './FooterWordmark';
+import { FooterLandscape } from './FooterLandscape/FooterLandscape';
 import { FOOTER_LINK_GROUPS, FOOTER_TAGLINE, type FooterLink, type LegalDocument } from './footerLinks';
 import packageJson from '../../../package.json';
 import { normalizeAppVersion } from '../../config/appVersion';
@@ -61,25 +61,28 @@ export default function Footer() {
     <Box
       component="footer"
       sx={{
-        containerType: 'inline-size',
-        containerName: 'site-footer',
-        // Wordmark and content share one grid cell; no positioning, so the
-        // footer never stacks above sticky bars from the page.
-        display: 'grid',
-        '& > *': { gridArea: '1 / 1', minWidth: 0 },
+        position: 'relative',
+        isolation: 'isolate',
         borderTop: '1px solid var(--mui-palette-divider)',
         backgroundColor: 'background.default',
-        // Full-bleed like the header; side gutters line up with the header logo.
-        pt: { xs: 5, md: 6 },
         pb: 'env(safe-area-inset-bottom)',
-        pl: 'calc(20px + env(safe-area-inset-left))',
-        pr: 'calc(20px + env(safe-area-inset-right))',
       }}
     >
-      {/* First in the DOM so the content paints over it. */}
-      <FooterWordmark />
-
-      <Box>
+      <FooterLandscape />
+      <Box
+        sx={{
+          position: 'relative',
+          containerType: 'inline-size',
+          containerName: 'site-footer',
+          maxWidth: 'lg',
+          mx: 'auto',
+          pt: { xs: 5, md: 6 },
+          pb: { xs: 3, md: 4 },
+          '--footer-gutter': theme => ({ xs: theme.spacing(2), sm: theme.spacing(4) }),
+          pl: 'calc(var(--footer-gutter) + env(safe-area-inset-left))',
+          pr: 'calc(var(--footer-gutter) + env(safe-area-inset-right))',
+        }}
+      >
         <Box
           sx={{
             display: 'grid',
@@ -157,8 +160,7 @@ export default function Footer() {
             alignItems: 'baseline',
             gap: 2,
             flexWrap: 'wrap',
-            mt: { xs: 6, md: 8 },
-            mb: { xs: 3, md: 4 },
+            mt: { xs: 5, md: 6 },
           }}
         >
           <Typography component="p" sx={metaSx}>

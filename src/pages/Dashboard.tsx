@@ -14,7 +14,7 @@ import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
 import { TonePill } from '../components/ui/TonePill/TonePill';
 import { useAuth } from '../contexts/AuthContext';
-import { controlRadius } from '../theme/tokens';
+import { controlRadius, heroPadding, publicSectionGap } from '../theme/tokens';
 
 const ADA_URL =
   'https://www.ada.gov/topics/intro-to-ada/#:~:text=The%EE%80%80%20Americans%20with%20Disabilities%20Act%EE%80%81%20(ADA)';
@@ -91,12 +91,12 @@ export default function Dashboard() {
   }
 
   return (
-    <PageCanvas>
+    <PageCanvas publicPage>
       {/* Hero */}
       <Box
         component="section"
         aria-labelledby="home-title"
-        sx={{ py: { xs: 6, md: 12 }, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}
+        sx={{ py: heroPadding, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}
       >
         <Typography
           id="home-title"
@@ -147,7 +147,7 @@ export default function Dashboard() {
       </Box>
 
       {/* Standards overview */}
-      <Box component="section" aria-labelledby="standards-title" sx={{ mb: { xs: 6, md: 8 } }}>
+      <Box component="section" aria-labelledby="standards-title" sx={{ mb: publicSectionGap }}>
         <SectionHeader id="standards-title" title="Standards Overview" />
         <CardGrid component="div" track="lg" maxColumns={2}>
           {STANDARDS.map((standard, index) => (

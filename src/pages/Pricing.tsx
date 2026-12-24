@@ -10,6 +10,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { UserTier } from '../types/auth';
 import { USER_TIERS } from '../config/tierConfig';
 import Icon from '../components/ui/Icon';
+import { publicSectionGap } from '../theme/tokens';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../components/ui/PageHeader/PageHeader';
 import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
@@ -83,7 +84,7 @@ export default function Pricing() {
   const tiers: UserTier[] = ['basic', 'pro', 'enterprise'];
 
   return (
-    <PageCanvas maxWidth="lg">
+    <PageCanvas publicPage>
       <PageHeader
         eyebrow="Plans"
         title="Choose Your Plan"
@@ -102,7 +103,7 @@ export default function Pricing() {
         </SegmentedToggleGroup>
       </Box>
 
-      <CardGrid track="md" sx={{ mb: { xs: 6, md: 10 } }}>
+      <CardGrid track="md" sx={{ mb: publicSectionGap }}>
         {tiers.map((tier, index) => {
           const config = USER_TIERS[tier];
           const isCurrentTier = profile?.tier === tier;
@@ -253,7 +254,7 @@ export default function Pricing() {
 
       <ProgramPlans />
 
-      <Box component="section" aria-labelledby="pricing-faq-title">
+      <Box component="section" aria-labelledby="pricing-faq-title" sx={{ mt: publicSectionGap }}>
         <SectionHeader id="pricing-faq-title" title="Frequently Asked Questions" />
         <BezelCard padding="none" sx={{ overflow: 'hidden' }}>
           {FAQS.map(({ question, answer }) => (

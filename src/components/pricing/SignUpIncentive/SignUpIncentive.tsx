@@ -6,6 +6,7 @@ import { ArrowButton } from '../../ui/ArrowButton/ArrowButton';
 import Icon from '../../ui/Icon';
 import { srOnly } from '../../ui/srOnly';
 import { GUEST_ALLOWANCE, USER_TIERS } from '../../../config/tierConfig';
+import { publicSectionGap } from '../../../theme/tokens';
 import { ROUTE_PATHS } from '../../../config/navigation';
 
 interface ComparisonRow {
@@ -28,7 +29,7 @@ const TITLE_ID = 'pricing-signup-title';
  */
 export function SignUpIncentive() {
   return (
-    <Box component="section" aria-labelledby={TITLE_ID} sx={{ mb: { xs: 6, md: 10 } }}>
+    <Box component="section" aria-labelledby={TITLE_ID} sx={{ mb: publicSectionGap }}>
       <BezelCard
         sx={{
           display: 'grid',

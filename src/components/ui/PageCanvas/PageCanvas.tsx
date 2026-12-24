@@ -2,8 +2,10 @@ import { ReactNode } from 'react';
 import Box from '@mui/material/Box';
 import Container from '@mui/material/Container';
 import { useTheme } from '@mui/material/styles';
+import { publicSectionGap } from '../../../theme/tokens';
 
 export interface PageCanvasProps {
+  publicPage?: boolean;
   children: ReactNode;
   maxWidth?: 'lg' | 'xl';
 }
@@ -13,7 +15,7 @@ export interface PageCanvasProps {
  * container width, and consistent vertical rhythm. The container is a CSS
  * size container so children can use `@container` queries.
  */
-export function PageCanvas({ children, maxWidth = 'lg' }: PageCanvasProps) {
+export function PageCanvas({ children, maxWidth = 'lg', publicPage = false }: PageCanvasProps) {
   const theme = useTheme();
 
   return (
@@ -24,7 +26,8 @@ export function PageCanvas({ children, maxWidth = 'lg' }: PageCanvasProps) {
         flex: 1,
         display: 'flex',
         flexDirection: 'column',
-        py: { xs: 4, md: 6 },
+        pt: { xs: 4, md: 6 },
+        pb: publicPage ? publicSectionGap : { xs: 4, md: 6 },
         '&::before': {
           content: '""',
           position: 'absolute',

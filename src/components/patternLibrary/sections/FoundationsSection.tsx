@@ -105,7 +105,7 @@ export function FoundationsSection() {
         </BezelCard>
       </PatternEntry>
 
-      <PatternEntry id="spacing-scale" guidance="Use theme.spacing(n); never hardcode pixel gaps.">
+      <PatternEntry id="spacing-scale" guidance="Use theme.spacing(n) for local gaps. Apply publicSectionGap once between major public sections and heroPadding above and below the homepage introduction. PageCanvas with publicPage supplies the final gap before the footer.">
         <BezelCard>
           <Stack direction="row" gap={3} flexWrap="wrap" alignItems="flex-end">
             {SPACING_STEPS.map(([label, step]) => (

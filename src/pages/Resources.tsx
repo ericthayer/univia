@@ -4,6 +4,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import Typography from '@mui/material/Typography';
 import { REFERENCE_GROUPS, SITUATION_PATHS } from '../config/resourceLinks';
 import { ROUTE_PATHS } from '../config/navigation';
+import { publicSectionGap } from '../theme/tokens';
 import { PageCanvas } from '../components/ui/PageCanvas/PageCanvas';
 import { PageHeader } from '../components/ui/PageHeader/PageHeader';
 import { SectionHeader } from '../components/ui/SectionHeader/SectionHeader';
@@ -12,11 +13,11 @@ import { ReferenceLinkCard } from '../components/resources/ReferenceLinkCard/Ref
 import { ResourceDirectory } from '../components/resources/ResourceDirectory/ResourceDirectory';
 import { CardGrid } from '../components/ui/CardGrid/CardGrid';
 
-const SECTION_GAP = { mb: { xs: 5, md: 8 } } as const;
+const SECTION_GAP = { mb: publicSectionGap } as const;
 
 export default function Resources() {
   return (
-    <PageCanvas maxWidth="lg">
+    <PageCanvas publicPage>
       <PageHeader
         eyebrow="Directory"
         title="Professional Resources"
