@@ -30,17 +30,17 @@ export function FooterLandscape() {
       viewBox="-1280 0 2560 320"
       preserveAspectRatio="xMidYMax slice"
       sx={{
-        position: 'absolute',
-        insetInline: 0,
-        bottom: 0,
+        gridArea: '1 / 1',
+        alignSelf: 'end',
+        // Only the content sizes the shared grid row.
+        contain: 'size',
+        minHeight: 0,
         display: 'block',
         width: '100%',
-        height: { xs: 'clamp(100px, 28vw, 140px)', sm: 'clamp(160px, 21vw, 220px)', lg: 'clamp(240px, 18vw, 320px)' },
-        maxHeight: '100%',
+        height: '100%',
+        maxHeight: { xs: 'clamp(100px, 28vw, 140px)', sm: 'clamp(160px, 21vw, 220px)', lg: 'clamp(240px, 18vw, 320px)' },
         color: 'text.primary',
         fill: 'currentColor',
-        opacity: 0.5,
-        maskImage: 'linear-gradient(transparent, black 40%)',
         pointerEvents: 'none',
         '@media (forced-colors: active), print': { display: 'none' },
       }}
@@ -53,32 +53,41 @@ export function FooterLandscape() {
         <clipPath id={`${id}-road`}>
           <path d={road} />
         </clipPath>
+        <linearGradient id={`${id}-fade`} x2="0" y2="1">
+          <stop offset="0" stopColor="white" stopOpacity="0" />
+          <stop offset="40%" stopColor="white" />
+        </linearGradient>
+        <mask id={`${id}-mask`} maskUnits="userSpaceOnUse" x="-1280" y="0" width="2560" height="320">
+          <rect x="-1280" width="2560" height="320" fill={`url(#${id}-fade)`} />
+        </mask>
       </defs>
 
-      <circle cy="102" r="70" fill={dots} opacity=".19" />
-      <circle cy="102" r="70" opacity=".035" />
-      <path d={`${ridge} V320 H-1280Z`} fill="var(--mui-palette-background-default)" />
-      <path d={`${ridge} V320 H-1280Z`} fill={dots} opacity=".12" />
-      <path d={`${foothills} V320 H-1280Z`} opacity=".035" />
-      <path d={`${valley} V320 H-1280Z`} fill={dots} opacity=".23" />
-      <path d={`${foreground} V320 H-1280Z`} opacity=".045" />
+      <g mask={`url(#${id}-mask)`} opacity=".5">
+        <circle cy="102" r="70" fill={dots} opacity=".19" />
+        <circle cy="102" r="70" opacity=".035" />
+        <path d={`${ridge} V320 H-1280Z`} fill="var(--mui-palette-background-default)" />
+        <path d={`${ridge} V320 H-1280Z`} fill={dots} opacity=".12" />
+        <path d={`${foothills} V320 H-1280Z`} opacity=".035" />
+        <path d={`${valley} V320 H-1280Z`} fill={dots} opacity=".23" />
+        <path d={`${foreground} V320 H-1280Z`} opacity=".045" />
 
-      <Box component="g" stroke="currentColor" fill="none" opacity=".11" sx={{ display: { xs: 'none', sm: 'inline' } }}>
-        {[0, 5, 12, 21, 32, 45, 60, 77, 96, 117, 140].map(offset => (
-          <path key={offset} d={valley} transform={`translate(0 ${offset})`} />
-        ))}
-      </Box>
+        <Box component="g" stroke="currentColor" fill="none" opacity=".11" sx={{ display: { xs: 'none', sm: 'inline' } }}>
+          {[0, 5, 12, 21, 32, 45, 60, 77, 96, 117, 140].map(offset => (
+            <path key={offset} d={valley} transform={`translate(0 ${offset})`} />
+          ))}
+        </Box>
 
-      <path d={road} fill="var(--mui-palette-background-default)" />
-      <g clipPath={`url(#${id}-road)`} fill="none" stroke="currentColor">
-        <path d={road} strokeWidth="3" opacity=".18" />
-        <g opacity=".13" strokeWidth="1.5">
-          <path d="M0 141 C-32 148 108 151 65 161 C30 173 -126 175 -136 197 C-150 235 209 241 230 325" />
-          <path d="M-148 195 C-167 239 150 247 141 325 M-120 195 C-130 231 272 237 316 325" />
-          <path d="M-10 298 Q185 270 425 299 M-45 267 Q120 241 310 257 M-102 244 Q8 222 142 232
-                   M-148 224 Q-77 208 5 217 M-175 206 Q-138 198 -92 204 M-175 193 L-95 197
-                   M-136 181 L-85 192 M-78 174 L-50 187 M-21 168 L-4 181 M26 165 L35 177
-                   M52 158 L72 169 M51 155 L84 151 M24 154 L42 147" />
+        <path d={road} fill="var(--mui-palette-background-default)" />
+        <g clipPath={`url(#${id}-road)`} fill="none" stroke="currentColor">
+          <path d={road} strokeWidth="3" opacity=".18" />
+          <g opacity=".13" strokeWidth="1.5">
+            <path d="M0 141 C-32 148 108 151 65 161 C30 173 -126 175 -136 197 C-150 235 209 241 230 325" />
+            <path d="M-148 195 C-167 239 150 247 141 325 M-120 195 C-130 231 272 237 316 325" />
+            <path d="M-10 298 Q185 270 425 299 M-45 267 Q120 241 310 257 M-102 244 Q8 222 142 232
+                     M-148 224 Q-77 208 5 217 M-175 206 Q-138 198 -92 204 M-175 193 L-95 197
+                     M-136 181 L-85 192 M-78 174 L-50 187 M-21 168 L-4 181 M26 165 L35 177
+                     M52 158 L72 169 M51 155 L84 151 M24 154 L42 147" />
+          </g>
         </g>
       </g>
     </Box>

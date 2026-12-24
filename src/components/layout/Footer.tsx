@@ -61,8 +61,8 @@ export default function Footer() {
     <Box
       component="footer"
       sx={{
-        position: 'relative',
-        isolation: 'isolate',
+        // Use grid layering so fixed page controls can paint above the footer.
+        display: 'grid',
         borderTop: '1px solid var(--mui-palette-divider)',
         backgroundColor: 'background.default',
         pb: 'env(safe-area-inset-bottom)',
@@ -71,7 +71,9 @@ export default function Footer() {
       <FooterLandscape />
       <Box
         sx={{
-          position: 'relative',
+          gridArea: '1 / 1',
+          width: '100%',
+          minWidth: 0,
           containerType: 'inline-size',
           containerName: 'site-footer',
           maxWidth: 'lg',
